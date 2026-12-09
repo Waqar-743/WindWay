@@ -1,0 +1,43 @@
+/* Page-transition motion for the inner screens (garage, routes, briefing, settings, results).
+   Pure CSS: every screen remounts on navigation, so entry animations replay on each visit.
+   Transform/opacity only; disabled for calm motion and prefers-reduced-motion. */
+@keyframes ww-page-rise { from { opacity: 0; transform: translateY(28px); } }
+@keyframes ww-page-drop { from { opacity: 0; transform: translateY(-100%); } }
+@keyframes ww-page-slide { from { opacity: 0; transform: translateX(48px); } }
+@keyframes ww-page-wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes ww-page-fade { from { opacity: 0; } }
+
+.wildway:not(.page-home):not(.page-race) .ww-header { animation: ww-page-drop .7s cubic-bezier(.16, 1, .3, 1) both; }
+.wildway .scene-shell { animation: ww-page-fade .9s ease-out both; }
+
+.wildway :is(.garage-page, .sheet-page) > *,
+.wildway :is(.valley-layout, .settings-grid, .help-grid) > *,
+.wildway :is(.valley-features, .car-options, .car-stats) > *,
+.wildway .track-facts > *,
+.wildway .control-row {
+  animation: ww-page-rise .8s cubic-bezier(.16, 1, .3, 1) both;
+}
+.wildway .page-title { animation: ww-page-wipe .9s cubic-bezier(.76, 0, .24, 1) .1s both; }
+.wildway .garage-panel { animation: ww-page-slide .9s cubic-bezier(.16, 1, .3, 1) .15s both; }
+.wildway .results-card { animation: ww-page-rise .9s cubic-bezier(.16, 1, .3, 1) both; }
+.wildway .results-card .result-time { animation: ww-page-rise .9s cubic-bezier(.16, 1, .3, 1) .35s both; }
+
+.wildway :is(.garage-page, .sheet-page) > :nth-child(2),
+.wildway :is(.valley-layout, .settings-grid, .help-grid) > :nth-child(2),
+.wildway :is(.valley-features, .car-options, .car-stats, .track-facts) > :nth-child(2),
+.wildway .control-row:nth-of-type(2) { animation-delay: .08s; }
+.wildway :is(.garage-page, .sheet-page) > :nth-child(3),
+.wildway :is(.valley-features, .car-options, .car-stats, .track-facts) > :nth-child(3),
+.wildway .control-row:nth-of-type(3) { animation-delay: .16s; }
+.wildway :is(.garage-page, .sheet-page) > :nth-child(n + 4),
+.wildway .control-row:nth-of-type(n + 4) { animation-delay: .24s; }
+
+/* Shared hover polish for inner-screen buttons. */
+.wildway .ww-button { transition: transform .35s cubic-bezier(.16, 1, .3, 1), box-shadow .35s, background-color .25s, color .25s; }
+.wildway .ww-button:hover { transform: translateY(-2px); }
+.wildway .ww-primary:hover { box-shadow: 0 14px 34px -14px #ff5a1f99; }
+
+.wildway.calm-motion:not(.page-race):not(.page-home) *, .wildway.calm-motion:not(.page-race):not(.page-home) *::before { animation-duration: 0s !important; animation-delay: 0s !important; }
+@media (prefers-reduced-motion: reduce) {
+  .wildway:not(.page-race):not(.page-home) *, .wildway:not(.page-race):not(.page-home) *::before { animation-duration: 0s !important; animation-delay: 0s !important; }
+}

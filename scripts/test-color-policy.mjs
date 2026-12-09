@@ -17,6 +17,7 @@ const TARGET_FILES = [
   'src/game/mobile-app-shell.css',
   'src/game/mobile-game.css',
   'src/game/landing.css',
+  'src/game/page-motion.css',
   'src/game/wildway.css',
   'src/game/levels.css',
   'src/game/race-hud.css',
