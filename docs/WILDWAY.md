@@ -101,7 +101,8 @@ Browser visual and touch-device checks remain separate from these automated test
 ## Source map
 
 - `src/game/Wildway.tsx`: interface screens and flows.
-- `src/game/LandingStory.tsx` and `landing-story.css`: all-map landing narrative, illustrations, map selection and creator links.
+- `src/game/LandingStory.tsx` and `landing.css`: the game-site landing page (intro, hero, world select, pinned gameplay, worlds, machines, briefing, creator links).
+- `src/game/siteMotion.ts`: the dependency-free scroll engine behind every reveal, parallax, pinned section, counter and header state on the landing page.
 - `src/game/TrackLoader.tsx`: accessible, reduced-motion-aware F1 loading indicator.
 - `src/game/race-hud.css`: split-corner gameplay HUD, safe areas and compact touch/landscape layouts.
 - `src/game/GameScene.tsx`: rendering, loading, camera presentation, and physics integration.
