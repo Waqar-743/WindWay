@@ -20,6 +20,7 @@ import { RouteMap } from './RouteMap';
 import './wildway.css';
 import './race-hud.css';
 import './mobile-game.css';
+import './page-motion.css';
 
 const GameScene = lazy(() => import('./GameScene'));
 
