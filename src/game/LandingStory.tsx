@@ -1,8 +1,10 @@
-import './landing-story.css';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
+import './landing.css';
 import F1Preview from './F1Preview';
 import { RouteMap } from './RouteMap';
-import LandingScroll3D from './LandingScroll3D';
 import Route3DShowcase from './Route3DShowcase';
+import { GAME_CARS } from './config';
+import { installSiteMotion } from './siteMotion';
 
 type MapId = 'alpine' | 'jungle' | 'snow';
 type Pack = 'cartoon-pack' | 'jungle-pack' | 'snow-pack' | 'branding';
@@ -27,22 +29,27 @@ interface RoadStory {
   region: string;
   coordinates: string;
   pack: Pack;
-  badge: string;
+  discipline: string;
+  difficulty: 1 | 2 | 3;
   title: string;
   short: string;
   description: string;
+  surface: string;
   facts: { value: string; label: string }[];
   details: { icon: string; title: string; description: string }[];
   cast: { icon: string; pack?: Pack; label: string }[];
 }
 
+const BASE = import.meta.env.BASE_URL;
+
 const ROAD_STORIES: RoadStory[] = [
   {
-    id: 'alpine', number: '01', code: 'ALP / 01', name: 'The alpine loop', region: 'Windway Valley', coordinates: '46° 34′ N / 09° 52′ E',
-    pack: 'cartoon-pack', badge: 'mountain-range', title: 'Open valley. Technical heart.',
+    id: 'alpine', number: '01', code: 'ALP', name: 'The alpine loop', region: 'Windway Valley', coordinates: '46° 34′ N / 09° 52′ E',
+    pack: 'cartoon-pack', discipline: 'Circuit · 1 lap', difficulty: 1, title: 'Open valley. Technical heart.',
     short: 'Village streets, timber crossings and a fast lap beneath the peaks.',
     description: 'A flowing circuit through the original Windway Valley. Link fast sweepers with the tighter village section, stay precise over two timber bridges and commit to the golden boost jump. The scenery invites you to breathe out; the stopwatch does not.',
-    facts: [{ value: '01', label: 'complete lap' }, { value: '08', label: 'ordered gates' }, { value: 'Boost', label: 'on-road jump' }],
+    surface: 'Alpine asphalt · valley bridges',
+    facts: [{ value: '01', label: 'Complete lap' }, { value: '08', label: 'Ordered gates' }, { value: 'Boost', label: 'On-road jump' }],
     details: [
       { icon: 'wooden-bridge', title: 'Timber over water', description: 'Square the car before the bridge. The approach is quick, the rails are solid and the river is never a shortcut.' },
       { icon: 'jump-ramp', title: 'Commit to the jump', description: 'The on-road ramp rewards a clean entry with extra speed and airtime. Settle the chassis before you turn back in.' },
@@ -50,11 +57,12 @@ const ROAD_STORIES: RoadStory[] = [
     cast: [{ icon: 'eagle-soaring', label: 'Alpine airspace' }, { icon: 'mountain-goat', label: 'Ridge residents' }, { icon: 'wild-haired-driver', label: 'Your road crew' }],
   },
   {
-    id: 'jungle', number: '02', code: 'CNP / 02', name: 'Canopy Run', region: 'Jungle Reserve', coordinates: '03° 08′ S / 60° 01′ W',
-    pack: 'jungle-pack', badge: 'jungle-badge', title: 'Two laps. Zero idle moments.',
-    short: 'Emerald switchbacks, jade water and a dense tropical racing line.',
+    id: 'jungle', number: '02', code: 'CNP', name: 'Canopy Run', region: 'Jungle Reserve', coordinates: '03° 08′ S / 60° 01′ W',
+    pack: 'jungle-pack', discipline: 'Circuit · 2 laps', difficulty: 2, title: 'Two laps. Zero idle moments.',
+    short: 'Shaded switchbacks, river water and a dense tropical racing line.',
     description: 'The valley opens up; the jungle closes in. Canopy Run strings together shaded corners, narrow riverside sections and a warm marigold launch ramp. Two laps turn discovery into rhythm: learn the road first, then take the time back.',
-    facts: [{ value: '02', label: 'full laps' }, { value: '08', label: 'gates each lap' }, { value: 'Dense', label: 'tropical canopy' }],
+    surface: 'Dense canopy · golden river',
+    facts: [{ value: '02', label: 'Full laps' }, { value: '08', label: 'Gates each lap' }, { value: 'Dense', label: 'Tropical canopy' }],
     details: [
       { icon: 'stop-station', title: 'Read the clearing', description: 'The ranger station marks a brief opening in the canopy. Keep the exit clean; wildlife stays beyond the racing line.' },
       { icon: 'boost-ramp', title: 'Marigold launch', description: 'Line up early and approach straight. The ramp sits on the circuit, ready to turn a settled entry into a fast flight.' },
@@ -62,124 +70,300 @@ const ROAD_STORIES: RoadStory[] = [
     cast: [{ icon: 'toucan', label: 'Canopy spotters' }, { icon: 'lion', label: 'Reserve locals' }, { icon: 'waqar', label: 'Jungle road crew' }],
   },
   {
-    id: 'snow', number: '03', code: 'FBA / 03', name: 'Frostbite Ascent', region: 'Whiteout Ridge', coordinates: '46° 51′ N / 09° 31′ E',
-    pack: 'snow-pack', badge: 'route-badge', title: 'A mountain measured in nerve.',
+    id: 'snow', number: '03', code: 'FBA', name: 'Frostbite Ascent', region: 'Whiteout Ridge', coordinates: '46° 51′ N / 09° 31′ E',
+    pack: 'snow-pack', discipline: 'Expert · summit climb', difficulty: 3, title: 'A mountain measured in nerve.',
     short: 'Low-grip switchbacks on a relentless one-way climb to the summit.',
     description: 'No return lap. No easy descent. Frostbite Ascent climbs through 6.44 km of exposed switchbacks, packed snow and changing grip. Read eight ice zones, thread fifteen snow-block hurdles and make each of the sixteen gates count on the way above the cloud line.',
-    facts: [{ value: '6.44', label: 'kilometres' }, { value: '+362', label: 'metres climbed' }, { value: '16', label: 'gates to summit' }],
+    surface: '362 m gain · Nordic village & glaciers',
+    facts: [{ value: '6.44', label: 'Kilometres' }, { value: '+362', label: 'Metres climbed' }, { value: '16', label: 'Gates to summit' }],
     details: [
       { icon: 'ice-warning', title: 'Grip is a moving target', description: 'Blue ice reduces braking and lateral response. Slow down before the surface changes, then use small, deliberate inputs.' },
       { icon: 'slalom-gate', title: 'Find the passing lane', description: 'Solid snow blocks alternate across the route. Read the gap two turns ahead instead of charging the centre.' },
     ],
-    cast: [{ icon: 'polar-bear', pack: 'branding' as Pack, label: 'Glacier polar bears' }, { icon: 'mountain-hut', label: 'Nordic village homes' }, { icon: 'summit-trophy', label: 'The summit reward' }],
+    cast: [{ icon: 'polar-bear', pack: 'branding', label: 'Glacier polar bears' }, { icon: 'mountain-hut', label: 'Nordic village homes' }, { icon: 'summit-trophy', label: 'The summit reward' }],
   },
 ];
 
+const TICKER = ['Three worlds', '18 challenges', 'Two machines', 'Free in your browser', 'Offline on Android', 'Drift · Boost · Climb', 'Beat your own best'];
+
+const FEATURES = [
+  { code: 'PHYSICS', title: 'Grip you can feel', text: 'Surface-dependent traction: asphalt bites, packed snow slides and blue ice punishes a heavy right foot.' },
+  { code: 'MOMENTUM', title: 'Drift, boost, fly', text: 'Hold the handbrake to rotate the car, hit on-road boost ramps for airtime and land it back on the racing line.' },
+  { code: 'RECOVERY', title: 'Never game over', text: 'Miss a corner and you return to your last earned gate. The clock keeps running, so every mistake still counts.' },
+];
+
+const CONTROLS = [
+  { keys: ['W', 'A', 'S', 'D'], label: 'Drive & steer' },
+  { keys: ['SPACE'], label: 'Handbrake drift' },
+  { keys: ['R'], label: 'Back to road' },
+  { keys: ['C'], label: 'Switch camera' },
+  { keys: ['ESC'], label: 'Pause' },
+];
+
+const delay = (index: number, step = 90): CSSProperties => ({ '--d': `${index * step}ms` } as CSSProperties);
+
 function Illustration({ pack, name, className = '', alt = '' }: { pack: Pack; name: string; className?: string; alt?: string }) {
-  return <img src={`${import.meta.env.BASE_URL}${pack}/${name}.svg`} alt={alt} className={className} loading="lazy" decoding="async" draggable={false} width="256" height="256" />;
+  return <img src={`${BASE}${pack}/${name}.svg`} alt={alt} className={className} loading="lazy" decoding="async" draggable={false} width="256" height="256" />;
 }
 
 function Arrow({ diagonal = false }: { diagonal?: boolean }) {
-  return <svg className="wl-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d={diagonal ? 'M5 19 19 5M5 5h14v14' : 'M4 12h16m-6-6 6 6-6 6'} stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  return <svg className="wl-arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d={diagonal ? 'M6 18 18 6M8 6h10v10' : 'M4 12h16m-6-6 6 6-6 6'} stroke="currentColor" strokeWidth="2" strokeLinecap="square" /></svg>;
 }
 
-function RouteLandscape({ id, name, reducedMotion }: { id: MapId; name: string; reducedMotion?: boolean }) {
-  const snow = id === 'snow', jungle = id === 'jungle';
-  const sky = snow ? ['#3a332d', '#8c8175'] : jungle ? ['#3b2a17', '#8c6934'] : ['#4a311e', '#a87d4c'];
-  return <figure className={`wl-environment wl-environment-${id}`}>
-    <svg viewBox="0 0 960 480" role="img" aria-label={`${name} environment artwork`} preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id={`sky-${id}`} x2="0" y2="1"><stop stopColor={sky[0]} /><stop offset="1" stopColor={sky[1]} /></linearGradient>
-        <linearGradient id={`ground-${id}`} x2="0" y2="1"><stop stopColor={snow ? '#786e64' : jungle ? '#3c2e1c' : '#4a3827'} /><stop offset="1" stopColor={snow ? '#2a2520' : jungle ? '#17130d' : '#1b1611'} /></linearGradient>
-        <linearGradient id={`road-${id}`} x2="0" y2="1"><stop stopColor={snow ? '#575049' : '#4f4842'} /><stop offset="1" stopColor="#1b1815" /></linearGradient>
-        <filter id={`road-shadow-${id}`}><feDropShadow dx="0" dy="8" stdDeviation="8" floodOpacity=".28" /></filter>
-      </defs>
-      <rect width="960" height="480" fill={`url(#sky-${id})`} />
-      <circle cx={jungle ? 760 : 715} cy="92" r={snow ? 35 : 46} fill={snow ? '#efe9df' : '#f7c96b'} opacity=".78" />
-      <g fill={snow ? '#4e4740' : jungle ? '#2f2416' : '#453528'} opacity=".78"><path d="M-50 288 170 45l124 126L421 38l241 238 125-146 233 157v135H-50Z" /><path d="m370 38 51 114-39-23-30 20-32-18-32 9Z" fill={snow ? '#e5ddd2' : '#d8cbb8'} opacity=".62" /></g>
-      <path d="M0 280Q164 177 318 250T642 225T960 250V480H0Z" fill={`url(#ground-${id})`} />
-      {snow ? <path d="m0 321 208-92 115 24 155-78 124 48 196-33 162 46v93H0Z" fill="#c7beb2" opacity=".68" /> : <path d="M0 322q190-110 398-30t408-42l154 16v89H0Z" fill={jungle ? '#544123' : '#6b5336'} opacity=".55" />}
-      <path d="M910 505C749 414 633 420 557 372c-83-53-43-86 94-105 93-13 55-59-29-65-92-7-215 39-294 14-66-21-45-45-4-59" fill="none" stroke={snow ? '#b8afa4' : jungle ? '#5e4b30' : '#967c5c'} strokeWidth={jungle ? 61 : 72} strokeLinecap="round" filter={`url(#road-shadow-${id})`} />
-      <path d="M910 505C749 414 633 420 557 372c-83-53-43-86 94-105 93-13 55-59-29-65-92-7-215 39-294 14-66-21-45-45-4-59" fill="none" stroke={`url(#road-${id})`} strokeWidth={jungle ? 48 : 57} strokeLinecap="round" />
-      <path d="M910 505C749 414 633 420 557 372c-83-53-43-86 94-105 93-13 55-59-29-65-92-7-215 39-294 14-66-21-45-45-4-59" fill="none" stroke="#f2a93b" strokeWidth="2.5" strokeDasharray="15 20" opacity=".82" />
-      <g opacity={jungle ? '.92' : '.8'} fill={snow ? '#3b352f' : jungle ? '#241c13' : '#2b2219'}>
-        {[[38,311,1.3],[110,292,.9],[184,330,1.5],[273,299,.8],[382,285,1.1],[724,301,1.3],[805,279,.9],[890,336,1.5],[90,413,1.8],[262,430,1.35],[757,451,1.65]].map(([x,y,s],i) => <g key={i} transform={`translate(${x} ${y}) scale(${s})`}><path d="M0 0v-56" stroke={snow ? '#574e45' : '#4a3827'} strokeWidth="5" /><path d="m0-94-25 45h13l-26 32h76L12-49h13Z" /></g>)}
-      </g>
-      <path d="M0 442q176-45 367-9t593-3v50H0Z" fill={snow ? '#dfd7cb' : jungle ? '#17130e' : '#1b1611'} opacity=".75" />
-    </svg>
-    <Route3DShowcase id={id} reducedMotion={reducedMotion} />
-    <div className="wl-environment-badge" aria-hidden="true"><i />LIVE 3D TERRAIN · SCROLL OR HOVER TO ORBIT</div>
-    <div className="wl-environment-caption"><span>{id === 'snow' ? 'ELEVATION / 362 M GAIN · NORDIC VILLAGE & GLACIERS' : jungle ? 'SURFACE / DENSE CANOPY · GOLDEN RIVER' : 'SURFACE / ALPINE ASPHALT · VALLEY BRIDGES'}</span><span>3D ROUTE DIORAMA {id === 'alpine' ? '01' : id === 'jungle' ? '02' : '03'}</span></div>
-  </figure>;
+function BrandMark() {
+  return <svg className="wl-brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30 16 9h5l-4 11h10l5-11h5l-8 21h-5l4-11H18l-5 11Z" fill="currentColor" /></svg>;
+}
+
+/** Splits a heading into masked words so each one can rise into place. */
+function Words({ text, offset = 0 }: { text: string; offset?: number }) {
+  return <>{text.split(' ').map((word, i) => <span key={`${word}-${i}`}>{i > 0 && ' '}<span className="wl-word"><span style={delay(i + offset, 70)}>{word}</span></span></span>)}</>;
+}
+
+/** Hooks live here so LandingStory itself stays a plain element factory. */
+let introPlayed = false;
+function MotionRoot({ className, reducedMotion, children }: { className: string; reducedMotion?: boolean; children: ReactNode }) {
+  const root = useRef<HTMLDivElement>(null);
+  // The intro sequence plays once per visit, not every time the visitor returns from the garage.
+  const intro = useRef(!introPlayed && !reducedMotion);
+  useEffect(() => { introPlayed = true; }, []);
+  useEffect(() => (root.current ? installSiteMotion(root.current, { reducedMotion }) : undefined), [reducedMotion]);
+  return <div ref={root} className={`${className}${intro.current ? ' has-intro' : ''}`}>{children}</div>;
+}
+
+function Difficulty({ level }: { level: number }) {
+  return <span className="wl-difficulty" aria-label={`Difficulty ${level} of 3`}>{[1, 2, 3].map((bar) => <i key={bar} className={bar <= level ? 'on' : ''} />)}</span>;
 }
 
 function RoadChapter({ story, selected, reducedMotion, onStart, onExplore }: { story: RoadStory; selected: boolean; reducedMotion?: boolean; onStart: () => void; onExplore: () => void }) {
   return <article className={`wl-chapter wl-chapter-${story.id}`} id={`road-${story.id}`} aria-labelledby={`title-${story.id}`}>
-    <div className="wl-chapter-topline"><span>ROUTE {story.number}<i />{story.region}</span><span>{story.coordinates}</span></div>
-    <RouteLandscape id={story.id} name={story.name} reducedMotion={reducedMotion} />
-    <div className="wl-chapter-layout">
-      <div className="wl-chapter-copy">
-        <p className="wl-kicker">{story.code} / {story.id === 'snow' ? 'EXPERT ASCENT' : 'CIRCUIT'}</p>
-        <h2 id={`title-${story.id}`}>{story.name}<span className="wl-period">.</span></h2>
-        <h3>{story.title}</h3>
-        <p className="wl-body">{story.description}</p>
-        <dl className="wl-road-facts">{story.facts.map((fact) => <div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
-        <div className="wl-chapter-actions"><button type="button" className="wl-drive" onClick={onStart}>Drive this route<Arrow diagonal /></button><button type="button" className="wl-explore" onClick={onExplore}>Explore route<Arrow /></button></div>
-        {selected && <span className="wl-selected-caption"><i />Selected in your race setup</span>}
+    <div className="wl-chapter-banner" data-parallax>
+      <img className="wl-chapter-shot" src={`${BASE}site/route-${story.id}.webp`} alt={`In-game view of ${story.name}`} width="1600" height="900" loading="lazy" decoding="async" draggable={false} />
+      <span className="wl-chapter-number" aria-hidden="true">{story.number}</span>
+      <div className="wl-chapter-headline">
+        <p className="wl-kicker" data-reveal>World {story.number} <i /> {story.region} <i /> {story.coordinates}</p>
+        <h2 id={`title-${story.id}`} data-reveal><Words text={story.name} /></h2>
+        <p className="wl-chapter-title" data-reveal style={delay(3)}>{story.title}</p>
       </div>
-      <div className="wl-chapter-intel"><RouteMap mapId={story.id} compact showTelemetry={false} /><div className="wl-road-details">{story.details.map((detail) => <div key={detail.title}><Illustration pack={story.pack} name={detail.icon} /><div><h4>{detail.title}</h4><p>{detail.description}</p></div></div>)}</div></div>
+      {selected && <span className="wl-selected-chip"><i />Selected for your next drive</span>}
     </div>
-    <div className="wl-local-line"><span>WORLD DETAIL / {story.number}</span><div>{story.cast.map((character) => <figure key={character.icon}><Illustration pack={character.pack ?? story.pack} name={character.icon} alt={character.label} /><figcaption>{character.label}</figcaption></figure>)}</div><a href={`${import.meta.env.BASE_URL}${story.pack}/`}>Open {story.id === 'alpine' ? 'alpine' : story.id === 'snow' ? 'winter' : 'jungle'} asset collection<Arrow diagonal /></a></div>
+
+    <div className="wl-chapter-body">
+      <div className="wl-chapter-copy">
+        <p className="wl-body" data-reveal>{story.description}</p>
+        <dl className="wl-chapter-facts">{story.facts.map((fact, i) => <div key={fact.label} data-reveal style={delay(i)}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>
+        <div className="wl-chapter-actions" data-reveal style={delay(2)}>
+          <button type="button" className="wl-btn wl-btn-primary" onClick={onStart}><span>Drive this route</span><Arrow diagonal /></button>
+          <button type="button" className="wl-btn wl-btn-ghost" onClick={onExplore}><span>Route intel</span><Arrow /></button>
+        </div>
+        <ul className="wl-chapter-details">{story.details.map((detail, i) => <li key={detail.title} data-reveal style={delay(i)}><Illustration pack={story.pack} name={detail.icon} /><div><h3>{detail.title}</h3><p>{detail.description}</p></div></li>)}</ul>
+      </div>
+      <div className="wl-chapter-visuals">
+        <figure className="wl-diorama" data-reveal>
+          <Route3DShowcase id={story.id} reducedMotion={reducedMotion} />
+          <figcaption><span><i />Live 3D diorama · hover to orbit</span><span>{story.surface}</span></figcaption>
+          <span className="wl-corners" aria-hidden="true" />
+        </figure>
+        <div className="wl-chapter-map" data-reveal style={delay(1)}><RouteMap mapId={story.id} compact showTelemetry={false} /></div>
+      </div>
+    </div>
+
+    <div className="wl-cast">
+      <span className="wl-kicker">Locals of world {story.number}</span>
+      <div>{story.cast.map((character, i) => <figure key={character.icon} data-reveal style={delay(i)}><Illustration pack={character.pack ?? story.pack} name={character.icon} alt={character.label} /><figcaption>{character.label}</figcaption></figure>)}</div>
+      <a href={`${BASE}${story.pack}/`}>Open the {story.id === 'alpine' ? 'alpine' : story.id === 'snow' ? 'winter' : 'jungle'} art collection<Arrow diagonal /></a>
+    </div>
   </article>;
 }
 
 export default function LandingStory({ selectedMap, levelSelector, selectedCarName, reducedMotion, onChooseMap, onExploreMap, onStartMap, onGarage }: LandingStoryProps) {
   const chosen = ROAD_STORIES.find((road) => road.id === selectedMap) ?? ROAD_STORIES[0];
-  return <div className={`windway-landing landing-${chosen.id}`}>
-    <LandingScroll3D reducedMotion={reducedMotion} />
-    <a className="wl-skip" href="#windway-main">Skip to the roads</a>
-    <header className="wl-header">
-      <a href="#windway-main" className="wl-brand" aria-label="Windway, back to the start"><svg className="wl-brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30 16 9h5l-4 11h10l5-11h5l-8 21h-5l4-11H18l-5 11Z" fill="currentColor" /></svg><span>WINDWAY<small>DRIVE BEYOND THE EXPECTED</small></span></a>
-      <nav aria-label="Windway landing navigation"><a href="#the-roads">Paths</a><button type="button" onClick={onGarage}>Garage</button><a href="#first-drive">Briefing</a><a href="?mobile=1">Android App UI</a><a href="#the-story">Project</a></nav>
-      <a className="wl-source" href="https://github.com/Waqar-743/WindWay" target="_blank" rel="noreferrer"><i />Open source<Arrow diagonal /></a>
+  const [fast, grip] = GAME_CARS;
+  return <MotionRoot className={`windway-landing landing-${chosen.id}`} reducedMotion={reducedMotion}>
+    <div className="wl-intro" aria-hidden="true"><div className="wl-intro-inner"><BrandMark /><strong>WINDWAY</strong><span className="wl-intro-bar"><i /></span><small>Loading three worlds</small></div></div>
+    <div className="wl-progress" aria-hidden="true"><span data-progress-bar /></div>
+    <div className="wl-grain" aria-hidden="true" />
+    <a className="wl-skip" href="#the-roads">Skip to the roads</a>
+
+    <header className="wl-header" data-header data-hidden="false" data-solid="false">
+      <a href="#windway-main" className="wl-brand" aria-label="Windway, back to the start"><BrandMark /><span>WINDWAY<small>Drive beyond the expected</small></span></a>
+      <nav aria-label="Windway landing navigation">
+        <a href="#the-roads"><span>Worlds</span></a>
+        <a href="#gameplay"><span>Gameplay</span></a>
+        <a href="#machines"><span>Machines</span></a>
+        <a href="#first-drive"><span>Briefing</span></a>
+        <a href="?mobile=1"><span>Android</span></a>
+        <a href="#the-story"><span>Project</span></a>
+      </nav>
+      <div className="wl-header-actions">
+        <a className="wl-source" href="https://github.com/Waqar-743/WindWay" target="_blank" rel="noreferrer" aria-label="Windway source code on GitHub"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.46-1.11-1.46-.91-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.55-1.11-4.55-4.94 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.59 1.03 2.68 0 3.84-2.34 4.68-4.57 4.93.36.31.68.92.68 1.85v2.74c0 .27.18.58.69.48A10 10 0 0 0 12 2Z" /></svg></a>
+        <button type="button" className="wl-header-play" onClick={() => onStartMap(chosen.id)}><span>Play free</span></button>
+      </div>
     </header>
+
     <main id="windway-main">
-      <section className="wl-hero" aria-labelledby="windway-title">
-        <picture className="wl-hero-backdrop" aria-hidden="true"><source type="image/webp" srcSet={`${import.meta.env.BASE_URL}branding/windway-hero-jungle-640.webp 640w, ${import.meta.env.BASE_URL}branding/windway-hero-jungle-1024.webp 1024w, ${import.meta.env.BASE_URL}branding/windway-hero-jungle.webp 1672w`} sizes="100vw" /><img src={`${import.meta.env.BASE_URL}branding/windway-hero-jungle.jpg`} width="1672" height="941" alt="" loading="eager" {...{ fetchpriority: 'high' }} decoding="async" draggable={false} /></picture>
-        <div className="wl-hero-grid" aria-hidden="true" />
-        <div className="wl-hero-copy">
-          <p className="wl-kicker"><span>01</span> INDEPENDENT DRIVING EXPERIENCE</p>
-          <h1 id="windway-title" data-page-title tabIndex={-1}>EVERY ROAD<br />HAS A <em>PULSE.</em></h1>
-          <p className="wl-hero-intro">Three worlds. Two precision machines. One simple objective: find the line that makes the road yours.</p>
-          <div className="wl-hero-actions"><button type="button" className="wl-drive wl-hero-drive" onClick={() => onStartMap(chosen.id)}>Start your drive<span>01</span><Arrow diagonal /></button><button type="button" className="wl-garage-link" onClick={onGarage} aria-label={`Choose your car. Selected car: ${selectedCarName}`}>Configure your car<Arrow /></button><a className="wl-garage-link" href="?mobile=1">Try Android App UI<Arrow diagonal /></a></div>
-          <p className="wl-browser-note"><i />BROWSER READY<i />NO DOWNLOAD<i />FREE TO PLAY</p>
+      <section className="wl-hero" aria-labelledby="windway-title" data-hero data-parallax>
+        <div className="wl-hero-media" aria-hidden="true">
+          <picture><source type="image/webp" srcSet={`${BASE}branding/windway-hero-jungle-640.webp 640w, ${BASE}branding/windway-hero-jungle-1024.webp 1024w, ${BASE}branding/windway-hero-jungle.webp 1672w`} sizes="100vw" /><img src={`${BASE}branding/windway-hero-jungle.jpg`} width="1672" height="941" alt="" loading="eager" {...{ fetchpriority: 'high' }} decoding="async" draggable={false} /></picture>
+          <span className="wl-hero-shade" />
+          <span className="wl-speedlines" />
+          <span className="wl-scanlines" />
         </div>
-        <div className="wl-hero-route"><span>YOUR NEXT ROUTE</span><strong>{chosen.name}</strong><small>{chosen.region}<i />{chosen.id === 'snow' ? 'Expert ascent' : chosen.id === 'jungle' ? '2 lap circuit' : '1 lap circuit'}</small><a href={`#road-${chosen.id}`} aria-label={`View ${chosen.name}`}><Arrow /></a></div>
-        <div className="wl-hero-index" aria-hidden="true"><strong>W / {chosen.number}</strong><span>THE WORLD IS YOUR CIRCUIT</span></div>
+        <div className="wl-hero-copy">
+          <p className="wl-tag wl-enter" style={delay(1)}><span className="wl-live" />Season 01 <b>/</b> Now playable in your browser</p>
+          <h1 id="windway-title" data-page-title tabIndex={-1}>
+            <span className="wl-line"><span className="wl-enter" style={delay(2)}>Every road</span></span>
+            <span className="wl-line"><span className="wl-enter" style={delay(3)}>has a <em>pulse.</em></span></span>
+          </h1>
+          <p className="wl-hero-intro wl-enter" style={delay(5)}>Three hand-built worlds. Two precision machines. One objective: find the line that makes the road yours.</p>
+          <div className="wl-hero-actions wl-enter" style={delay(6)}>
+            <button type="button" className="wl-btn wl-btn-primary wl-btn-xl wl-hero-drive" data-magnetic onClick={() => onStartMap(chosen.id)}><span>Start your drive</span><Arrow diagonal /></button>
+            <button type="button" className="wl-btn wl-btn-ghost wl-btn-xl" onClick={onGarage} aria-label={`Choose your car. Selected car: ${selectedCarName}`}><span>Configure your car</span><Arrow /></button>
+          </div>
+          <ul className="wl-hero-badges wl-enter" style={delay(7)}><li>Free to play</li><li>No download</li><li>Offline on Android</li></ul>
+        </div>
+        <aside className="wl-hero-hud wl-enter" style={delay(8)} aria-label="Your next drive">
+          <span className="wl-corners" aria-hidden="true" />
+          <p className="wl-kicker">Next drive <i /> World {chosen.number}</p>
+          <strong>{chosen.name}</strong>
+          <dl><div><dt>Region</dt><dd>{chosen.region}</dd></div><div><dt>Format</dt><dd>{chosen.discipline}</dd></div><div><dt>Machine</dt><dd>{selectedCarName}</dd></div></dl>
+          <a href={`#road-${chosen.id}`}>View route<Arrow /></a>
+        </aside>
+        <a className="wl-scroll-cue" href="#the-roads" aria-label="Scroll to the worlds"><span>Scroll</span><i /></a>
       </section>
 
-      <div className="wl-journey-strip" aria-label="Windway at a glance"><div><strong>03</strong><span>distinct environments</span></div><div><strong>02</strong><span>race-bred machines</span></div><div><strong>06</strong><span>progressive courses</span></div><a href="#the-roads">Explore all routes<Arrow /></a></div>
-      {levelSelector}
+      <div className="wl-ticker" aria-hidden="true"><div className="wl-ticker-track">{[...TICKER, ...TICKER].map((item, i) => <span key={i}>{item}<b>✦</b></span>)}</div></div>
+
+      <section className="wl-stats" aria-label="Windway at a glance">
+        {[{ value: 3, label: 'Worlds to master', pad: 2 }, { value: 18, label: 'Progressive challenges', pad: 2 }, { value: 2, label: 'Race-bred machines', pad: 2 }, { value: 6.44, label: 'Km summit climb', decimals: 2 }].map((stat, i) => <div key={stat.label} data-reveal style={delay(i)}>
+          <strong data-count={stat.value} data-pad={stat.pad} data-decimals={stat.decimals}>{stat.decimals ? stat.value.toFixed(stat.decimals) : String(stat.value).padStart(stat.pad ?? 0, '0')}</strong>
+          <span>{stat.label}</span>
+        </div>)}
+      </section>
 
       <section className="wl-route-picker" id="the-roads" aria-labelledby="roads-title">
-        <div className="wl-section-heading"><div><p className="wl-kicker">SELECT YOUR ENVIRONMENT / 01—03</p><h2 id="roads-title">CHOOSE YOUR<br /><em>ELEMENT.</em></h2></div><p>Every route changes more than the view. Read the surface, learn the rhythm and adapt your driving. Your next environment is one decision away.</p></div>
-        <fieldset><legend>Choose your road</legend><div className="wl-route-grid">{ROAD_STORIES.map((road) => <div className="wl-route-card" key={road.id}><button type="button" aria-pressed={chosen.id === road.id} onClick={() => onChooseMap(road.id)} aria-label={`Select ${road.name}`}><span className="wl-route-number">{road.number}<i>{road.code}</i></span><span className="wl-route-label"><small>{road.region}</small><strong>{road.name}</strong><span>{road.short}</span></span><span className="wl-route-mark" aria-hidden="true">{chosen.id === road.id ? <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg> : <Arrow />}</span></button><RouteMap mapId={road.id} compact showTelemetry={false} /><button type="button" className="wl-route-detail" onClick={() => onExploreMap(road.id)}>Route intelligence<Arrow diagonal /></button></div>)}</div></fieldset>
+        <div className="wl-section-heading">
+          <p className="wl-kicker" data-reveal>Select your world <i /> 01—03</p>
+          <h2 id="roads-title" data-reveal><Words text="Choose your" /><em><Words text="element." offset={2} /></em></h2>
+          <p className="wl-lede" data-reveal style={delay(2)}>Every world changes more than the view. Read the surface, learn the rhythm and adapt your driving.</p>
+        </div>
+        <fieldset><legend className="wl-sr">Choose your road</legend><div className="wl-route-grid">{ROAD_STORIES.map((road, i) => <div className={`wl-route-card wl-route-card-${road.id}`} key={road.id} data-reveal style={delay(i, 120)}>
+          <button type="button" data-tilt aria-pressed={chosen.id === road.id} onClick={() => onChooseMap(road.id)} aria-label={`Select ${road.name}`}>
+            <span className="wl-route-media"><img src={`${BASE}site/route-${road.id}-800.webp`} alt="" width="800" height="450" loading="lazy" decoding="async" draggable={false} /></span>
+            <span className="wl-route-top"><span className="wl-route-number">{road.number}</span><span className="wl-route-state">{chosen.id === road.id ? 'Selected' : 'Select'}</span></span>
+            <span className="wl-route-label"><small>{road.code} <i /> {road.region}</small><strong>{road.name}</strong><span>{road.short}</span></span>
+            <span className="wl-route-meta"><span>{road.discipline}</span><Difficulty level={road.difficulty} /></span>
+          </button>
+          <button type="button" className="wl-route-detail" onClick={() => onExploreMap(road.id)}>Route intelligence<Arrow diagonal /></button>
+        </div>)}</div></fieldset>
+        {levelSelector && <div className="wl-levels" data-reveal>{levelSelector}</div>}
       </section>
 
-      <section className="wl-motion-story" aria-labelledby="motion-title"><div className="wl-motion-copy"><p className="wl-kicker">FROM THE DRIVER’S SEAT / LIVE CAPTURE</p><h2 id="motion-title">BUILT TO BE<br /><em>DRIVEN.</em></h2><p className="wl-body">Not a showroom with a start button. A real 3D driving experience with surface-dependent grip, momentum, drifting and recoverable checkpoints.</p><dl><div><dt>HANDLING</dt><dd>Two distinct car setups</dd></div><div><dt>CAMERAS</dt><dd>Chase and cockpit views</dd></div><div><dt>RECORDS</dt><dd>Saved locally, per car and route</dd></div></dl><button type="button" className="wl-text-link" onClick={onGarage}>Find your machine<Arrow diagonal /></button></div><F1Preview reducedMotion={reducedMotion} /></section>
+      <section className="wl-gameplay" id="gameplay" aria-labelledby="gameplay-title" data-pin data-steps={FEATURES.length}>
+        <div className="wl-gameplay-stage">
+          <div className="wl-gameplay-copy">
+            <p className="wl-kicker">From the driver’s seat <i /> Live capture</p>
+            <h2 id="gameplay-title">Built to be <em>driven.</em></h2>
+            <ol className="wl-feature-list">{FEATURES.map((feature, i) => <li key={feature.code} className={`wl-feature wl-feature-${i}`}>
+              <span className="wl-feature-index">0{i + 1}</span>
+              <div><small>{feature.code}</small><h3>{feature.title}</h3><p>{feature.text}</p></div>
+            </li>)}</ol>
+            <div className="wl-gameplay-meter" aria-hidden="true"><span /></div>
+          </div>
+          <div className="wl-gameplay-film"><F1Preview reducedMotion={reducedMotion} /><span className="wl-corners" aria-hidden="true" /></div>
+        </div>
+      </section>
 
-      <div className="wl-route-stories">{ROAD_STORIES.map((story) => <RoadChapter key={story.id} story={story} selected={chosen.id === story.id} reducedMotion={reducedMotion} onStart={() => onStartMap(story.id)} onExplore={() => onExploreMap(story.id)} />)}</div>
+      <div className="wl-worlds">
+        <div className="wl-section-heading wl-worlds-heading">
+          <p className="wl-kicker" data-reveal>The worlds <i /> Field guide</p>
+          <h2 data-reveal><Words text="Three roads." /><em><Words text="Three tempers." offset={2} /></em></h2>
+        </div>
+        {ROAD_STORIES.map((story) => <RoadChapter key={story.id} story={story} selected={chosen.id === story.id} reducedMotion={reducedMotion} onStart={() => onStartMap(story.id)} onExplore={() => onExploreMap(story.id)} />)}
+      </div>
 
-      <section className="wl-garage-story" aria-labelledby="garage-title"><div className="wl-garage-art"><span>ENGINEERED FOR<br />DIFFERENT LINES.</span><Illustration pack="cartoon-pack" name="racing-wheel" /></div><div><p className="wl-kicker">THE GARAGE / SELECT YOUR MACHINE</p><h2 id="garage-title">TWO CARS.<br /><em>TWO TEMPERAMENTS.</em></h2><p className="wl-body">Choose a car and finish, then feel the difference where it matters: turn-in, traction and the seconds between corners.</p><dl className="wl-car-stories"><div><dt><span>01</span>McLaren MCL38<small>AGILE / INSTANT</small></dt><dd>Lively acceleration and a quick response for drivers who like to place the nose with intent.</dd></div><div><dt><span>02</span>Mercedes-AMG W14<small>PLANTED / PRECISE</small></dt><dd>Higher grip and stronger braking for a composed, confident attack through faster bends.</dd></div></dl><button type="button" className="wl-drive" onClick={onGarage}>Enter the garage<Arrow diagonal /></button></div></section>
+      <section className="wl-machines" id="machines" aria-labelledby="garage-title">
+        <div className="wl-section-heading">
+          <p className="wl-kicker" data-reveal>The garage <i /> Select your machine</p>
+          <h2 id="garage-title" data-reveal><Words text="Two cars." /><em><Words text="Two temperaments." offset={2} /></em></h2>
+          <p className="wl-lede" data-reveal style={delay(2)}>Pick a car and a finish, then feel the difference where it matters: turn-in, traction and the seconds between corners.</p>
+        </div>
+        <div className="wl-car-grid">{[
+          { car: fast, image: 'car-mclaren', tag: 'Agile / instant', text: 'Lively acceleration and a quick response for drivers who like to place the nose with intent.' },
+          { car: grip, image: 'car-mercedes', tag: 'Planted / precise', text: 'Higher grip and stronger braking for a composed, confident attack through faster bends.' },
+        ].map(({ car, image, tag, text }, i) => <article className="wl-car" key={car.id} data-reveal style={delay(i, 140)}>
+          <div className="wl-car-media"><img src={`${BASE}site/${image}.webp`} alt={`${car.name} in the Windway garage`} width="1000" height="562" loading="lazy" decoding="async" draggable={false} /><span className="wl-car-number" aria-hidden="true">{car.number}</span></div>
+          <div className="wl-car-body">
+            <p className="wl-kicker">{tag}</p>
+            <h3>{car.name}</h3>
+            <p>{text}</p>
+            <dl className="wl-car-stats">{[
+              { label: 'Top speed', value: `${Math.round(car.topSpeed * 3.6)} km/h`, ratio: car.topSpeed / 55 },
+              { label: 'Acceleration', value: `${car.acceleration} m/s²`, ratio: car.acceleration / 18 },
+              { label: 'Grip', value: `${car.grip} / 12`, ratio: car.grip / 12 },
+            ].map((stat) => <div key={stat.label}><dt>{stat.label}</dt><dd>{stat.value}</dd><span className="wl-bar"><i style={{ '--w': stat.ratio } as CSSProperties} /></span></div>)}</dl>
+          </div>
+        </article>)}</div>
+        <div className="wl-machines-cta" data-reveal><button type="button" className="wl-btn wl-btn-primary wl-btn-xl" onClick={onGarage}><span>Enter the garage</span><Arrow diagonal /></button><span>Paint, compare and spin both cars in 3D.</span></div>
+      </section>
 
-      <section className="wl-first-drive" id="first-drive" aria-labelledby="first-drive-title"><div className="wl-first-heading"><p className="wl-kicker">DRIVER BRIEFING / 90 SECONDS TO GREEN</p><h2 id="first-drive-title">KNOW THE ROAD.<br /><em>THEN LET GO.</em></h2><Illustration pack="cartoon-pack" name="steering-wheel" /></div><div className="wl-driving-notes"><article><span>01 / INPUT</span><h3>Simple controls. Nuanced exits.</h3><p>Use <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or the arrow keys to accelerate, steer and brake. <kbd>SPACE</kbd> applies the handbrake. Touch controls appear on mobile.</p></article><article><span>02 / OBJECTIVE</span><h3>The gates tell the real story.</h3><p>Pass every checkpoint in order. Complete the lap target in the valley and jungle, or clear the final summit gate on Frostbite Ascent.</p></article><article><span>03 / RECOVERY</span><h3>A missed corner is not the end.</h3><p>Return to your latest earned gate with <kbd>R</kbd>. Switch cameras with <kbd>C</kbd>, pause with <kbd>Esc</kbd>, and keep the clock honest while you reset.</p></article></div></section>
+      <section className="wl-first-drive" id="first-drive" aria-labelledby="first-drive-title">
+        <div className="wl-section-heading">
+          <p className="wl-kicker" data-reveal>Driver briefing <i /> 90 seconds to green</p>
+          <h2 id="first-drive-title" data-reveal><Words text="Know the road." /><em><Words text="Then let go." offset={3} /></em></h2>
+        </div>
+        <div className="wl-briefing">
+          <div className="wl-keys" data-reveal>{CONTROLS.map((control, i) => <div key={control.label} className="wl-key-row" style={delay(i, 110)}><span>{control.keys.map((key) => <kbd key={key} className={key === 'SPACE' ? 'wide' : ''}>{key}</kbd>)}</span><small>{control.label}</small></div>)}<p className="wl-keys-note">Touch steering and pedals appear automatically on phones and tablets.</p></div>
+          <div className="wl-driving-notes">
+            {[
+              { tag: '01 / Objective', title: 'The gates tell the real story.', text: 'Pass every checkpoint in order. Complete the lap target in the valley and jungle, or clear the final summit gate on Frostbite Ascent.' },
+              { tag: '02 / Progression', title: 'Six levels per world.', text: 'Each level narrows the road, adds gates and brings more obstacles. Every level keeps its own personal best.' },
+              { tag: '03 / Recovery', title: 'A missed corner is not the end.', text: 'Return to your latest earned gate with R. The clock stays honest while you reset, so clean lines still win.' },
+            ].map((note, i) => <article key={note.tag} data-reveal style={delay(i, 120)}><span>{note.tag}</span><h3>{note.title}</h3><p>{note.text}</p></article>)}
+          </div>
+        </div>
+      </section>
 
-      <section className="wl-origin" id="the-story" aria-labelledby="origin-title"><div className="wl-origin-note"><p className="wl-kicker">THE PROJECT / BUILT WITH CURIOSITY</p><h2 id="origin-title">FROM LOOKING AT CARS<br />TO <em>FINDING A LINE.</em></h2><p>Windway began as a 3D car viewer and became a place to drive. One valley grew into three complete environments, each with its own route, hazards and pace.</p><p>It remains an independent project made in the open: hand-built SVG assets, locally rendered worlds and a fascination with turning “what if?” into something you can play.</p><a className="wl-signature" href="https://github.com/Waqar-743" target="_blank" rel="noreferrer">Waqar Ahmed<span>Creator & developer<Arrow diagonal /></span></a></div><aside className="wl-origin-aside"><span className="wl-origin-code">INDEPENDENT / SINCE THE FIRST BEND</span><RouteMap mapId="alpine" compact showTelemetry={false} /><p>Small project. Real worlds. Open code.</p><a className="wl-text-link" href="https://github.com/Waqar-743/WindWay" target="_blank" rel="noreferrer">Follow development on GitHub<Arrow diagonal /></a></aside></section>
+      <section className="wl-origin" id="the-story" aria-labelledby="origin-title">
+        <div className="wl-origin-copy">
+          <p className="wl-kicker" data-reveal>The project <i /> Built in the open</p>
+          <h2 id="origin-title" data-reveal><Words text="From looking at cars" /><em><Words text="to finding a line." offset={4} /></em></h2>
+          <p className="wl-body" data-reveal>Windway began as a 3D car viewer and became a place to drive. One valley grew into three complete environments, each with its own route, hazards and pace.</p>
+          <p className="wl-body" data-reveal>It remains an independent project: hand-built SVG characters, locally rendered worlds and a fascination with turning “what if?” into something you can play.</p>
+          <a className="wl-signature" href="https://github.com/Waqar-743" target="_blank" rel="noreferrer" data-reveal>Waqar Ahmed<span>Creator & developer<Arrow diagonal /></span></a>
+        </div>
+        <div className="wl-faq">
+          {[
+            { title: 'Nothing to install', text: 'No account needed. WebGL renders everything in your browser, and game assets load only when you enter a driving scene.' },
+            { title: 'Your records stay yours', text: 'Preferences and best times save locally on this device. Every world, car and level keeps its own record.' },
+            { title: 'Independent by design', text: 'Windway is not an official Formula 1 game. Community car models are credited separately, with their original license terms preserved.', link: true },
+          ].map((item, i) => <article key={item.title} data-reveal style={delay(i, 110)}><span>0{i + 1}</span><div><h3>{item.title}</h3><p>{item.text}</p>{item.link && <a href={`${BASE}MODEL_CREDITS.md`} target="_blank" rel="noreferrer">Model credits & licenses<Arrow diagonal /></a>}</div></article>)}
+        </div>
+      </section>
 
-      <section className="wl-good-to-know" aria-labelledby="good-to-know-title"><h2 id="good-to-know-title">BEFORE YOU<br />JOIN THE GRID.</h2><div><article><span>01</span><div><h3>Nothing to install</h3><p>No account or installation is needed. WebGL renders the experience in your browser; game assets load only when you enter a driving scene.</p></div></article><article><span>02</span><div><h3>Your records stay yours</h3><p>Preferences and best times save locally in this browser when storage is available. Every environment, car and course keeps its own record.</p></div></article><article><span>03</span><div><h3>Independent by design</h3><p>Windway is not an official Formula 1 game. Community car models are credited separately, with their original license terms preserved.</p><a href={`${import.meta.env.BASE_URL}MODEL_CREDITS.md`} target="_blank" rel="noreferrer">Read model credits & licenses<Arrow diagonal /></a></div></article></div></section>
-
-      <section className="wl-last-call" aria-labelledby="last-call-title"><div className="wl-last-call-route"><RouteMap mapId={chosen.id} compact showTelemetry={false} /></div><div><p className="wl-kicker">ENGINE READY / ROUTE {chosen.number}</p><h2 id="last-call-title">MAKE YOUR<br /><em>FIRST MOVE.</em></h2><p>{chosen.name} <span>/</span> {selectedCarName}</p></div><button type="button" className="wl-drive" onClick={() => onStartMap(chosen.id)}>Let’s drive<Arrow diagonal /></button></section>
+      <section className="wl-last-call" aria-labelledby="last-call-title">
+        <div className="wl-last-call-bg" aria-hidden="true"><img src={`${BASE}site/route-${chosen.id}.webp`} alt="" width="1600" height="900" loading="lazy" decoding="async" draggable={false} /></div>
+        <div className="wl-last-call-copy">
+          <p className="wl-kicker" data-reveal>Engine ready <i /> World {chosen.number}</p>
+          <h2 id="last-call-title" data-reveal><Words text="Make your" /><em><Words text="first move." offset={2} /></em></h2>
+          <p className="wl-last-call-setup" data-reveal>{chosen.name} <span>/</span> {selectedCarName}</p>
+          <button type="button" className="wl-btn wl-btn-primary wl-btn-xl" data-magnetic onClick={() => onStartMap(chosen.id)}><span>Let’s drive</span><Arrow diagonal /></button>
+        </div>
+        <div className="wl-last-call-route" data-reveal><RouteMap mapId={chosen.id} compact showTelemetry={false} /></div>
+      </section>
     </main>
-    <footer className="wl-footer"><a className="wl-footer-wordmark" href="#windway-main">WINDWAY<span>DRIVE BEYOND THE EXPECTED.</span></a><p>Designed and developed by <a href="https://github.com/Waqar-743" target="_blank" rel="noreferrer">Waqar Ahmed</a>.<br />Three worlds. Two cars. Your next line.</p><div><a href="https://github.com/Waqar-743/WindWay" target="_blank" rel="noreferrer">GitHub repository<Arrow diagonal /></a><a href={`${import.meta.env.BASE_URL}MODEL_CREDITS.md`} target="_blank" rel="noreferrer">Model credits & licenses</a><a href="#windway-main">Back to the start<Arrow /></a></div></footer>
-  </div>;
+
+    <footer className="wl-footer">
+      <div className="wl-footer-top">
+        <p>Designed and developed by <a href="https://github.com/Waqar-743" target="_blank" rel="noreferrer">Waqar Ahmed</a>.<br />Three worlds. Two cars. Your next line.</p>
+        <nav aria-label="Footer">
+          <a href="https://github.com/Waqar-743/WindWay" target="_blank" rel="noreferrer">GitHub repository<Arrow diagonal /></a>
+          <a href={`${BASE}MODEL_CREDITS.md`} target="_blank" rel="noreferrer">Model credits & licenses<Arrow diagonal /></a>
+          <a href="?mobile=1">Android app preview<Arrow diagonal /></a>
+          <a href="#windway-main">Back to the start<Arrow /></a>
+        </nav>
+      </div>
+      <a className="wl-footer-wordmark" href="#windway-main" aria-label="Windway, back to the start" data-reveal>WINDWAY</a>
+      <div className="wl-footer-base"><span>© Windway · Independent project</span><span>Not affiliated with Formula 1</span></div>
+    </footer>
+  </MotionRoot>;
 }
