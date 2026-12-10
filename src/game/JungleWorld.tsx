@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { ROAD_WIDTH, TRACK_POINTS, nearestTrackPoint, seededRandom, trackFrame } from './track';
 import { CheckpointGates, Instances, JumpRamp, TrackSurface } from './World';
 import JungleVillage from './JungleVillage';
+import { ChunkedInstances } from './ChunkedInstances';
 import { buildJungleVillage } from './jungleSettlement';
 import { CornerApexKit, CurveChevrons, GlowInstances, ProgressMarkers, RailDressUp, RestStop, type RestStopPalette, type RoadPoint, type TrackFrame } from './RoadsideDetails';
 
@@ -236,7 +237,6 @@ function VegetationInstances({ points, kind, color, colors, low = false, shadows
   low?: boolean;
   shadows?: boolean;
 }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
   const leaf = useMemo(() => {
     if (kind !== 'leaf') return undefined;
     const geometry = new THREE.BufferGeometry();
@@ -251,25 +251,8 @@ function VegetationInstances({ points, kind, color, colors, low = false, shadows
     return geometry;
   }, [kind]);
   useEffect(() => () => leaf?.dispose(), [leaf]);
-  useEffect(() => {
-    if (!mesh.current) return;
-    const object = new THREE.Object3D();
-    const tint = new THREE.Color();
-    points.forEach((point, index) => {
-      object.position.fromArray(point.position);
-      object.scale.fromArray(point.scale);
-      const rotation = point.rotation ?? [0, 0, 0];
-      object.rotation.set(rotation[0], rotation[1], rotation[2]);
-      object.updateMatrix();
-      mesh.current!.setMatrixAt(index, object.matrix);
-      if (colors) mesh.current!.setColorAt(index, tint.set(colors[index % colors.length]));
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-    mesh.current.computeBoundingSphere();
-  }, [points, colors]);
   const doubleSide = kind === 'leaf' || kind === 'grass' || kind === 'litter';
-  return <instancedMesh ref={mesh} args={[leaf, undefined, points.length]} receiveShadow castShadow={shadows ?? (kind === 'canopy' && !low)}>
+  return <ChunkedInstances items={points} colors={colors} geometry={leaf} receiveShadow castShadow={shadows ?? (kind === 'canopy' && !low)}>
     {kind === 'trunk' && <cylinderGeometry args={[0.75, 1, 1, 6]} />}
     {kind === 'canopy' && <icosahedronGeometry args={[1, low ? 0 : 1]} />}
     {kind === 'rock' && <icosahedronGeometry args={[1, 0]} />}
@@ -286,7 +269,7 @@ function VegetationInstances({ points, kind, color, colors, low = false, shadows
       polygonOffsetFactor={kind === 'litter' ? -1 : 0}
       polygonOffsetUnits={kind === 'litter' ? -1 : 0}
     />
-  </instancedMesh>;
+  </ChunkedInstances>;
 }
 
 const DenseJungle = memo(function DenseJungle({ low }: { low: boolean }) {
@@ -963,7 +946,7 @@ export default memo(function JungleWorld({ low }: { low: boolean }) {
     <CornerApexKit accent="#eac35a" low={low} groundY={chevronGround} blocked={chevronBlocked} />
     <ProgressMarkers labels={SECTORS} accent="#6bdeb1" distance={2.0} groundY={chevronGround} />
     <JungleRoadside low={low} />
-    <JungleMist low={low} /><JungleLightShafts low={low} /><JunglePollen low={low} />
+    {!low && <><JungleMist low={low} /><JungleLightShafts low={low} /><JunglePollen low={low} /></>}
     <TrackSurface /><CheckpointGates /><JumpRamp /><StopStation low={low} />
     {wildlife.map((animal) => <JungleBillboard key={animal.name} {...animal} />)}
     <WildlifeShadows />

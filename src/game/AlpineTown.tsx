@@ -1,13 +1,14 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { ROAD_WIDTH, TRACK_LENGTH, TRACK_POINTS, ribbonGeometry, seededRandom } from './track';
 import { worldSurfaceUV } from './surfaceDetail';
+import { ChunkedInstances } from './ChunkedInstances';
+import { activeTier } from './renderTier';
 import { buildTownParts, townPosition, type TownPart, type TownSite, type TownPosition } from './alpineVillage';
 
 export function TownBatch({ parts, kind }: { parts: TownPart[]; kind: 'box' | 'roof' | 'tree' }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
   const geometry = useMemo(() => {
     if (kind === 'box') return new THREE.BoxGeometry(1, 1, 1);
     if (kind === 'tree') return new THREE.IcosahedronGeometry(1, 1);
@@ -15,66 +16,29 @@ export function TownBatch({ parts, kind }: { parts: TownPart[]; kind: 'box' | 'r
     shape.moveTo(-0.5, 0); shape.lineTo(0.5, 0); shape.lineTo(0, 1); shape.closePath();
     return new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5);
   }, [kind]);
-  useLayoutEffect(() => {
-    if (!mesh.current) return;
-    const object = new THREE.Object3D(), color = new THREE.Color();
-    parts.forEach((part, i) => {
-      object.position.fromArray(part.position); object.scale.fromArray(part.scale);
-      object.rotation.set(0, part.rotation, 0); object.updateMatrix();
-      mesh.current!.setMatrixAt(i, object.matrix); mesh.current!.setColorAt(i, color.set(part.color));
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-    mesh.current.computeBoundingSphere();
-  }, [parts]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   if (!parts.length) return null;
-  return <instancedMesh ref={mesh} args={[geometry, undefined, parts.length]} castShadow receiveShadow>
-    <meshStandardMaterial roughness={0.86} metalness={0.02} flatShading />
-  </instancedMesh>;
+  // Thousands of small town pieces: the cheaper lighting model is kept for Low and Auto.
+  return <ChunkedInstances items={parts} geometry={geometry} castShadow receiveShadow>
+    {activeTier.richMaterials ? <meshStandardMaterial roughness={0.86} metalness={0.02} flatShading /> : <meshLambertMaterial flatShading />}
+  </ChunkedInstances>;
 }
 
 /** Bright, unlit details read as warm windows, lamps, pump screens and signals. */
 function GlowBatch({ parts }: { parts: TownPart[] }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    if (!mesh.current) return;
-    const object = new THREE.Object3D(), color = new THREE.Color();
-    parts.forEach((part, i) => {
-      object.position.fromArray(part.position); object.scale.fromArray(part.scale);
-      object.rotation.set(0, part.rotation, 0); object.updateMatrix();
-      mesh.current!.setMatrixAt(i, object.matrix); mesh.current!.setColorAt(i, color.set(part.color));
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-    mesh.current.computeBoundingSphere();
-  }, [parts]);
   if (!parts.length) return null;
-  return <instancedMesh ref={mesh} args={[undefined, undefined, parts.length]}>
+  return <ChunkedInstances items={parts}>
     <boxGeometry args={[1, 1, 1]} />
     <meshBasicMaterial toneMapped={false} />
-  </instancedMesh>;
+  </ChunkedInstances>;
 }
 
 function UmbrellaBatch({ parts }: { parts: TownPart[] }) {
-  const mesh = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => {
-    if (!mesh.current) return;
-    const object = new THREE.Object3D(), color = new THREE.Color();
-    parts.forEach((part, i) => {
-      object.position.fromArray(part.position); object.scale.fromArray(part.scale);
-      object.rotation.set(0, part.rotation, 0); object.updateMatrix();
-      mesh.current!.setMatrixAt(i, object.matrix); mesh.current!.setColorAt(i, color.set(part.color));
-    });
-    mesh.current.instanceMatrix.needsUpdate = true;
-    if (mesh.current.instanceColor) mesh.current.instanceColor.needsUpdate = true;
-    mesh.current.computeBoundingSphere();
-  }, [parts]);
   if (!parts.length) return null;
-  return <instancedMesh ref={mesh} args={[undefined, undefined, parts.length]} castShadow>
+  return <ChunkedInstances items={parts} castShadow>
     <coneGeometry args={[1, 1, 8]} />
     <meshLambertMaterial flatShading />
-  </instancedMesh>;
+  </ChunkedInstances>;
 }
 
 function cobbleTexture() {

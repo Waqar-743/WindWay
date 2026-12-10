@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, type MutableRefObject } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { activeTier } from './renderTier';
 import { carById } from './config';
 
 export interface CarMotion { speed: number; steer: number; lean: number; bounce: number }
@@ -30,7 +31,8 @@ export default function CarVisual({ carId, paint, motion, onReady }: { carId: st
           // Keep the delivered livery, normal maps, carbon, glass and tyre detail.
           // Replacing these with toon materials made the actual game visibly
           // flatter than the car assets already included in the APK.
-          const material = source.clone();
+          // Clear-coat paint is the most expensive shader on screen; only High keeps it.
+          const material = activeTier.richMaterials || !(source instanceof THREE.MeshPhysicalMaterial) ? source.clone() : new THREE.MeshStandardMaterial().copy(source);
           material.envMapIntensity = paintable ? 1.18 : 0.82;
           if (paintable) {
             material.metalness = Math.max(0.38, Math.min(0.72, source.metalness));
