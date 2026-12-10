@@ -1,6 +1,5 @@
 package com.waqar.windway
 
-import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
@@ -24,12 +23,7 @@ class WindwayAndroidBridge(
     @JavascriptInterface
     fun saveState(json: String?): Boolean {
         if (json == null || json.length > MAX_STATE_BYTES) return false
-        return try {
-            prefs.edit().putString(STATE_KEY, json).apply()
-            true
-        } catch (_: Throwable) {
-            false
-        }
+        return runCatching { prefs.edit().putString(STATE_KEY, json).apply() }.isSuccess
     }
 
     @JavascriptInterface
@@ -39,9 +33,7 @@ class WindwayAndroidBridge(
     }
 
     @JavascriptInterface
-    fun calibrateTilt() {
-        tiltDriver.calibrate()
-    }
+    fun calibrateTilt() = tiltDriver.calibrate()
 
     @JavascriptInterface
     fun haptic(kind: String?) {
@@ -57,30 +49,16 @@ class WindwayAndroidBridge(
     }
 
     @JavascriptInterface
-    fun setKeepScreenOn(enabled: Boolean) {
-        onKeepScreenOn(enabled)
-    }
+    fun setKeepScreenOn(enabled: Boolean) = onKeepScreenOn(enabled)
 
     @JavascriptInterface
-    fun getDeviceInfo(): String {
-        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as ActivityManager
-        val memInfo = ActivityManager.MemoryInfo()
-        am.getMemoryInfo(memInfo)
-        val totalMemoryMb = (memInfo.totalMem / (1024L * 1024L)).toInt()
-        val payload = JSONObject().apply {
-            put("totalMemoryMb", totalMemoryMb)
-            put("cpuCores", Runtime.getRuntime().availableProcessors())
-            put("apiLevel", Build.VERSION.SDK_INT)
-            put("hasTiltSensor", tiltDriver.hasTiltSensor)
-            put("appVersion", APP_VERSION)
-        }
-        return payload.toString()
-    }
+    fun getDeviceInfo(): String = JSONObject()
+        .put("hasTiltSensor", tiltDriver.hasTiltSensor)
+        .put("appVersion", APP_VERSION)
+        .toString()
 
     @JavascriptInterface
-    fun exitApp() {
-        onExitRequested()
-    }
+    fun exitApp() = onExitRequested()
 
     @Suppress("DEPRECATION")
     private fun vibrate(durationMs: Long, amplitude: Int) {
@@ -106,6 +84,6 @@ class WindwayAndroidBridge(
         private const val PREFS_NAME = "windway_android_state_v2"
         private const val STATE_KEY = "app_state_json"
         private const val MAX_STATE_BYTES = 65_536
-        private const val APP_VERSION = "2.0.0"
+        private const val APP_VERSION = "3.0.0"
     }
 }

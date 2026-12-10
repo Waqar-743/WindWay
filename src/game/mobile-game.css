@@ -1,173 +1,120 @@
-/* Native Android game cockpit. Zero blue, zero pink, zero light green. */
+/* Android race cockpit: big thumb controls below, instruments above, road clear. No blue, pink or light green. */
 .windway-native { overscroll-behavior: none; touch-action: none; background: #0f0d0b !important; color-scheme: dark; }
-.windway-native .wildway,
-.windway-native .wildway.page-race,
-.windway-native .wildway.page-results {
-  --ink: #f5efe6; --muted: #c2b8aa; --paper: #171411; --orange: #f2a93b;
-  background: transparent;
-  font-family: 'Outfit', 'Trebuchet MS', Arial, sans-serif;
-}
+.windway-native .wildway { --ink: #f5efe6; --muted: #c2b8aa; --paper: #171411; --orange: #f2a93b; background: transparent; font-family: 'Outfit', 'Trebuchet MS', Arial, sans-serif; }
 .windway-native .wildway .scene-shell { background: #0f0d0b; }
 .windway-native .wildway .race-ui {
-  --mobile-control-scale: .333333;
-  --hud-edge: 12px; --hud-controls-space: 104px; --hud-map-size: 30px; --hud-speed-height: 24px;
-  --hud-panel: transparent; --hud-text: #ffffff; --hud-muted: #f5efe6; --hud-accent: #f4ba4e; --hud-rule: transparent;
-  text-shadow: 0 1px 2px #120e0acc;
+  --hud-edge: 14px; --pad: 84px; --pedal: 112px; --drift: 44px; --hud-controls-space: calc(var(--pad) + var(--drift) + 16px); --hud-map-size: 96px; --hud-speed-height: 58px;
+  --hud-panel: #0b0a09b8; --hud-text: #fff8ee; --hud-muted: #e3d9cb; --hud-accent: #f4ba4e; --hud-rule: #fff8ee2e;
+  --pad-fill: #0b0a0999; --pad-line: #fff8ee66;
 }
-.windway-native .wildway .race-ui .race-dashboard {
-  width: min(104px, calc(50vw - var(--hud-right) - 12px));
-  display: grid; grid-template-columns: minmax(0, 1fr) 44px; gap: 2px 0; padding: 0;
-  border: 0; border-radius: 0; background: transparent; box-shadow: none;
-}
-.windway-native .wildway .race-ui .race-header { display: contents; }
-.windway-native .wildway .race-ui .race-wordmark,
-.windway-native .wildway .race-ui .lap-clock > small,
-.windway-native .wildway .race-ui .race-reaction,
-.windway-native .wildway .race-ui .race-tools,
-.windway-native .wildway .race-ui .race-minimap > span,
-.windway-native .wildway .race-ui .race-notices:empty { display: none; }
-.windway-native .wildway .race-ui .pause-button { grid-column: 2; grid-row: 1; width: 44px; height: 44px; min-height: 44px; padding: 0; }
-.windway-native .wildway .race-ui .pause-button > svg { width: calc(20px * var(--mobile-control-scale)); height: calc(20px * var(--mobile-control-scale)); }
-.windway-native .wildway .race-ui .race-stats { grid-column: 1; grid-row: 1; grid-template-columns: minmax(0, 1fr); gap: 1px; align-self: center; }
-.windway-native .wildway .race-ui .lap-clock > strong { font-size: 10px; margin: 0; letter-spacing: -.3px; }
-.windway-native .wildway .race-ui .lap-clock > span { display: none; }
-.windway-native .wildway .race-ui .lap-counter { border: 0; padding: 0; background: none; }
-.windway-native .wildway .race-ui .lap-counter > b { font-size: 6px; letter-spacing: .2px; }
-.windway-native .wildway .race-ui .checkpoint-progress { grid-column: 1 / -1; grid-template-columns: auto minmax(0, 1fr) auto; gap: 4px; padding: 1px 0; border: 0; }
-.windway-native .wildway .race-ui .checkpoint-progress > div { grid-column: auto; grid-row: auto; gap: 1px; }
-.windway-native .wildway .race-ui .checkpoint-progress i { height: 2px; }
-.windway-native .wildway .race-ui .checkpoint-progress > span,
-.windway-native .wildway .race-ui .checkpoint-progress strong,
-.windway-native .wildway .race-ui .checkpoint-progress strong small { font-size: 6px; }
-.windway-native .wildway .race-ui .winter-drive-info { grid-column: 1 / -1; padding: 0; border: 0; background: none; }
-.windway-native .wildway .race-ui .winter-drive-info > img { width: calc(18px * var(--mobile-control-scale)); height: calc(18px * var(--mobile-control-scale)); }
-.windway-native .wildway .race-ui .winter-drive-info strong { font-size: 6px; }
-.windway-native .wildway .race-ui .winter-drive-info small { font-size: 6px; }
-.windway-native .wildway .race-ui .race-notices { grid-column: 1 / -1; gap: 2px; }
-.windway-native .wildway .race-ui .countdown { padding: 0; border: 0; background: none; }
-.windway-native .wildway .race-ui .countdown > span { font-size: 6px; }
-.windway-native .wildway .race-ui .countdown > strong { font-size: 10px; margin: 0; color: var(--hud-accent); }
-.windway-native .wildway .race-ui .countdown > small { display: none; }
-.windway-native .wildway .race-ui .go-message { font-size: 7px; color: var(--hud-accent); }
-.windway-native .wildway .race-ui .ramp-status-label { padding: 0; gap: 2px; border: 0; background: transparent; }
-.windway-native .wildway .race-ui .ramp-status-label > img { width: calc(20px * var(--mobile-control-scale)); height: calc(20px * var(--mobile-control-scale)); }
-.windway-native .wildway .race-ui .ramp-status-label strong { font-size: 6px; }
-.windway-native .wildway .race-ui .ramp-status-label small { display: none; }
-.windway-native .wildway .race-ui .race-minimap { grid-template-rows: minmax(0, 1fr); padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; overflow: visible; }
-.windway-native .wildway .race-ui .race-minimap .track-map { filter: drop-shadow(0 1px 1px #120e0acc); }
+.windway-native .wildway .race-ui :is(.race-dashboard, .race-minimap, .speed-gauge) { backdrop-filter: none; background: var(--hud-panel); border: 1px solid var(--hud-rule); border-radius: 14px; box-shadow: 0 6px 20px #00000059; }
+
+/* Top-right: time, lap and gates. */
+.windway-native[data-steering=wheel] .wildway .race-ui { --hud-controls-space: calc(var(--pad) * 1.45 + var(--drift) + 16px); }
+.windway-native .wildway .race-ui .race-dashboard { width: min(210px, calc(50vw - var(--hud-right) - 12px)); max-height: calc(100dvh - var(--hud-top) - var(--hud-bottom) - var(--pedal) - var(--hud-speed-height) - 20px); display: flex; gap: 6px; padding: 10px 12px; }
+.windway-native .wildway .race-ui .race-notices { order: 2; }
+.windway-native .wildway .race-ui :is(.race-header, .race-tools, .race-reaction, .lap-clock > span, .race-minimap > span) { display: none; }
+.windway-native .wildway .race-ui .race-stats { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.windway-native .wildway .race-ui .lap-clock { display: grid; }
+.windway-native .wildway .race-ui .lap-clock > strong { font-size: 24px; line-height: 1; letter-spacing: -.5px; }
+.windway-native .wildway .race-ui .lap-clock > small { font-size: 11px; color: var(--hud-muted); }
+.windway-native .wildway .race-ui .lap-counter { padding: 0; border: 0; background: none; }
+.windway-native .wildway .race-ui .lap-counter img { display: none; }
+.windway-native .wildway .race-ui .lap-counter > b { font-size: 13px; white-space: nowrap; }
+.windway-native .wildway .race-ui .checkpoint-progress { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; padding: 2px 0 0; border: 0; }
+.windway-native .wildway .race-ui .checkpoint-progress > div { display: flex; gap: 2px; }
+.windway-native .wildway .race-ui .checkpoint-progress i { flex: 1; height: 6px; border-radius: 3px; background: #fff8ee33; }
+.windway-native .wildway .race-ui :is(.checkpoint-progress > span, .checkpoint-progress strong, .checkpoint-progress strong small) { font-size: 12px; color: var(--hud-text); }
+.windway-native .wildway .race-ui .winter-drive-info { padding: 6px 8px; border-radius: 10px; }
+.windway-native .wildway .race-ui .winter-drive-info strong { font-size: 12px; }
+.windway-native .wildway .race-ui .winter-drive-info small { font-size: 11px; }
+.windway-native .wildway .race-ui .pace-note strong { font-size: 15px; }
+.windway-native .wildway .race-ui .pace-note small { font-size: 11px; }
+.windway-native .wildway .race-ui .ramp-status-label strong, .windway-native .wildway .race-ui .recovery-card > strong { font-size: 13px; }
+.windway-native .wildway .race-ui .recovery-card { padding: 0; border: 0; background: none; color: var(--hud-text); }
+.windway-native .wildway .race-ui .recovery-card > :is(img, h2, p) { display: none; }
+.windway-native .wildway .race-ui .recovery-card > progress { width: 100%; height: 6px; }
+
+/* Countdown and GO appear large in the middle of the screen. */
+.windway-native .wildway .race-ui :is(.countdown, .go-message) { position: fixed; inset: 0; z-index: 3; display: grid; grid-template-columns: auto; place-content: center; justify-items: center; gap: 4px; padding: 0; border: 0; background: none; pointer-events: none; text-align: center; text-shadow: 0 3px 14px #000000b3; }
+.windway-native .wildway .race-ui .countdown > span { color: var(--hud-text); font-size: 15px; font-weight: 600; }
+.windway-native .wildway .race-ui .countdown > strong { font-size: 96px; line-height: 1; color: var(--hud-accent); }
+.windway-native .wildway .race-ui .countdown > :is(img, small) { display: none; }
+.windway-native .wildway .race-ui .go-message { color: var(--hud-accent); font: 800 56px 'Barlow Condensed', Impact, sans-serif; }
+.windway-native .wildway .race-ui .countdown.preparing { position: static; }
+
+/* Bottom-left map and bottom-right speed sit just above the thumb controls. */
+.windway-native .wildway .race-ui .race-minimap { padding: 6px; }
 .windway-native .wildway .race-ui .race-minimap .track-map > path:nth-of-type(2) { stroke: #ffffff; }
 .windway-native .wildway .race-ui .race-minimap .track-map > path:nth-of-type(3) { stroke: #f4ba4e; }
-.windway-native .wildway .race-ui .speed-gauge { width: 34px; padding: 0; background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-.windway-native .wildway .race-ui .speed-gauge > strong { font-size: 12px; letter-spacing: -.3px; line-height: 1.05; }
-.windway-native .wildway .race-ui .speed-gauge > small,
-.windway-native .wildway .race-ui .speed-gauge .rpm-strip,
-.windway-native .wildway .race-ui .speed-gauge .gear-pill { display: none; }
-.windway-native .wildway .race-ui .speed-gauge > span { font-size: 6px; letter-spacing: .5px; }
+.windway-native .wildway .race-ui .speed-gauge { bottom: calc(var(--hud-bottom) + var(--pedal) + 10px); width: 116px; padding: 4px 10px; }
+.windway-native .wildway .race-ui .speed-gauge > strong { font-size: 30px; line-height: 1; }
+.windway-native .wildway .race-ui .speed-gauge > span { font-size: 12px; color: var(--hud-muted); }
+.windway-native .wildway .race-ui .speed-gauge :is(.rpm-strip, small) { display: none; }
 
-.windway-native .wildway .race-ui :is(.lap-clock, .lap-counter, .checkpoint-progress, .winter-drive-info, .ramp-status-label, .countdown, .recovery-card, .go-message, .speed-gauge) { text-shadow: 0 1px 2px #120e0acc; }
-.windway-native .wildway .race-ui .hud-button,
-.windway-native .wildway .race-ui .hud-button:hover:not(:disabled) { background: transparent; border: 0; border-radius: 0; box-shadow: none; }
-.windway-native .wildway .race-ui .hud-button { -webkit-tap-highlight-color: transparent; }
-.windway-native .wildway .race-ui :is(.hud-button > svg, .mobile-driver-badge svg, .mobile-control-mark, .mobile-driver-badge > img, .mobile-wheel > svg) { filter: drop-shadow(0 1px 1px #120e0acc); }
-.windway-native .wildway .race-ui .track-loader { gap: 2px; }
-.windway-native .wildway .race-ui .track-loader-road { block-size: 14px; background: transparent; border: 0; border-radius: 0; }
-.windway-native .wildway .race-ui .track-loader-road::after { background: transparent; }
-.windway-native .wildway .race-ui .track-loader-car img { inline-size: 24px; block-size: 10px; }
-.windway-native .wildway .race-ui .track-loader-finish { inline-size: calc(10px * var(--mobile-control-scale)); block-size: calc(10px * var(--mobile-control-scale)); }
-.windway-native .wildway .race-ui .track-loader-caption { font-size: 6px; }
-
-/* Driving actions sit at the edges, leaving the racing line clear. */
-.mobile-driver-badge { position: absolute; top: var(--hud-top); left: var(--hud-left); display: flex; align-items: center; gap: 0; pointer-events: auto; }
-.mobile-driver-badge > button {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0; width: 44px; height: 44px; padding: 0;
-  border: 0; border-radius: 0; color: var(--hud-text); background: transparent; box-shadow: none;
-  -webkit-tap-highlight-color: transparent; transition: color .15s;
-}
-.mobile-driver-badge > button.mobile-stop { width: 44px; padding: 0; font-size: 10px; font-weight: 700; letter-spacing: .7px; }
-.mobile-driver-badge > button > svg { width: calc(21px * var(--mobile-control-scale)); height: calc(21px * var(--mobile-control-scale)); flex-shrink: 0; }
-.mobile-driver-badge > button .mobile-control-mark { display: inline-flex; align-items: center; gap: 5px; transform: scale(var(--mobile-control-scale)); transform-origin: center; white-space: nowrap; pointer-events: none; }
-.mobile-driver-badge > button .mobile-control-mark > svg { width: 21px; height: 21px; flex-shrink: 0; }
-.mobile-driver-badge > img { width: calc(32px * var(--mobile-control-scale)); height: calc(32px * var(--mobile-control-scale)); margin-left: 0; }
+/* Top-left actions. */
+.mobile-driver-badge { position: absolute; top: var(--hud-top); left: var(--hud-left); display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+.mobile-driver-badge > button { display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 1px solid var(--pad-line); border-radius: 50%; background: var(--pad-fill); color: var(--hud-text); -webkit-tap-highlight-color: transparent; }
+.mobile-driver-badge > button.mobile-pause { border-color: var(--hud-accent); color: var(--hud-accent); }
+.mobile-driver-badge > button > svg { width: 24px; height: 24px; }
 .mobile-driver-badge > button:disabled { opacity: .4; }
-.mobile-driver-badge > button:active { color: var(--hud-accent); background: transparent; box-shadow: none; }
-.windway-native .wildway .race-ui .touch-controls {
-  display: flex; position: absolute; left: var(--hud-left); right: var(--hud-right); bottom: var(--hud-bottom);
-  align-items: flex-end; justify-content: space-between; gap: 24px; pointer-events: none;
-}
-.windway-native .wildway .race-ui .touch-pedals { width: 88px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; align-items: end; }
+.mobile-driver-badge > button:active:not(:disabled) { background: var(--hud-accent); color: #120d08; }
+.mobile-driver-badge > img { width: 36px; height: 36px; border-radius: 50%; background: var(--pad-fill); }
+
+/* Thumb controls. */
+.windway-native .wildway .race-ui .touch-controls { display: flex; position: absolute; left: var(--hud-left); right: var(--hud-right); bottom: var(--hud-bottom); align-items: flex-end; justify-content: space-between; gap: 24px; pointer-events: none; }
+.windway-native .wildway .race-ui :is(.mobile-steering-cluster, .touch-pedals) { display: flex; gap: 8px; width: auto; pointer-events: auto; }
+.mobile-steering-cluster { flex-direction: column; align-items: stretch; }
+.windway-native .wildway .race-ui .touch-pedals { align-items: flex-end; }
 .windway-native .wildway .race-ui .touch-button {
-  display: flex; align-items: center; justify-content: center;
-  min-width: 44px; width: 100%; height: 44px; min-height: 44px; padding: 0; border: 0; border-radius: 0;
-  background: transparent; color: var(--hud-text); box-shadow: none;
-  font-size: 10px !important; line-height: 1; font-weight: 700; letter-spacing: .8px;
-  touch-action: none !important; user-select: none; -webkit-user-select: none; pointer-events: auto;
-  -webkit-tap-highlight-color: transparent; transition: color .12s;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  width: var(--pad); min-width: 0; height: var(--pad); min-height: 0; padding: 0;
+  border: 2px solid var(--pad-line); border-radius: 22px; background: var(--pad-fill); color: var(--hud-text); box-shadow: none;
+  font: 700 13px/1 'Outfit', Arial, sans-serif !important; letter-spacing: .08em; transform: none;
+  touch-action: none !important; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
-.windway-native .wildway .race-ui .touch-button .mobile-control-mark { display: flex; flex-direction: column; align-items: center; gap: 7px; transform: scale(var(--mobile-control-scale)); transform-origin: center; pointer-events: none; white-space: nowrap; }
-.windway-native .wildway .race-ui .touch-button .mobile-control-mark > svg { width: 28px; height: 28px; pointer-events: none; }
-.windway-native .wildway .race-ui .touch-button[aria-pressed=true] { background: transparent; border: 0; box-shadow: none; color: var(--hud-accent); transform: none; }
-.windway-native .wildway .race-ui .touch-drift { min-height: 44px; font-size: 9px !important; border-radius: 0; background: transparent; }
-.windway-native .wildway .race-ui .touch-brake { min-height: 44px; }
-.windway-native .wildway .race-ui .touch-throttle { min-height: 44px; background: transparent; border: 0; box-shadow: none; }
-.windway-native .wildway .race-ui .touch-throttle .mobile-control-mark > svg { height: 40px; }
-.mobile-steering-cluster { display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: 88px; pointer-events: auto; }
-.mobile-arrow-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
-.windway-native .wildway .race-ui .mobile-arrow-controls .touch-button { min-height: 44px; }
-.mobile-wheel { height: 44px; width: 44px; display: flex; align-items: center; justify-content: center; align-self: center; touch-action: none; outline-offset: 4px; background: transparent; border: 0; box-shadow: none; }
-.mobile-wheel > svg { width: calc(92px * var(--mobile-control-scale)); height: calc(92px * var(--mobile-control-scale)); flex-shrink: 0; pointer-events: none; }
-.mobile-tilt-controls { display: grid; gap: 2px; }
-.mobile-tilt-controls > span { font-size: 6px; letter-spacing: .3px; text-align: center; color: var(--hud-text); text-shadow: 0 1px 2px #120e0acc; }
-.windway-native .wildway .race-ui .mobile-tilt-controls > .touch-button { font-size: 9px !important; min-height: 44px; }
-.windway-native .wildway .race-ui :is(.touch-controls, .touch-pedals, .mobile-steering-cluster, .mobile-arrow-controls, .mobile-tilt-controls, .mobile-driver-badge) { background: transparent; border: 0; box-shadow: none; }
-.windway-native .wildway :is(button, [role=slider]):focus-visible { outline: 2px solid #f2a93b; outline-offset: 3px; }
+.windway-native .wildway .race-ui .touch-button > svg { width: 36px; height: 36px; pointer-events: none; }
+.windway-native .wildway .race-ui .touch-button[aria-pressed=true] { border-color: var(--hud-accent); background: var(--hud-accent); color: #120d08; transform: none; }
+.windway-native .wildway .race-ui .touch-drift { width: 100%; height: var(--drift); border-radius: 999px; font-size: 12px !important; }
+.windway-native .wildway .race-ui .touch-brake { height: calc(var(--pedal) * .78); }
+.windway-native .wildway .race-ui .touch-throttle { width: calc(var(--pad) + 14px); height: var(--pedal); border-color: var(--hud-accent); background: #f2a93bcc; color: #120d08; font-size: 16px !important; }
+.mobile-arrow-controls { display: flex; gap: 8px; }
+.mobile-wheel { display: grid; place-items: center; width: calc(var(--pad) * 1.45); height: calc(var(--pad) * 1.45); margin: 0 auto; border-radius: 50%; background: var(--pad-fill); color: var(--hud-text); touch-action: none; }
+.mobile-wheel > svg { width: 88%; height: 88%; pointer-events: none; }
+.mobile-tilt-controls { display: grid; gap: 6px; width: calc(var(--pad) * 2 + 8px); }
+.mobile-tilt-controls > span { color: var(--hud-text); font-size: 13px; font-weight: 600; text-align: center; text-shadow: 0 1px 3px #000000cc; }
+.windway-native .wildway .race-ui .touch-center { width: 100%; height: 48px; border-radius: 999px; }
+.windway-native .wildway :is(button, [role=slider]):focus-visible { outline: 3px solid #f2a93b; outline-offset: 3px; }
 .windway-native .wildway .race-ui-paused :is(.mobile-driver-badge, .race-dashboard, .race-minimap, .speed-gauge) { visibility: hidden; }
 
-/* Warm forged-carbon pause & results modals. */
-.windway-native .wildway .modal-scrim { background: #0c0a0880; padding: 16px; }
-.windway-native .wildway .pause-card {
-  width: min(370px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 24px;
-  border: 1px solid #f5efe629; border-top: 2px solid #f2a93b; border-radius: 12px; background: #171411f2; color: #f5efe6;
-  box-shadow: inset 0 1px 0 #f5efe612, 0 18px 48px #00000070; text-align: left;
-}
-.mobile-menu-kicker { display: block; color: #f2a93b; font: 700 9px 'JetBrains Mono', monospace; letter-spacing: 1.6px; }
-.windway-native .wildway .pause-card h1 { margin: 10px 0 8px; font-family: 'Barlow Condensed', Impact, sans-serif; font-size: 34px; letter-spacing: -.4px; line-height: 1; }
-.windway-native .wildway .pause-card > p { margin: 0 0 20px; font-size: 12px; line-height: 1.6; color: #b8aea0; }
-.windway-native .wildway .ww-button.ww-primary { display: flex; justify-content: center; align-items: center; gap: 9px; width: 100%; min-height: 48px; margin: 0; padding: 12px 18px; border: 1px solid #f2a93b; border-radius: 7px; background: #f2a93b; color: #120d08; box-shadow: none; font: 700 13px 'Outfit', Arial, sans-serif; letter-spacing: .2px; }
-.windway-native .wildway .ww-primary > svg { width: 19px; height: 19px; }
-.windway-native .wildway .pause-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 0; padding: 0; border: 0; }
-.windway-native .wildway .pause-options > button { display: flex; justify-content: center; align-items: center; gap: 7px; min-height: 46px; padding: 10px; background: #f5efe60a; border: 1px solid #f5efe626; border-radius: 7px; color: #f5efe6; font-size: 11px; }
-.windway-native .wildway .pause-options svg { width: 16px; height: 16px; }
-.mobile-menu-note { display: block; margin-top: 12px; text-align: center; color: #b8aea0; font-size: 10px; }
-.windway-native .wildway .track-loader { --loader-ink: #f5efe6; --loader-paper: #171411; --loader-accent: #f2a93b; }
-.windway-native .wildway .recovery-card { padding: 2px 0; border: 0; background: none; color: #f5efe6; }
-.windway-native .wildway .recovery-card > img,
-.windway-native .wildway .recovery-card > h2,
-.windway-native .wildway .recovery-card > p { display: none; }
-.windway-native .wildway .recovery-card > strong { font-size: 6px; letter-spacing: .2px; }
-.windway-native .wildway .race-ui .recovery-card > progress { height: 2px; margin-top: 2px; border: 0; background: transparent; }
-.windway-native .wildway .race-ui .recovery-card > progress::-webkit-progress-bar { background: transparent; }
-.windway-native .wildway .results-page { background: #0c0a0888; padding: 16px; }
-.windway-native .wildway .results-card { width: min(440px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px 26px; border: 1px solid #f5efe62b; border-top: 3px solid #f2a93b; border-radius: 12px; background: #171411f5; color: #f5efe6; }
-.windway-native .wildway .results-trophy { width: 42px; height: 42px; }
-.windway-native .wildway .results-card h1 { font-family: 'Barlow Condensed', Impact, sans-serif; font-size: 30px; line-height: 1.05; margin: 10px 0; letter-spacing: -.3px; }
+/* Pause and results cards. */
+.windway-native .wildway .modal-scrim { background: #0c0a08b3; padding: 16px; }
+.windway-native .wildway :is(.pause-card, .results-card) { width: min(420px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px 24px; border: 1px solid #f5efe629; border-top: 3px solid #f2a93b; border-radius: 18px; background: #171411f5; color: #f5efe6; box-shadow: 0 18px 48px #00000070; text-align: left; }
+.mobile-menu-kicker { display: block; color: #f2a93b; font: 700 12px 'JetBrains Mono', monospace; letter-spacing: .1em; }
+.windway-native .wildway :is(.pause-card, .results-card) h1 { margin: 8px 0; font-family: 'Barlow Condensed', Impact, sans-serif; font-size: 34px; line-height: 1.05; }
 .windway-native .wildway .results-card h1 > br { display: none; }
 .windway-native .wildway .results-card h1 em { font-family: inherit; color: #f2a93b; }
-.windway-native .wildway .result-badge { margin-top: 6px; padding: 3px 8px; border: 1px solid #f2a93b44; background: #f2a93b18; color: #f2a93b; font-size: 8px; }
-.windway-native .wildway .result-time { font-size: 34px; color: #f5efe6; margin: 10px 0; }
-.windway-native .wildway .results-card > p,
-.windway-native .wildway .result-details span,
-.windway-native .wildway .results-card .back-link { color: #c2b8aa; }
-.windway-native .wildway .result-details { margin: 12px 0; padding: 12px 0; border-color: #f5efe624; }
-.windway-native .wildway .results-card .result-replay { margin-top: 8px; background: #f5efe60a; border: 1px solid #f5efe626; color: #f5efe6; }
-.windway-native .wildway .results-card .back-link { display: block; min-height: 44px; width: 100%; margin: 8px 0 0; }
+.windway-native .wildway .pause-card > p { margin: 0 0 16px; font-size: 14px; color: #c2b8aa; }
+.windway-native .wildway .ww-button.ww-primary { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin: 0; border: 0; border-radius: 14px; background: #f2a93b; color: #120d08; font: 700 17px 'Outfit', Arial, sans-serif; box-shadow: none; }
+.windway-native .wildway .ww-button > svg, .windway-native .wildway .pause-options svg { width: 22px; height: 22px; }
+.windway-native .wildway .pause-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 0; padding: 0; border: 0; }
+.windway-native .wildway .pause-options > button { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; min-height: 64px; padding: 8px; border: 1px solid #f5efe633; border-radius: 14px; background: #f5efe60f; color: #f5efe6; font-size: 14px; font-weight: 600; }
+.mobile-menu-note { display: block; margin-top: 12px; color: #c2b8aa; font-size: 13px; text-align: center; }
+.windway-native .wildway .track-loader { --loader-ink: #f5efe6; --loader-paper: #171411; --loader-accent: #f2a93b; }
+.windway-native .wildway .results-page { background: #0c0a08a6; padding: 16px; }
+.windway-native .wildway .results-trophy { width: 48px; height: 48px; }
+.windway-native .wildway .result-badge { margin-top: 6px; padding: 4px 10px; border: 1px solid #f2a93b55; background: #f2a93b1f; color: #f2a93b; font-size: 11px; }
+.windway-native .wildway .result-time { margin: 8px 0; color: #f5efe6; font-size: 40px; }
+.windway-native .wildway :is(.results-card > p, .result-details span, .results-card .back-link) { color: #c2b8aa; }
+.windway-native .wildway .result-details { margin: 10px 0; padding: 10px 0; border-color: #f5efe624; }
+.windway-native .wildway .results-card .result-replay { margin-top: 8px; min-height: 52px; border: 1px solid #f5efe633; border-radius: 14px; background: #f5efe60f; color: #f5efe6; }
+.windway-native .wildway .results-card .back-link { display: block; width: 100%; min-height: 48px; margin: 6px 0 0; font-size: 15px; }
+
+/* Short phones keep 72px pads and drop the co-driver and map. */
 @media (max-height: 360px) {
-  .windway-native .wildway .race-ui { --hud-edge: 8px; }
+  .windway-native .wildway .race-ui { --hud-edge: 10px; --pad: 72px; --pedal: 96px; --drift: 40px; --hud-map-size: 72px; --hud-speed-height: 50px; }
   .windway-native .wildway .race-ui .winter-drive-info { display: none; }
   .mobile-driver-badge > img { display: none; }
-  .windway-native .wildway .pause-card { padding: 18px 22px; }
-  .windway-native .wildway .pause-card h1 { margin-top: 6px; font-size: 28px; }
-  .windway-native .wildway .pause-card > p { margin-bottom: 14px; }
+  .windway-native .wildway .race-ui .countdown > strong { font-size: 72px; }
 }
-@media (max-width: 480px) {
-  .mobile-driver-badge > img { display: none; }
-}
+@media (max-width: 640px) { .mobile-driver-badge > img { display: none; } }

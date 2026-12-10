@@ -1,47 +1,26 @@
-# Windway for Android (Native Kotlin Edition)
+# Windway for Android
 
-Windway Android is built as a **pure Native Kotlin Android application** (`com.waqar.windway`, Android 7.0 / API 24+) hosting the unified offline 3D Three.js + Rapier3D WASM driving game via AndroidX `WebViewAssetLoader`.
+A native Kotlin app (`com.waqar.windway`, Android 7.0 / API 24+, landscape) that hosts the Windway 3D game offline. AndroidX `WebViewAssetLoader` serves the bundled game from `https://appassets.androidplatform.net/assets/game/`, so the app has **no `INTERNET` permission** and opens no local server.
 
-## Why Native Kotlin instead of Flutter?
+## How it fits together
 
-- **Zero Flutter Engine Bloat**: Removes ~18 MB of `libflutter.so` + Dart VM + Skia/Impeller overhead so mid-range Android devices dedicate maximum RAM and GPU headroom to the 3D physics and WebGL2 driving engine.
-- **True Zero-Permission Offline Security**: Uses AndroidX `WebViewAssetLoader` (`https://appassets.androidplatform.net/assets/game/`) with strict path sanitization and exact MIME typing for `.wasm`, `.glb`, `.js`, `.svg`, and `.ttf` — **zero `INTERNET` permission** and zero localhost HTTP server ports!
-- **One Unified Codebase**: The Starter Onboarding Guide, Motorsport Lobby with live 3D Car Showroom, Path selector, 6-Level progression hub (18 challenges), 3D Garage & Paint Studio, Crew, Records, Settings, and 3D Cockpit live in one single TypeScript/React codebase synced with native Kotlin capabilities.
-- **Native Android Features**:
-  - Android 12+ SplashScreen API (`androidx.core:core-splashscreen`)
-  - Edge-to-edge sticky immersive landscape with display cutout support
-  - Landscape rotation-aware Tilt Steering (`Sensor.TYPE_GRAVITY` / `TYPE_ACCELEROMETER`) with deadzone, smoothing & one-tap neutral calibration
-  - Tactile Haptic Feedback (`VibratorManager` / `Vibrator`) on gate crossings, boosts, impacts, and finishes
-  - Native `SharedPreferences` backup persistence (`WindwayAndroidHost`)
-  - Hardware Back button & Activity lifecycle auto-pause (`onPause`/`onResume`)
-  - `FLAG_KEEP_SCREEN_ON` during active drives
+- **Kotlin host** (`app/src/main/kotlin`): splash screen, full-screen landscape with cutout support, tilt steering from the gravity or accelerometer sensor, vibration, `SharedPreferences` saves, Back button and pause on leaving the app. The web app reaches it through `window.WindwayAndroidHost`.
+- **App menus** (`src/game/MobileAppShell.tsx`, `MobileAppPages.tsx`): quick start, the Play screen (path, level, car and Drive), Garage, Records and Settings.
+- **Race cockpit** (`src/game/MobileTouchControls.tsx`, `mobile-game.css`): large steering pads, wheel or tilt steering, BRAKE and GO pedals, and readable instruments in the corners. The drive runs in a same-origin frame driven by `src/game/mobileBridge.ts`.
 
-## Build & Run
+## Build and test
 
-From the repository root with Node.js 20+, Java 17, and Android SDK installed:
+With Node.js 22, Java 17 and the Android SDK installed, from the repository root:
 
 ```sh
 npm ci
 npm run android:prepare
-npm run test:android:assets
-npm run test:android:web
-npm run test:android:bridge
-npm run test:mobile:app
+npm run test:mobile:app && npm run test:android:bridge && npm run test:android:assets && npm run test:android:web
+cd android && gradle testDebugUnitTest assembleRelease
 ```
 
-Then build or run the Native Kotlin Android app from `android/` (or open `android/` directly in Android Studio):
+The APK is written to `android/app/build/outputs/apk/release/app-release.apk`. To try the app in a desktop browser, run `npm run preview:mobile` and open `http://127.0.0.1:4186/index.html?native=1`.
 
-```sh
-cd android
-gradle testDebugUnitTest assembleRelease
-```
+## Releases
 
-The release APK is written to `android/app/build/outputs/apk/release/app-release.apk`.
-
-## Try the Mobile App Locally on a Laptop
-
-```sh
-npm run preview:mobile
-```
-
-Open `http://127.0.0.1:4186/index.html?native=1` to walk through the first-launch Starter Guide, Paths, 6 Levels per path, 3D Garage, Crew, Records, Settings, and live 3D driving.
+GitHub Actions (`.github/workflows/android.yml`) tests and builds the APK on every push and pull request. On `main` it publishes a GitHub Release named `v<versionName>` with the APK and `SHA256SUMS.txt`, using `android/RELEASE_NOTES.md` as the notes. To ship a new release, raise `versionCode` and `versionName` in `app/build.gradle.kts` and update the notes. The release APK is signed with the CI debug key; set up a private upload key before publishing to Google Play.

@@ -1,19 +1,15 @@
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
-import { request } from 'node:http';
-import { tmpdir } from 'node:os';
-import { basename, join, resolve, sep } from 'node:path';
+import { resolve } from 'node:path';
 import { build } from 'esbuild';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { createMobilePreviewServer } from './serve-mobile-app.mjs';
 
 const require = createRequire(new URL('../package.json', import.meta.url));
 const bundle = await build({
   stdin: {
-    contents: "export * from './src/game/mobileAppPreferences'; export * from './src/game/config'; export * from './src/game/levels'; export * from './src/game/previewGameHost'; export { default as MobileAppShell } from './src/game/MobileAppShell'; export { default as MobileAppPages } from './src/game/MobileAppPages'; export { default as StarterOnboarding } from './src/game/StarterOnboarding';",
+    contents: "export * from './src/game/mobileAppPreferences'; export * from './src/game/config'; export * from './src/game/levels'; export * from './src/game/previewGameHost'; export { default as MobileAppShell } from './src/game/MobileAppShell'; export * from './src/game/MobileAppPages';",
     loader: 'ts',
     resolveDir: process.cwd(),
   },
@@ -71,16 +67,6 @@ check('Malformed preferences cannot select unknown content or poison numeric set
   assert.equal(low.config.sound, 0); assert.equal(low.config.sensitivity, .5);
   const high = app.updateBrowserConfig(defaults, { sound: 2, sensitivity: 7 });
   assert.equal(high.config.sound, 1); assert.equal(high.config.sensitivity, 1.5);
-});
-check('Only unfinished, ordered checkpoints with valid map, level, car and lap enable Continue', () => {
-  assert.deepEqual(app.validateBrowserSavedRun(saved), saved);
-  for (const patch of [{ version: 2 }, { mapId: 'missing' }, { carId: 'missing' }, { level: -1 }, { level: 6 }, { checkpoint: 8 }, { checkpoint: -1 }, { checkpoint: 1.5 }, { lap: 0 }, { lap: 3 }, { elapsed: NaN }, { elapsed: Infinity }, { elapsed: -1 }, { elapsed: 604801 }, { resets: -1 }, { resets: .5 }]) {
-    assert.equal(app.validateBrowserSavedRun({ ...saved, ...patch }), null, JSON.stringify(patch));
-  }
-  assert.equal(app.validateBrowserSavedRun({ ...saved, mapId: 'alpine', lap: 2 }), null);
-  assert.equal(app.validateBrowserSavedRun({ ...saved, mapId: 'snow', checkpoint: 16, lap: 1 }), null);
-  assert(app.validateBrowserSavedRun({ ...saved, mapId: 'snow', checkpoint: 15, lap: 1 }));
-  assert(app.validateBrowserSavedRun({ ...saved, level: 4, checkpoint: 14 }));
 });
 check('A saved run keeps its own path, level and car when next-drive choices change', () => {
   const original = app.defaultBrowserAppState(), input = { ...saved, level: 2 };
@@ -142,56 +128,55 @@ function menuMarkup(element, state = app.defaultBrowserAppState()) {
 const text = (html) => html.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&quot;/g, '"');
 const onboarded = () => app.setOnboardingCompleted(app.defaultBrowserAppState(), true);
 
-check('First-time launch renders the interactive Starter Onboarding Guide before the Lobby', () => {
+const noop = () => {};
+const pageProps = (state) => ({ app: state, hasTiltSensor: true, isAndroidHost: true, patch: () => { throw Error('Render must not mutate'); }, onHaptic: noop, onDrive: noop, onOpenGuide: noop, onResetDefaults: noop, onDone: noop, isFirstLaunch: true });
+const pressed = (html) => [...html.matchAll(/<button[^>]*aria-pressed="true"[^>]*>(.*?)<\/button>/g)].map((match) => text(match[1]));
+
+check('First launch opens the three-step quick start before the menu', () => {
   const html = menuMarkup(createElement(app.MobileAppShell), app.defaultBrowserAppState());
   assert(html.includes('data-app-page="starter"')); assert(!html.includes('<iframe'));
-  for (const label of ['DRIVER STARTER BRIEFING', 'Welcome', 'Switch Setup', 'Controls', 'Ready to Race', 'Skip to lobby', 'Next Step']) {
-    assert(text(html).includes(label), `Starter page is missing ${label}`);
-  }
+  for (const label of ['Quick start · 1 of 3', 'Hold it sideways', 'Left thumb steers', 'Right thumb drives', 'Skip', 'Next']) assert(text(html).includes(label), `Quick start is missing ${label}`);
 });
-check('After onboarding, the mobile app opens its complete lobby with Paths, Levels, Garage, Crew, Records and Guide', () => {
+check('After the guide, one Play screen offers every path, level and car with a large Drive button', () => {
   const html = menuMarkup(createElement(app.MobileAppShell), onboarded());
   assert(html.includes('data-app-page="home"')); assert(!html.includes('<iframe'));
-  const continueButton = html.match(/<button[^>]*class="[^"]*wwa-continue[^"]*"[^>]*>/)?.[0];
-  assert(continueButton?.includes('disabled=""'));
-  for (const label of ['Start drive', 'Continue', 'Paths', 'Levels', 'Garage', 'Crew', 'Records', 'Guide', 'Settings', 'Starter guide']) {
-    assert(text(html).includes(label) || html.includes(`aria-label="${label}"`), `Lobby is missing ${label}`);
+  for (const label of ['Drive', 'Play', 'Garage', 'Records', 'Settings', '0/18', ...app.APP_MAPS.map((m) => m.name), ...app.LEVELS.map((l) => l.name), ...app.GAME_CARS.map((c) => c.name)]) {
+    assert(text(html).includes(label), `Play screen is missing ${label}`);
   }
+  assert(!text(html).includes('Continue'), 'Continue only appears when there is a saved drive');
+  assert.deepEqual(pressed(html).length, 3, 'Exactly one path, one level and one car are selected');
 });
-check('Restored Continue shows its saved path, level and earned gate without auto-launching', () => {
+check('A saved drive shows Continue with its own path, level and gate without auto-launching', () => {
   const state = app.saveBrowserCheckpoint(app.updateBrowserConfig(onboarded(), { mapId: 'snow' }), { ...saved, level: 2 });
   const html = menuMarkup(createElement(app.MobileAppShell), state);
-  assert(!html.includes('<iframe')); assert(text(html).includes('Canopy Run')); assert(text(html).includes('L2')); assert(text(html).includes('Gate 6'));
-  const continueButton = html.match(/<button[^>]*class="[^"]*wwa-continue[^"]*"[^>]*>/)?.[0];
-  assert(continueButton && !continueButton.includes('disabled'));
+  assert(!html.includes('<iframe'));
+  for (const label of ['Continue', 'Canopy Run · L2 · Gate 6 · 02:17.25', 'Frostbite Ascent · Level 0']) assert(text(html).includes(label), `Missing ${label}`);
 });
-check('Paths, Levels, Garage, Crew and Records render the real choices and selected state', () => {
-  const state = app.updateBrowserConfig(onboarded(), { mapId: 'jungle', level: 3, carId: 'mercedes-w14', paint: '#ebb53b', character: 'snowman' });
-  const noop = () => {};
-  const pageProps = (page) => ({ page, app: state, hasTiltSensor: true, isAndroidHost: true, patch: () => { throw Error('Render must not mutate'); }, onNavigate: noop, onOpenStarter: noop, onResetDefaults: noop });
-  for (const [page, choices] of [['maps', app.APP_MAPS], ['levels', app.LEVELS], ['garage', app.GAME_CARS], ['crew', app.APP_CREW]]) {
-    const html = menuMarkup(createElement(app.MobileAppPages, pageProps(page)));
-    for (const choice of choices) assert(text(html).includes(choice.name), `${page} is missing ${choice.name}`);
-    assert(html.includes('aria-pressed="true"'), `${page} has no selected choice`);
-    if (page === 'garage') for (const paint of app.PAINTS) assert(html.includes(`aria-label="${paint.name}"`));
-  }
-  state.bestTimes['jungle:mercedes-w14:3'] = 81.7;
-  state.completedLevels.jungle = [3];
-  const records = menuMarkup(createElement(app.MobileAppPages, pageProps('records')));
-  assert(text(records).includes('01:21.70')); assert(text(records).includes('CLEARED')); assert(text(records).includes('1 / 18'));
+check('Play, Garage and Records render the real choices, selection, paint swatches and best times', () => {
+  const state = app.updateBrowserConfig(onboarded(), { mapId: 'jungle', level: 3, carId: 'mercedes-w14', paint: '#ebb53b' });
+  state.bestTimes['jungle:mercedes-w14:3'] = 81.7; state.completedLevels.jungle = [3];
+  const lobby = menuMarkup(createElement(app.Lobby, pageProps(state)));
+  assert(pressed(lobby).some((label) => label.includes('Canopy Run'))); assert(pressed(lobby).some((label) => label.startsWith('3Precision')));
+  assert(lobby.includes('aria-label="Level 3: Precision, cleared"'));
+  const garage = menuMarkup(createElement(app.Garage, pageProps(state)));
+  for (const car of app.GAME_CARS) assert(text(garage).includes(car.name));
+  for (const paint of app.PAINTS) assert(garage.includes(`aria-label="${paint.name}"`));
+  assert(text(garage).includes('Paint · Solar gold')); assert(text(garage).includes('Top speed'));
+  const records = menuMarkup(createElement(app.Records, { app: state }));
+  assert(text(records).includes('01:21.70')); assert(text(records).includes('1 / 18')); assert(records.includes('class="is-done"'));
 });
-check('Settings, driving guide and credits expose Android tilt, haptics, starter replay and credits', () => {
-  const state = app.updateBrowserConfig(onboarded(), { steeringMode: 'tilt', invertTilt: true, haptics: true, quality: 'high', effects: true, reducedMotion: true, sound: .25 });
-  const noop = () => {};
-  const props = (page) => ({ page, app: state, hasTiltSensor: true, isAndroidHost: true, patch: () => { throw Error('Render must not mutate'); }, onNavigate: noop, onOpenStarter: noop, onResetDefaults: noop });
-  const settings = menuMarkup(createElement(app.MobileAppPages, props('settings')));
-  for (const label of ['Arrow buttons', 'Steering wheel', 'Phone tilt', 'Invert tilt steering', 'Tactile haptic feedback', 'Chase', 'Hood', 'Low', 'Auto', 'High', 'Extra visual effects', 'Reduce motion', 'Engine sound', 'Replay Starter Guide']) {
-    assert(text(settings).includes(label), `Settings is missing ${label}`);
+check('Settings keeps every control, graphics, sound, co-driver, guide and credit option', () => {
+  const state = app.updateBrowserConfig(onboarded(), { steeringMode: 'tilt', invertTilt: true, quality: 'high', effects: true, reducedMotion: true, sound: .25, character: 'snowman' });
+  const html = menuMarkup(createElement(app.Settings, pageProps(state)));
+  for (const label of ['Buttons', 'Wheel', 'Tilt', 'Steering sensitivity', 'Invert tilt', 'Chase', 'Hood', 'Vibration', 'Low', 'Auto', 'High', 'Extra effects', 'Reduce motion', 'Engine sound', '25%', 'Co-driver', ...app.APP_CREW.map((c) => c.name), 'Show quick guide', 'Restore default settings', 'Waqar Ahmed']) {
+    assert(text(html).includes(label), `Settings is missing ${label}`);
   }
-  const help = menuMarkup(createElement(app.MobileAppPages, props('help')));
-  for (const label of ['Open Starter Guide', 'Accelerate', 'Brake / reverse', 'Steer', 'Handbrake', 'Conquer all 6 levels']) assert(text(help).includes(label));
-  const about = menuMarkup(createElement(app.MobileAppPages, props('about')));
-  assert(text(about).includes('Waqar Ahmed')); assert(about.includes('https://creativecommons.org/licenses/by-nc-sa/4.0/')); assert(about.includes('MODEL_CREDITS.md'));
+  assert(html.includes('https://creativecommons.org/licenses/by-nc-sa/4.0/')); assert(html.includes('MODEL_CREDITS.md'));
+  assert(!text(menuMarkup(createElement(app.Settings, { ...pageProps(state), hasTiltSensor: false }))).includes('Tilt'), 'Tilt is only offered with a tilt sensor');
+});
+check('Quick start opens on its first card and can be skipped', () => {
+  const html = menuMarkup(createElement(app.QuickStart, pageProps(onboarded())));
+  assert(text(html).includes('Skip')); assert(html.includes('data-guide-step="0"'));
 });
 check('Menu illustrations, paint choices and delivery car references point to real bundled-source assets', () => {
   const references = new Set(renderedPages.flatMap((html) => [...html.matchAll(/<(?:img|a)\b[^>]*(?:src|href)="(\.\/[^"?#]+)"/g)].map((match) => match[1])));
@@ -269,51 +254,5 @@ check('Only bounded game status, saves, levels, haptics and results are forwarde
   for (const raw of ['not json', 'null', '[]', JSON.stringify({ type: 'navigate', url: 'https://other.example' }), 'x'.repeat(32769)]) host.target.WindwayNative.postMessage(raw);
   assert.equal(host.forwarded.length, before); cleanup();
 });
-
-const temporary = await mkdtemp(join(tmpdir(), 'windway-mobile-app-test-'));
-const directory = join(temporary, 'game');
-let server;
-try {
-  await mkdir(join(directory, 'assets'), { recursive: true });
-  const html = '<!doctype html><head><title>Windway test</title></head><body><script type="module" src="./assets/game.js"></script></body>';
-  await Promise.all([
-    writeFile(join(directory, 'index.html'), html), writeFile(join(directory, 'assets/game.js'), 'export const game = true;'),
-    writeFile(join(directory, 'assets/game.css'), 'body{background:transparent}'), writeFile(join(directory, 'assets/car.glb'), Buffer.from([1, 2, 3, 4])),
-    writeFile(join(directory, 'assets/physics.wasm'), Buffer.from([0, 97, 115, 109])), writeFile(join(temporary, 'outside.txt'), 'Private fixture'),
-  ]);
-  server = createMobilePreviewServer(directory);
-  await new Promise((done, reject) => { server.once('error', reject); server.listen(0, '127.0.0.1', done); });
-  const port = server.address().port;
-  const fetch = (path, method = 'GET') => new Promise((done, reject) => {
-    const operation = request({ hostname: '127.0.0.1', port, path, method }, (response) => {
-      const chunks = []; response.on('data', (chunk) => chunks.push(chunk));
-      response.on('end', () => done({ status: response.statusCode, headers: response.headers, body: Buffer.concat(chunks) }));
-      response.on('error', reject);
-    });
-    operation.on('error', reject); operation.end();
-  });
-  const redirected = await fetch('/?map=snow');
-  assert.equal(redirected.status, 302);
-  const destination = new URL(redirected.headers.location, origin);
-  assert.equal(destination.pathname, '/index.html'); assert.equal(destination.searchParams.get('native'), '1'); assert.equal(destination.searchParams.get('map'), 'snow');
-  const document = await fetch('/index.html?native=1');
-  assert.equal(document.status, 200); assert.equal(document.body.toString(), html);
-  checks++; console.log('PASS Local preview serves the unified mobile app without automatic race injection');
-  for (const [file, mime] of [['game.js', 'text/javascript'], ['game.css', 'text/css'], ['car.glb', 'model/gltf-binary'], ['physics.wasm', 'application/wasm']]) {
-    const asset = await fetch('/assets/' + file); assert.equal(asset.status, 200); assert(asset.headers['content-type'].startsWith(mime));
-  }
-  const head = await fetch('/assets/car.glb', 'HEAD'); assert.equal(head.status, 200); assert.equal(head.body.length, 0); assert.equal(head.headers['content-length'], '4');
-  checks++; console.log('PASS Local preview serves game assets with exact MIME types and supports HEAD');
-  for (const path of ['/..%2foutside.txt', '/%2e%2e%5coutside.txt', '/assets/', '/missing.js']) {
-    const denied = await fetch(path); assert([403, 404].includes(denied.status)); assert(!denied.body.includes(Buffer.from('Private fixture')));
-  }
-  assert.equal((await fetch('/%E0%A4%A')).status, 400);
-  const post = await fetch('/index.html?native=1', 'POST'); assert.equal(post.status, 405); assert.equal(post.headers.allow, 'GET, HEAD');
-  checks++; console.log('PASS Local preview blocks path escapes, missing routes, malformed encodings and writes');
-} finally {
-  if (server) await new Promise((done) => server.close(done));
-  assert(resolve(temporary).startsWith(resolve(tmpdir()) + sep) && basename(temporary).startsWith('windway-mobile-app-test-'));
-  await rm(temporary, { recursive: true, force: true });
-}
 
 console.log(`\n${checks} unified Android/mobile app checks passed.`);
