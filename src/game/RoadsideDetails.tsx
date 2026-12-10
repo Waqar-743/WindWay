@@ -1,7 +1,8 @@
-import { memo, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { Instances } from './World';
+import { ChunkedInstances } from './ChunkedInstances';
 import { TRACK_CLOSED, TRACK_LENGTH, TRACK_POINTS, roadHalfWidthAt, seededRandom, trackFrame } from './track';
 import { TRACK_BARRIERS } from './trackBarriers';
 
@@ -18,42 +19,23 @@ export type RestStopPalette = {
   deck: string; post: string; paper: string; accent: string;
 };
 
-function fillInstances(mesh: THREE.InstancedMesh, points: RoadPoint[], colors?: string[]) {
-  const object = new THREE.Object3D();
-  const tint = new THREE.Color();
-  points.forEach((point, index) => {
-    object.position.fromArray(point.position);
-    object.scale.fromArray(point.scale);
-    object.rotation.set(0, point.rotation ?? 0, 0);
-    object.updateMatrix();
-    mesh.setMatrixAt(index, object.matrix);
-    if (colors) mesh.setColorAt(index, tint.set(colors[index % colors.length]));
-  });
-  mesh.instanceMatrix.needsUpdate = true;
-  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-  mesh.computeBoundingSphere();
-}
 
 /** Bright unlit boxes read as lanterns, lamps and reflectors, like the town glow batch. */
 export function GlowInstances({ points, colors, color = '#ffd98a' }: { points: RoadPoint[]; colors?: string[]; color?: string }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => { if (ref.current && points.length) fillInstances(ref.current, points, colors); }, [points, colors]);
   if (!points.length) return null;
-  return <instancedMesh ref={ref} args={[undefined, undefined, points.length]}>
+  return <ChunkedInstances items={points} colors={colors}>
     <boxGeometry args={[1, 1, 1]} />
     <meshBasicMaterial color={colors ? '#ffffff' : color} toneMapped={false} />
-  </instancedMesh>;
+  </ChunkedInstances>;
 }
 
 /** Instanced planes sharing one texture, used for chevron boards. */
 function TexturedBoards({ points, texture }: { points: RoadPoint[]; texture: THREE.Texture }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useLayoutEffect(() => { if (ref.current && points.length) fillInstances(ref.current, points); }, [points]);
   if (!points.length) return null;
-  return <instancedMesh ref={ref} args={[undefined, undefined, points.length]}>
+  return <ChunkedInstances items={points}>
     <planeGeometry args={[1, 1]} />
     <meshBasicMaterial map={texture} toneMapped={false} />
-  </instancedMesh>;
+  </ChunkedInstances>;
 }
 
 /* ------------------------------------------------------------------ */

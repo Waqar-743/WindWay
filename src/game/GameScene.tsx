@@ -11,31 +11,29 @@ import { currentMap, mapById } from './maps';
 import Vehicle, { ChaseCamera, DrivingEffects } from './Vehicle';
 import { useGame } from './store';
 import { START } from './track';
-import { vehicleFrame } from './runtime';
+import { renderedVehicle } from './runtime';
 import { getRenderQuality } from '../utils/renderQuality';
 import ViewerErrorBoundary from '../components/PanoramicViewer/ViewerErrorBoundary';
 import TrackLoader from './TrackLoader';
-import { isNativeGame } from './mobileBridge';
 import { mobileResolution } from './mobilePerformance';
 import SceneAtmosphere from './SceneAtmosphere';
+import { activeTier, tierProfile } from './renderTier';
 
-function MobileResolution({ maximum }: { maximum: number }) {
+/** Auto keeps the frame rate steady by moving resolution within its range; Low and High stay fixed. */
+function AdaptiveResolution({ range }: { range: [number, number] }) {
   const setDpr = useThree((state) => state.setDpr);
   const getRendererState = useThree((state) => state.get);
-  const quality = useGame((state) => state.settings.quality);
   const sample = useRef({ warmup: 0, seconds: 0, frames: 0, healthy: 0 });
-  useEffect(() => { sample.current = { warmup: 0, seconds: 0, frames: 0, healthy: 0 }; if (quality === 'auto') setDpr(maximum); }, [quality, setDpr, maximum]);
+  useEffect(() => { sample.current = { warmup: 0, seconds: 0, frames: 0, healthy: 0 }; setDpr(range[1]); }, [range, setDpr]);
   useFrame((_, delta) => {
-    const state = useGame.getState(), value = sample.current;
-    if (state.settings.quality !== 'auto' || state.status !== 'running') {
-      value.seconds = 0; value.frames = 0; return;
-    }
+    const value = sample.current;
+    if (range[0] === range[1] || useGame.getState().status !== 'running') { value.seconds = 0; value.frames = 0; return; }
     value.warmup += delta;
     if (value.warmup < 4) return;
     value.seconds += delta; value.frames++;
     if (value.seconds < 2) return;
     const currentDpr = getRendererState().viewport.dpr;
-    const next = mobileResolution(currentDpr, value.frames / value.seconds, value.healthy, maximum, 0.8);
+    const next = mobileResolution(currentDpr, value.frames / value.seconds, value.healthy, range[1], range[0]);
     value.seconds = 0; value.frames = 0; value.healthy = next.healthyWindows;
     if (next.dpr !== currentDpr) setDpr(next.dpr);
   });
@@ -44,10 +42,10 @@ function MobileResolution({ maximum }: { maximum: number }) {
 
 function Sunlight({ shadows, shadowMapSize }: { shadows: boolean; shadowMapSize: number }) {
   const light = useRef<THREE.DirectionalLight>(null);
-  const target = useMemo(() => new THREE.Object3D(), []);
+  const target = useMemo(() => new THREE.Object3D(), []); const follow = useMemo(() => new THREE.Vector3(), []);
   useFrame(() => {
     const state = useGame.getState();
-    const p = state.page === 'race' || state.page === 'results' ? vehicleFrame.position : START.point;
+    const p = state.page === 'race' || state.page === 'results' ? renderedVehicle(follow).position : START.point;
     target.position.copy(p); target.updateMatrixWorld();
     light.current?.position.set(p.x + 35, p.y + 65, p.z + 24);
   });
@@ -128,21 +126,20 @@ export default function GameScene({ attempt }: { attempt: number }) {
   const quality = useGame((state) => state.settings.quality);
   const selectedMap = useGame((state) => state.selectedMap); const map = mapById(selectedMap);
   const device = useMemo(getRenderQuality, []);
-  const native = isNativeGame();
-  const low = quality === 'low' || (quality === 'auto' && device.dpr[1] <= 1.15);
-  const shadows = quality === 'high' || (quality === 'auto' && device.shadows);
-  const maximumDpr = quality === 'high' ? 1.5 : quality === 'low' ? 1 : device.dpr[1];
+  const profile = useMemo(() => tierProfile(quality, device), [quality, device]);
+  activeTier.richMaterials = profile.richMaterials;
+  const low = !profile.dense;
   const racing = page === 'race' || page === 'results' || (['settings', 'howto'].includes(page) && returnPage === 'race' && status === 'paused');
   const error = useCallback((issue: Error) => useGame.getState().setError(issue.message || 'The valley could not load. Please try again.'), []);
   return <><ViewerErrorBoundary key={`${attempt}-${selectedMap}`} resetKey={`${attempt}-${selectedMap}`} onError={error}>
     <Canvas
-      shadows={shadows} dpr={quality === 'low' ? 1 : [1, maximumDpr]}
+      shadows={profile.shadows ? 'soft' : false} dpr={profile.dpr[1]}
       frameloop={['paused', 'recovering'].includes(status) || ['map', 'settings', 'howto', 'results'].includes(page) ? 'demand' : 'always'}
       camera={{ fov: 42, near: 0.1, far: map.id === 'snow' ? 4500 : map.id === 'alpine' ? 1200 : 900, position: [START.point.x + 12, START.point.y + 7, START.point.z + 17] }}
-      gl={{ antialias: quality === 'high' || device.antialias, powerPreference: 'high-performance', stencil: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.95 }}
+      gl={{ antialias: profile.antialias, powerPreference: 'high-performance', stencil: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
     >
-      <SceneAtmosphere mapId={map.id} />
-      <ContextMonitor />{native && <MobileResolution maximum={maximumDpr} />}<Sunlight shadows={shadows} shadowMapSize={quality === 'high' ? 1024 : device.shadowMapSize} />
+      <SceneAtmosphere mapId={map.id} fogScale={profile.fogScale} />
+      <ContextMonitor /><AdaptiveResolution range={profile.dpr} /><Sunlight shadows={profile.shadows} shadowMapSize={profile.shadowMapSize} />
       <Suspense fallback={null}>
         <Physics gravity={[0, -18, 0]} timeStep={1 / 60} paused={status !== 'running'} interpolate>
           {map.id === 'snow' ? <SnowWorld low={low} /> : map.id === 'jungle' ? <JungleWorld low={low} /> : <World low={low} />}

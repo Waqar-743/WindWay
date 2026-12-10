@@ -9,7 +9,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 const require = createRequire(new URL('../package.json', import.meta.url));
 const bundle = await build({
   stdin: {
-    contents: "export * from './src/game/mobileAppPreferences'; export * from './src/game/config'; export * from './src/game/levels'; export * from './src/game/previewGameHost'; export { default as MobileAppShell } from './src/game/MobileAppShell'; export * from './src/game/MobileAppPages';",
+    contents: "export * from './src/game/mobileAppPreferences'; export * from './src/game/config'; export * from './src/game/levels'; export * from './src/game/previewGameHost'; export { default as MobileAppShell } from './src/game/MobileAppShell'; export * from './src/game/MobileAppPages'; export * from './src/game/renderTier';",
     loader: 'ts',
     resolveDir: process.cwd(),
   },
@@ -173,6 +173,19 @@ check('Settings keeps every control, graphics, sound, co-driver, guide and credi
   }
   assert(html.includes('https://creativecommons.org/licenses/by-nc-sa/4.0/')); assert(html.includes('MODEL_CREDITS.md'));
   assert(!text(menuMarkup(createElement(app.Settings, { ...pageProps(state), hasTiltSensor: false }))).includes('Tilt'), 'Tilt is only offered with a tilt sensor');
+});
+check('Low, Auto and High graphics are genuinely different render tiers', () => {
+  const phone = { dpr: [1, 1.35], shadows: true, shadowMapSize: 1024, antialias: true, prefetch: false }, weak = { ...phone, dpr: [1, 1.15], shadows: false, antialias: false };
+  const previousWindow = globalThis.window; globalThis.window = { devicePixelRatio: 2.75 };
+  const low = app.tierProfile('low', phone), auto = app.tierProfile('auto', phone), high = app.tierProfile('high', phone);
+  assert.equal(low.tier, 'low'); assert.equal(auto.tier, 'medium'); assert.equal(high.tier, 'high');
+  assert(!low.shadows && !low.antialias && !low.dense && !low.richMaterials, 'Low drops shadows, smoothing, dense scenery and glossy paint');
+  assert(auto.shadows && auto.antialias && auto.dpr[0] < auto.dpr[1], 'Auto keeps shadows and adapts resolution within a range');
+  assert(high.shadows && high.richMaterials && high.shadowMapSize > auto.shadowMapSize && high.dpr[0] === 2, 'High is fixed at sharp resolution with larger shadows and glossy paint');
+  assert(low.dpr[1] < auto.dpr[1] && auto.dpr[1] < high.dpr[1], 'Each step up renders more pixels');
+  assert(low.fogScale < auto.fogScale && auto.fogScale <= high.fogScale, 'Each step up sees further');
+  assert.equal(app.tierProfile('auto', weak).tier, 'low', 'Auto falls back to Low on very limited devices');
+  globalThis.window = previousWindow;
 });
 check('Quick start opens on its first card and can be skipped', () => {
   const html = menuMarkup(createElement(app.QuickStart, pageProps(onboarded())));

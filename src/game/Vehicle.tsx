@@ -13,7 +13,7 @@ import { getDriveableHalfWidth } from './trackBarriers';
 import { BOOST_JUMP, jumpSample } from './trackFeatures';
 import { clearInput, drivingInput } from './input';
 import { useGame } from './store';
-import { vehicleFrame } from './runtime';
+import { renderedVehicle, vehicleFrame } from './runtime';
 import { gameAudio } from './audio';
 import { getUpcomingPaceCallout } from './trackAnalysis';
 
@@ -60,6 +60,11 @@ export default function Vehicle() {
     vehicleFrame.speed = 0; vehicleFrame.drifting = false; vehicleFrame.grounded = true; vehicleFrame.boosting = false; vehicleFrame.shake = 0; vehicleFrame.resets = initialRun.resets;
   }, []);
   useEffect(() => () => { clearInput(); gameAudio.stop(); }, []);
+  useEffect(() => {
+    const drawn = visual.current?.parent ?? null;
+    vehicleFrame.rendered = drawn;
+    return () => { if (vehicleFrame.rendered === drawn) vehicleFrame.rendered = null; };
+  }, []);
 
   useBeforePhysicsStep(() => {
     const game = useGame.getState(); const rb = body.current;
@@ -177,15 +182,15 @@ export default function Vehicle() {
 }
 
 export function ChaseCamera() {
-  const { camera } = useThree(); const desired = useRef(new THREE.Vector3()); const look = useRef(new THREE.Vector3()); const target = useRef(new THREE.Vector3());
+  const { camera } = useThree(); const follow = useRef(new THREE.Vector3()); const desired = useRef(new THREE.Vector3()); const look = useRef(new THREE.Vector3()); const target = useRef(new THREE.Vector3());
   const initialized = useRef(false);
   const lastRecovery = useRef(0);
   useEffect(() => { initialized.current = false; }, []);
   useFrame((_, delta) => {
     const { settings, cameraMode, status } = useGame.getState();
-    const p = vehicleFrame.position; const yaw = vehicleFrame.yaw;
+    if (vehicleFrame.position.lengthSq() < 1) { const pose = getRespawnPose(0, true); vehicleFrame.position.set(pose.position.x, pose.position.y, pose.position.z); vehicleFrame.yaw = pose.yaw; }
+    const { position: p, yaw } = renderedVehicle(follow.current);
     const sin = Math.sin(yaw), cos = Math.cos(yaw);
-    if (p.lengthSq() < 1) { const pose = getRespawnPose(0, true); p.set(pose.position.x, pose.position.y, pose.position.z); vehicleFrame.yaw = pose.yaw; }
     const hood = cameraMode === 'hood'; const speed = Math.abs(vehicleFrame.speed);
     const distance = hood ? -1.4 : 10.4 + Math.min(3.2, speed * 0.065) + (vehicleFrame.boosting ? 0.9 : 0);
     desired.current.set(p.x - sin * distance, p.y + (hood ? 1.4 : 5.2), p.z - cos * distance);

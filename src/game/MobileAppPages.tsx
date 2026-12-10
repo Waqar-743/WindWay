@@ -125,6 +125,12 @@ export function Records({ app }: { app: BrowserAppState }) {
   </div>;
 }
 
+const GRAPHICS_HINT = {
+  low: 'Fastest. Shorter view, no shadows, no mist. Best for older phones.',
+  auto: 'Balanced. Shadows on; sharpness adjusts to keep driving smooth.',
+  high: 'Sharpest. Full screen resolution, long views, soft shadows and glossy paint.',
+} as const;
+
 export function Settings({ app, hasTiltSensor, isAndroidHost, patch, onHaptic, onOpenGuide, onResetDefaults }: PageProps & { isAndroidHost: boolean; onOpenGuide: () => void; onResetDefaults: () => void }) {
   const c = app.config, set = (value: Partial<BrowserGameConfig>) => { onHaptic?.('tap'); patch(value); };
   const steering = hasTiltSensor || c.steeringMode !== 'tilt' ? c.steeringMode : 'arrows';
@@ -140,6 +146,7 @@ export function Settings({ app, hasTiltSensor, isAndroidHost, patch, onHaptic, o
     <section className="wwa-panel">
       <h2>Graphics &amp; sound</h2>
       <Segmented label="Graphics" value={c.quality} options={[{ value: 'low', label: 'Low' }, { value: 'auto', label: 'Auto' }, { value: 'high', label: 'High' }]} onChange={(quality) => set({ quality })} />
+      <p className="wwa-hint">{GRAPHICS_HINT[c.quality]}</p>
       <Toggle title="Extra effects" detail="Dust, tyre marks and particles" value={c.effects} onChange={(effects) => set({ effects })} />
       <Toggle title="Reduce motion" value={c.reducedMotion} onChange={(reducedMotion) => set({ reducedMotion })} />
       <Slider title="Engine sound" value={c.sound} min={0} max={1} step={.05} display={`${Math.round(c.sound * 100)}%`} onChange={(sound) => patch({ sound })} />

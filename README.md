@@ -55,7 +55,7 @@ Open [the local game](http://127.0.0.1:4175/WindWay/).
 
 ### Windway for Android
 
-Windway's Android edition lives in [`android/`](android/) as a **native Kotlin Android app** (`com.waqar.windway`) that plays fully offline with no `INTERNET` permission. Version 3.0 is built for easy play: large visible steering pads and pedals, one Play screen to pick path, level and car, a three-card quick start, plus Garage, Records and Settings tabs. Tilt steering, vibration and local saves are native. Download the APK from the [latest release](https://github.com/Waqar-743/WindWay/releases/latest), or see the [Android app guide](android/README.md) to build it or preview it locally (`npm run preview:mobile`).
+Windway's Android edition lives in [`android/`](android/) as a **native Kotlin Android app** (`com.waqar.windway`) that plays fully offline with no `INTERNET` permission. Version 3.1 is built for easy, smooth play: large visible steering pads and pedals, one Play screen to pick path, level and car, a three-card quick start, plus Garage, Records and Settings tabs. Graphics Low, Auto and High are genuinely different (Low: no shadows or mist, shorter view; High: full-resolution, soft shadows, glossy paint), and the scenery only draws what is in view. Tilt steering, vibration and local saves are native. Download the APK from the [latest release](https://github.com/Waqar-743/WindWay/releases/latest), or see the [Android app guide](android/README.md) to build it or preview it locally (`npm run preview:mobile`).
 
 ### The browser game
 

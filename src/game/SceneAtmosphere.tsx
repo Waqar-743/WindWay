@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import { activeTier } from './renderTier';
 import { seededRandom } from './track';
 
 const atmospheres = {
@@ -11,7 +12,7 @@ const atmospheres = {
 
 /** A local panoramic sky doubles as the car's reflection source. No HDR download
  * or per-frame reflection pass is needed, including in the offline Android APK. */
-export default function SceneAtmosphere({ mapId }: { mapId: keyof typeof atmospheres }) {
+export default function SceneAtmosphere({ mapId, fogScale = 1 }: { mapId: keyof typeof atmospheres; fogScale?: number }) {
   const { gl, scene, invalidate } = useThree();
   const palette = atmospheres[mapId];
   const sky = useMemo(() => {
@@ -196,5 +197,7 @@ export default function SceneAtmosphere({ mapId }: { mapId: keyof typeof atmosph
       reflection.dispose(); sky.dispose();
     };
   }, [gl, scene, sky, invalidate]);
-  return <fog attach="fog" args={[palette.fog, palette.near, palette.far]} />;
+  // Anything beyond the fog's end is pure fog colour, so the scenery cells skip it.
+  activeTier.drawDistance = palette.far * fogScale;
+  return <fog attach="fog" args={[palette.fog, palette.near * fogScale, palette.far * fogScale]} />;
 }

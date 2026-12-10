@@ -13,6 +13,7 @@ import { surfaceTexture, roadRoughnessTexture, worldSurfaceUV } from './surfaceD
 import AlpineTown from './AlpineTown';
 import { buildAlpineTown, isTownLot, type TownSite } from './alpineVillage';
 import { CornerApexKit, CurveChevrons, ProgressMarkers, RailDressUp, type TrackFrame } from './RoadsideDetails';
+import { ChunkedInstances } from './ChunkedInstances';
 
 const INK = '#30483d';
 const LIME = '#d5fc58';
@@ -21,23 +22,10 @@ const ROUTE_ACCENTS = { alpine: '#f08b5b', jungle: '#6bdeb1', snow: '#8bdcff' } 
 type InstancePoint = { position: [number, number, number]; scale: [number, number, number]; rotation?: number };
 
 export function Instances({ points, kind, color, colors, shadows }: { points: InstancePoint[]; kind: 'cone' | 'box' | 'rock' | 'sphere'; color: string; colors?: string[]; shadows?: boolean }) {
-  const ref = useRef<THREE.InstancedMesh>(null);
-  useEffect(() => {
-    if (!ref.current) return;
-    const object = new THREE.Object3D(); const tint = new THREE.Color();
-    points.forEach((point, index) => {
-      object.position.fromArray(point.position); object.scale.fromArray(point.scale); object.rotation.set(0, point.rotation ?? 0, 0); object.updateMatrix();
-      ref.current!.setMatrixAt(index, object.matrix);
-      if (colors) ref.current!.setColorAt(index, tint.set(colors[index % colors.length]));
-    });
-    ref.current.instanceMatrix.needsUpdate = true;
-    if (ref.current.instanceColor) ref.current.instanceColor.needsUpdate = true;
-    ref.current.computeBoundingSphere();
-  }, [points, colors]);
-  return <instancedMesh ref={ref} args={[undefined, undefined, points.length]} castShadow={shadows ?? kind === 'cone'} receiveShadow>
+  return <ChunkedInstances items={points} colors={colors} castShadow={shadows ?? kind === 'cone'} receiveShadow>
     {kind === 'cone' ? <coneGeometry args={[1, 1, 9]} /> : kind === 'rock' ? <icosahedronGeometry args={[1, 1]} /> : kind === 'sphere' ? <sphereGeometry args={[1, 10, 7]} /> : <boxGeometry args={[1, 1, 1]} />}
     <meshLambertMaterial color={colors ? '#ffffff' : color} flatShading />
-  </instancedMesh>;
+  </ChunkedInstances>;
 }
 
 /** Height of the alpine verge, matching the sloped mesh in AlpineTown. */
@@ -898,7 +886,9 @@ export default memo(function World({ low }: { low: boolean }) {
     {[-1, 1].map((side) => <mesh key={side} position={[0, -0.035, side * 236]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[960, 424]} /><meshLambertMaterial map={ground} color={side > 0 ? '#e2ecd4' : '#d0dfc0'} /></mesh>)}
     <Mountains /><Forest low={low} sites={sites} /><Instances points={rocks} kind="rock" color="#6d8176" colors={['#5b706b', '#839080', '#778578']} />
     <AlpineMeadow low={low} sites={sites} />
-    <AlpineRiver low={low} /><ValleyMist low={low} /><AlpineLightShafts low={low} /><AlpinePollen low={low} /><Butterflies low={low} />
+    <AlpineRiver low={low} />
+    {/* Layered see-through mist and light are the costliest pixels on phones; Low skips them. */}
+    {!low && <><ValleyMist low={low} /><AlpineLightShafts low={low} /><AlpinePollen low={low} /><Butterflies low={low} /></>}
     <RailDressUp snow={false} accent="#f08b5b" low={low} />
     <CurveChevrons accent="#f08b5b" distance={1.75} boardY={1.85} groundY={chevronGround} blocked={roadsideBlocked} />
     <CornerApexKit accent="#f08b5b" low={low} groundY={chevronGround} blocked={roadsideBlocked} />
