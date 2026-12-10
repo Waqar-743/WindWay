@@ -118,3 +118,5 @@
   .windway-native .wildway .race-ui .countdown > strong { font-size: 72px; }
 }
 @media (max-width: 640px) { .mobile-driver-badge > img { display: none; } }
+/* An animated SVG pulse repaints the minimap every frame; a steady ring reads the same. */
+.windway-native .route-map__player-pulse { animation: none; opacity: .55; }

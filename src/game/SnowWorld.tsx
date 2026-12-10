@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import { Billboard, useTexture } from '@react-three/drei';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
+import { activeTier } from './renderTier';
 import { CHECKPOINTS, ROAD_WIDTH, START, TRACK_POINTS, nearestTrackPoint, ribbonGeometry, seededRandom, trackFrame } from './track';
 import { SNOW_HURDLES, SNOW_ICE_ZONES } from './snowCourse';
 import { CheckpointGates, Instances, TrackSurface } from './World';
@@ -667,7 +668,7 @@ export default memo(function SnowWorld({ low }: { low: boolean }) {
     <SnowVillage low={low} />
     <SnowWildlifeAndLakes low={low} />
     <AlpineGondola low={low} />
-    <AuroraRibbons low={low} />
+    {activeTier.ambient && <AuroraRibbons low={low} />}
     <Snowbanks low={low} />
     <RailDressUp snow accent="#8bdcff" low={low} />
     <CurveChevrons accent="#f08b5b" distance={1.1} boardY={2.05} groundY={chevronGround} />

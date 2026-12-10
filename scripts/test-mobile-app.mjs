@@ -184,6 +184,7 @@ check('Low, Auto and High graphics are genuinely different render tiers', () => 
   assert(high.shadows && high.richMaterials && high.shadowMapSize > auto.shadowMapSize && high.dpr[0] === 2, 'High is fixed at sharp resolution with larger shadows and glossy paint');
   assert(low.dpr[1] < auto.dpr[1] && auto.dpr[1] < high.dpr[1], 'Each step up renders more pixels');
   assert(low.fogScale < auto.fogScale && auto.fogScale <= high.fogScale, 'Each step up sees further');
+  assert(!low.ambient && !auto.ambient && high.ambient, 'See-through mist and light effects are High only');
   assert.equal(app.tierProfile('auto', weak).tier, 'low', 'Auto falls back to Low on very limited devices');
   globalThis.window = previousWindow;
 });

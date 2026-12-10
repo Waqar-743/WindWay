@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { memo, useId, useMemo, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { mapById, type GameMap } from './maps';
 import { MAP_PATH, trackMapPoint } from './track';
@@ -17,6 +17,8 @@ export type RouteMapProps = {
   compact?: boolean;
   showTelemetry?: boolean;
   live?: boolean;
+  /** Drawn over the map in its own layer, so a moving marker never repaints the map under it. */
+  overlay?: ReactNode;
   x?: number;
   z?: number;
   yaw?: number;
@@ -302,7 +304,7 @@ function Endpoint({ point, label, angle, finish = false }: { point: Point; label
 }
 
 /** A dependency-free, presentation-ready technical map of a Windway route. */
-export function RouteMap({ mapId, className = '', compact = false, showTelemetry = true, live = false, x, z, yaw, progress, checkpoint = 0 }: RouteMapProps) {
+export function RouteMap({ mapId, className = '', compact = false, showTelemetry = true, live = false, x, z, yaw, progress, checkpoint = 0, overlay }: RouteMapProps) {
   const map = mapById(mapId);
   const id = map.id as MapId;
   const profile = PROFILES[id] ?? PROFILES.alpine;
@@ -362,7 +364,7 @@ export function RouteMap({ mapId, className = '', compact = false, showTelemetry
       {id === 'alpine' ? <AlpineTerrain /> : id === 'jungle' ? <JungleTerrain /> : <SnowTerrain />}
 
       <g className="route-map__road" fill="none" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
-        <path d={route.path} className="route-map__road-glow" filter={`url(#${glowId})`} />
+        <path d={route.path} className="route-map__road-glow" filter={live ? undefined : `url(#${glowId})`} />
         <path d={route.path} className="route-map__road-casing" />
         <path d={route.path} className="route-map__road-shoulder" />
         <path d={route.path} stroke={`url(#${roadId})`} className="route-map__road-surface" />
@@ -429,6 +431,7 @@ export function RouteMap({ mapId, className = '', compact = false, showTelemetry
       </g>
       <path className="route-map__frame" d="M6 16V6h10M184 6h10v10M194 184v10h-10M16 194H6v-10" aria-hidden="true" />
     </svg>
+    {overlay}
 
     {!compact && !live && showTelemetry && <footer className="route-map__telemetry" aria-label="Route telemetry">
       <dl>
@@ -439,3 +442,20 @@ export function RouteMap({ mapId, className = '', compact = false, showTelemetry
     </footer>}
   </figure>;
 }
+
+/** The live car marker and progress line: a tiny overlay updated 10 times a second, over a map drawn once. */
+export const RouteMapPlayer = memo(function RouteMapPlayer({ mapId, x, z, yaw, progress }: { mapId: string; x: number; z: number; yaw: number; progress: number }) {
+  const map = mapById(mapId);
+  const route = useMemo(() => routeGeometry(map), [map]);
+  const player = Number.isFinite(x) && Number.isFinite(z) ? route.project(x, z) : null;
+  const angle = Number.isFinite(yaw) ? 180 - (yaw * 180) / Math.PI : 0;
+  const percent = Number.isFinite(progress) ? Math.max(0, Math.min(100, progress * 100)) : 0;
+  return <svg className="track-map route-map__overlay" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
+    {percent > 0.5 && <path d={route.path} pathLength={100} className="route-map__road-progress" fill="none" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={`${percent.toFixed(1)} 100`} />}
+    {player && <g className="route-map__player" transform={`translate(${player.x.toFixed(1)} ${player.y.toFixed(1)})`}>
+      <circle className="route-map__player-pulse" r="8.5" />
+      <circle className="route-map__player-halo" r="5.4" />
+      <g transform={`rotate(${angle.toFixed(0)})`}><path d="M0-4.2 3.1 3.1 0 1.6-3.1 3.1Z" /></g>
+    </g>}
+  </svg>;
+});

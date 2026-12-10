@@ -7,6 +7,7 @@ import { ROAD_WIDTH, TRACK_POINTS, nearestTrackPoint, seededRandom, trackFrame }
 import { CheckpointGates, Instances, JumpRamp, TrackSurface } from './World';
 import JungleVillage from './JungleVillage';
 import { ChunkedInstances } from './ChunkedInstances';
+import { activeTier } from './renderTier';
 import { buildJungleVillage } from './jungleSettlement';
 import { CornerApexKit, CurveChevrons, GlowInstances, ProgressMarkers, RailDressUp, RestStop, type RestStopPalette, type RoadPoint, type TrackFrame } from './RoadsideDetails';
 
@@ -946,7 +947,7 @@ export default memo(function JungleWorld({ low }: { low: boolean }) {
     <CornerApexKit accent="#eac35a" low={low} groundY={chevronGround} blocked={chevronBlocked} />
     <ProgressMarkers labels={SECTORS} accent="#6bdeb1" distance={2.0} groundY={chevronGround} />
     <JungleRoadside low={low} />
-    {!low && <><JungleMist low={low} /><JungleLightShafts low={low} /><JunglePollen low={low} /></>}
+    {activeTier.ambient && <><JungleMist low={low} /><JungleLightShafts low={low} /><JunglePollen low={low} /></>}
     <TrackSurface /><CheckpointGates /><JumpRamp /><StopStation low={low} />
     {wildlife.map((animal) => <JungleBillboard key={animal.name} {...animal} />)}
     <WildlifeShadows />
