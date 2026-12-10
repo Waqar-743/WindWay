@@ -1,9 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { useGame, type RaceStatus, type ResumeRun } from './store';
-import { GAME_CARS, PAINTS } from './config';
-import { GAME_MAPS, gameRecordKey, mapById } from './maps';
+import { validateBrowserAppState, validateBrowserSavedRun } from './mobileAppPreferences';
 import { CHECKPOINTS } from './track';
-import { checkpointCount, LEVELS, levelById } from './levels';
+import { LEVELS } from './levels';
 import { clearInput, drivingInput } from './input';
 import { gameAudio } from './audio';
 
@@ -53,24 +52,8 @@ function post(message: Record<string, unknown>) {
 function number(value: unknown, min: number, max: number, fallback: number) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
 }
-/** Saves resume at an earned checkpoint only, never at an unsafe world position. */
-export function validateSavedRun(value: unknown): SavedRun | null {
-  if (!value || typeof value !== 'object') return null;
-  const run = value as Record<string, unknown>;
-  if (run.version !== 1 || !GAME_MAPS.some((map) => map.id === run.mapId) || !GAME_CARS.some((car) => car.id === run.carId)) return null;
-  const hasLevel = run.level !== undefined;
-  if (hasLevel && (typeof run.level !== 'number' || !Number.isInteger(run.level) || run.level < 0 || run.level >= LEVELS.length)) return null;
-  const level = hasLevel ? Number(run.level) : 0;
-  const map = mapById(String(run.mapId));
-  const maxGate = checkpointCount(map.mode === 'ascent', level) - (map.mode === 'ascent' ? 2 : 1);
-  for (const [key, max] of [['checkpoint', maxGate], ['lap', map.laps], ['resets', 1000000]] as const) {
-    if (typeof run[key] !== 'number' || !Number.isInteger(run[key]) || run[key] < (key === 'lap' ? 1 : 0) || run[key] > max) return null;
-  }
-  if (typeof run.elapsed !== 'number' || !Number.isFinite(run.elapsed) || run.elapsed < 0 || run.elapsed > 86400 * 7) return null;
-  const validated: SavedRun = { version: 1, mapId: String(run.mapId), carId: String(run.carId), checkpoint: Number(run.checkpoint), lap: Number(run.lap), elapsed: run.elapsed, resets: Number(run.resets) };
-  if (level > 0) validated.level = level;
-  return validated;
-}
+/** Resume only from an earned checkpoint, never an unsafe world position. Shared with the app menus. */
+export const validateSavedRun: (value: unknown) => SavedRun | null = validateBrowserSavedRun;
 export function installMobileBridge() {
   if (!isNativeGame()) return () => {};
   let started = false, lastSave = '', savedAt = -Infinity, previousStatus = '', previousPage = '';
@@ -92,46 +75,19 @@ export function installMobileBridge() {
   const api: NativeAPI = {
     configure: (incoming) => {
       if (!incoming || typeof incoming !== 'object') return;
-      const state = useGame.getState();
-      const choicesUnlocked = ['idle', 'finished'].includes(state.status);
-      if (choicesUnlocked && GAME_MAPS.some((map) => map.id === incoming.mapId)) state.selectMap(String(incoming.mapId));
-      if (choicesUnlocked && incoming.level !== undefined && LEVELS.some((lvl) => lvl.id === Number(incoming.level))) state.selectLevel(levelById(incoming.level).id);
-      if (choicesUnlocked && GAME_CARS.some((car) => car.id === incoming.carId)) state.selectCar(String(incoming.carId));
-      if (choicesUnlocked && PAINTS.some((paint) => paint.hex === incoming.paint)) state.setPaint(String(incoming.paint));
-      config = {
-        steeringMode: ['arrows', 'wheel', 'tilt'].includes(String(incoming.steeringMode)) ? incoming.steeringMode as MobileConfig['steeringMode'] : config.steeringMode,
-        character: ['waqar', 'imran', 'tatheer', 'snowman'].includes(String(incoming.character)) ? incoming.character as MobileConfig['character'] : config.character,
-        cameraMode: ['chase', 'hood'].includes(String(incoming.cameraMode)) ? incoming.cameraMode as MobileConfig['cameraMode'] : config.cameraMode,
-        sensitivity: number(incoming.sensitivity, 0.5, 1.5, config.sensitivity),
-      };
+      const state = useGame.getState(), { settings } = state;
+      // Missing fields keep the current choice; everything is validated by the app's own rules.
+      const current = { mapId: state.selectedMap, level: state.selectedLevel, carId: state.selectedCar, paint: state.paint, ...config, quality: settings.quality, effects: settings.effects, reducedMotion: settings.reducedMotion, sound: settings.sound };
+      const app = validateBrowserAppState({ version: 1, config: { ...current, ...incoming }, bestTimes: incoming.bestTimes, completedLevels: incoming.completedLevels }), c = app.config;
+      if (['idle', 'finished'].includes(state.status)) { state.selectMap(c.mapId); state.selectLevel(c.level); state.selectCar(c.carId); if ('paint' in incoming) state.setPaint(c.paint); }
+      config = { steeringMode: c.steeringMode, character: c.character, cameraMode: c.cameraMode, sensitivity: c.sensitivity };
       clearInput();
-      if (incoming.bestTimes && typeof incoming.bestTimes === 'object') {
-        const records = incoming.bestTimes as Record<string, unknown>;
-        const bestTimes = { ...state.bestTimes };
-        for (const map of GAME_MAPS) for (const car of GAME_CARS) for (const lvl of LEVELS) {
-          const key = gameRecordKey(map.id, car.id, lvl.id);
-          const value = records[key];
-          if (typeof value === 'number' && Number.isFinite(value) && value > 0 && value <= 604800) bestTimes[key] = Math.min(bestTimes[key] ?? Infinity, value);
-        }
-        useGame.setState({ bestTimes });
-      }
-      if (incoming.completedLevels && typeof incoming.completedLevels === 'object') {
-        const raw = incoming.completedLevels as Record<string, unknown>;
-        const completedLevels: Record<string, number[]> = { ...state.completedLevels };
-        for (const map of GAME_MAPS) {
-          const items = raw[map.id];
-          if (Array.isArray(items)) {
-            completedLevels[map.id] = [...new Set([...(completedLevels[map.id] ?? []), ...items.filter((v): v is number => typeof v === 'number' && LEVELS.some((lvl) => lvl.id === v))])].sort((a, b) => a - b);
-          }
-        }
-        useGame.setState({ completedLevels });
-      }
-      state.updateSettings({ quality: ['auto', 'low', 'high'].includes(String(incoming.quality)) ? incoming.quality as 'auto' | 'low' | 'high' : state.settings.quality,
-        effects: typeof incoming.effects === 'boolean' ? incoming.effects : state.settings.effects,
-        reducedMotion: typeof incoming.reducedMotion === 'boolean' ? incoming.reducedMotion : state.settings.reducedMotion,
-        sound: number(incoming.sound, 0, 1, state.settings.sound), music: 0, sensitivity: 1 });
-      if (incoming.cameraMode === 'hood' || incoming.cameraMode === 'chase') useGame.setState({ cameraMode: config.cameraMode });
-      document.body.dataset.steering = config.steeringMode;
+      const bestTimes = { ...state.bestTimes }, completedLevels: Record<string, number[]> = { ...state.completedLevels };
+      for (const [key, time] of Object.entries(app.bestTimes)) bestTimes[key] = Math.min(bestTimes[key] ?? Infinity, time);
+      for (const [mapId, levels] of Object.entries(app.completedLevels)) completedLevels[mapId] = [...new Set([...(completedLevels[mapId] ?? []), ...levels])].sort((a, b) => a - b);
+      useGame.setState({ bestTimes, completedLevels, cameraMode: c.cameraMode });
+      state.updateSettings({ quality: c.quality, effects: c.effects, reducedMotion: c.reducedMotion, sound: c.sound, music: 0, sensitivity: 1 });
+      document.body.dataset.steering = c.steeringMode;
       listeners.forEach((notify) => notify());
     },
     start: (options) => {

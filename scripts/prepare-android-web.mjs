@@ -85,7 +85,8 @@ for (const file of (await readdir(fontsSource)).filter(path => /\.(?:ttf|woff2|t
   await copyFile(join(fontsSource, file), join(destination, 'fonts', file));
 }
 
-for (const path of [...models, 'MODEL_CREDITS.md']) {
+const routeArt = ['alpine', 'jungle', 'snow'].map(map => `site/route-${map}-800.webp`);
+for (const path of [...models, ...routeArt, 'MODEL_CREDITS.md']) {
   const target = join(destination, path);
   await mkdir(dirname(target), { recursive: true });
   await copyFile(join(root, 'public', path), target);
