@@ -10,3 +10,5 @@
 .route-map__checkpoint-pulse { fill: none; stroke: var(--route-accent); stroke-width: .55; stroke-dasharray: 1.3 1.4; }
 @keyframes route-player-ping { 0%, 30% { opacity: .7; transform: scale(.75); } 85%, 100% { opacity: 0; transform: scale(1.45); } }
 @media (prefers-reduced-motion: reduce) { .route-map__player-pulse { animation: none; opacity: .55; } }
+.route-map--live { position: relative; }
+.route-map__overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; }

@@ -293,3 +293,5 @@
   .wildway .race-ui .race-stats { grid-template-columns: minmax(0, 1fr); }
   .wildway .race-ui .lap-clock > strong { font-size: 20px; }
 }
+/* The moving marker layer skips the shadow: only the static map under it carries one. */
+.wildway .race-ui .race-minimap .track-map.route-map__overlay { filter: none; }

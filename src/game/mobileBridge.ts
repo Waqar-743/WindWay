@@ -69,7 +69,7 @@ export function installMobileBridge() {
     const run = validateSavedRun(candidate);
     if (!run) return;
     const key = `${run.mapId}:${run.carId}:${run.level ?? 0}:${checkpoint}:${lap}:${resets}`;
-    if (!force && key === lastSave && performance.now() - savedAt < 2000) return;
+    if (!force && key === lastSave && performance.now() - savedAt < 10000) return; // Gates save at once; the clock refreshes every 10 s and on pause.
     lastSave = key; savedAt = performance.now(); post({ type: 'save', run });
   };
   const api: NativeAPI = {

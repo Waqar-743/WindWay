@@ -11,6 +11,7 @@ body.windway-app { margin: 0; overflow: hidden; background: #0b0a09; }
   -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;
 }
 .wwa::before { content: ''; position: absolute; z-index: -2; inset: -40px; background: var(--wwa-art) center / cover; filter: blur(22px) saturate(.8); opacity: .3; }
+.wwa[data-app-page=game]::before { display: none; }
 .wwa::after { content: ''; position: absolute; z-index: -1; inset: 0; background: linear-gradient(180deg, #0b0a09d9, #0b0a09f2 60%, #0b0a09); }
 .wwa *, .wwa *::before, .wwa *::after { box-sizing: border-box; }
 .wwa :is(button, input) { font: inherit; color: inherit; }

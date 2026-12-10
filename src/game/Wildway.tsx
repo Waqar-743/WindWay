@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, memo, Suspense, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGame, type Page } from './store';
 import { GAME_CARS, PAINTS, art, carById, formatTime } from './config';
@@ -16,7 +16,7 @@ import { checkpointCount, LEVELS } from './levels';
 import { computeTransmission, evaluateRunGrade } from './trackAnalysis';
 import MobileTouchControls, { MobileDriverBadge, MobileIcon } from './MobileTouchControls';
 import { installMobileBridge, isNativeGame } from './mobileBridge';
-import { RouteMap } from './RouteMap';
+import { RouteMap, RouteMapPlayer } from './RouteMap';
 import './wildway.css';
 import './race-hud.css';
 import './mobile-game.css';
@@ -96,12 +96,19 @@ function Garage() {
 
 function TrackMap({ live = false }: { live?: boolean }) {
   const map = mapById(useGame((state) => state.selectedMap));
-  const x = useGame((state) => live ? state.telemetry.x : START.point.x);
-  const z = useGame((state) => live ? state.telemetry.z : START.point.z);
-  const yaw = useGame((state) => live ? state.telemetry.yaw : START.yaw);
-  const progress = useGame((state) => live ? state.telemetry.progress : 0);
   const checkpoint = useGame((state) => live ? state.telemetry.checkpoint : 0);
-  return <RouteMap mapId={map.id} compact={live} live={live} x={x} z={z} yaw={yaw} progress={progress} checkpoint={checkpoint} showTelemetry={!live} />;
+  if (!live) return <RouteMap mapId={map.id} x={START.point.x} z={START.point.z} yaw={START.yaw} progress={0} checkpoint={0} showTelemetry />;
+  // The map itself only changes at a gate; the car marker updates in its own small layer.
+  return <LiveRouteMap mapId={map.id} checkpoint={checkpoint} />;
+}
+
+const LiveRouteMap = memo(function LiveRouteMap({ mapId, checkpoint }: { mapId: string; checkpoint: number }) {
+  return <RouteMap mapId={mapId} compact live checkpoint={checkpoint} showTelemetry={false} overlay={<LivePlayer mapId={mapId} />} />;
+});
+
+function LivePlayer({ mapId }: { mapId: string }) {
+  const { x, z, yaw, progress } = useGame(useShallow((state) => ({ x: Math.round(state.telemetry.x * 2) / 2, z: Math.round(state.telemetry.z * 2) / 2, yaw: Math.round((state.telemetry.yaw ?? 0) * 20) / 20, progress: Math.round(state.telemetry.progress * 400) / 400 })));
+  return <RouteMapPlayer mapId={mapId} x={x} z={z} yaw={yaw} progress={progress} />;
 }
 
 function Valley() {
@@ -219,16 +226,12 @@ function TouchButton({ action, label, children, className = '' }: { action: Excl
   return <button className={`touch-button ${className}`} aria-label={label} aria-pressed={held} onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); drivingInput[action] = true; setHeld(true); }} onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} onContextMenu={(event) => event.preventDefault()}>{children}</button>;
 }
 
+/** The HUD is split so the 10 Hz telemetry only re-renders the small pieces that show it. */
 function RaceHUD() {
-  const recovery = useGame((state) => state.recovery);
-  const reducedMotion = useGame((state) => state.settings.reducedMotion);
-  const { telemetry: data, status, countdown, reaction, cameraMode } = useGame(useShallow((state) => ({ telemetry: state.telemetry, status: state.status, countdown: state.countdown, reaction: state.reaction, cameraMode: state.cameraMode })));
-  const { selectedMap, selectedLevel, selectedCar } = useGame(useShallow((state) => ({ selectedMap: state.selectedMap, selectedLevel: state.selectedLevel, selectedCar: state.selectedCar })));
+  const { status, cameraMode } = useGame(useShallow((state) => ({ status: state.status, cameraMode: state.cameraMode })));
+  const { selectedMap, selectedLevel } = useGame(useShallow((state) => ({ selectedMap: state.selectedMap, selectedLevel: state.selectedLevel })));
   const map = mapById(selectedMap); const jungle = map.id === 'jungle';
-  const car = carById(selectedCar);
-  const tx = computeTransmission(data.speed / 3.6, car.topSpeed);
   const gates = checkpointCount(map.mode === 'ascent', selectedLevel) - (map.mode === 'ascent' ? 1 : 0);
-  const best = useGame((state) => state.bestTimes[gameRecordKey(state.selectedMap, state.selectedCar, state.selectedLevel)]);
   return <div className={`race-ui race-ui-${status}`} data-hud-layout="split-corners">
     {isNativeGame() && <MobileDriverBadge />}
     <aside className="race-dashboard" aria-label="Race information">
@@ -237,16 +240,56 @@ function RaceHUD() {
         <button className="hud-button pause-button" aria-label="Pause race" disabled={isNativeGame() ? !['running', 'countdown', 'recovering'].includes(status) : status !== 'running'} onClick={() => isNativeGame() ? window.WindwayMobile?.command('pause') : useGame.getState().pause()}>{isNativeGame() ? <MobileIcon name="pause" /> : <Art name="pause-button" />}<span>PAUSE <kbd>ESC</kbd></span></button>
       </header>
       <div className="race-stats">
-        <div className="lap-clock"><span>{map.mode === 'ascent' ? 'CLIMB TIME' : map.laps > 1 ? 'TOTAL RACE TIME' : 'LAP TIME'}</span><strong>{formatTime(data.elapsed)}</strong><small>{best ? `BEST ${formatTime(best)}` : 'YOUR FIRST TIME AROUND'}</small></div>
-        <div className="lap-counter" aria-label={map.mode === 'ascent' ? 'Expert summit climb' : `Lap ${data.lap} of ${map.laps}`}>{jungle && <Art name="lap-badge" />}<b>{map.mode === 'ascent' ? 'SUMMIT CLIMB' : <>LAP {data.lap}<i> / {map.laps}</i></>}</b></div>
+        <LapClock />
+        <LapCounter />
       </div>
-      <div className="checkpoint-progress" aria-label={`${data.checkpoint} of ${gates} gates completed`}><span>GATES</span><div>{Array.from({ length: gates }, (_, i) => <i key={i} className={i < data.checkpoint ? 'complete' : i === data.checkpoint ? 'next' : ''} />)}</div><strong>{data.checkpoint}<small> / {gates}</small></strong></div>
-      {map.mode === 'ascent' && <div className={`winter-drive-info ${data.surface === 'black-ice' ? 'is-ice' : ''}`} role="status"><Art name={data.surface === 'black-ice' ? 'ice-warning' : 'snowflake'} /><span><strong>{data.surface === 'black-ice' ? 'BLACK ICE / EASY INPUTS' : 'PACKED SNOW / EXPERT'}</strong><small>{Math.round(data.altitude ?? START.point.y)} m altitude · {Math.round(Math.min(1, data.progress) * 100)}% to the summit</small></span></div>}
+      <GateProgress gates={gates} />
+      {map.mode === 'ascent' && <WinterInfo />}
       <div className="race-tools">
         <button className="hud-button" disabled={status !== 'running'} onClick={() => useGame.getState().resetCar()} aria-label="Recover car to the last checkpoint"><Art name="restart-button" /><span>BACK TO ROAD <kbd>R</kbd></span></button>
         <button className="hud-button" disabled={status !== 'running'} onClick={() => useGame.getState().toggleCamera()} aria-label={`Switch to ${cameraMode === 'chase' ? 'hood' : 'chase'} camera`}><Art name="camera-button" /><span>{cameraMode === 'chase' ? 'CHASE CAM' : 'HOOD CAM'} <kbd>C</kbd></span></button>
       </div>
-      <div className="race-notices">
+      <RaceNotices />
+    </aside>
+    <section className="race-minimap" aria-label={`${map.name} live roadmap`}><span>{map.region.toUpperCase()}</span><TrackMap live /><small>FOLLOW THE {map.mode === 'ascent' ? 'CORAL' : jungle ? 'MARIGOLD' : 'ORANGE'} GATE</small></section>
+    <SpeedGauge />
+    {status === 'running' && (isNativeGame() ? <MobileTouchControls /> : <div className="touch-controls"><div className="touch-steering"><TouchButton action="left" label="Steer left">←</TouchButton><TouchButton action="right" label="Steer right">→</TouchButton><TouchButton action="handbrake" label="Hold handbrake" className="touch-drift">DRIFT</TouchButton></div><div className="touch-pedals"><TouchButton action="brake" label="Brake or reverse" className="touch-brake">BRAKE</TouchButton><TouchButton action="throttle" label="Accelerate" className="touch-throttle">GO</TouchButton></div></div>)}
+    {status === 'paused' && <PauseMenu />}
+  </div>;
+}
+
+function LapClock() {
+  const elapsed = useGame((state) => state.telemetry.elapsed);
+  const map = mapById(useGame((state) => state.selectedMap));
+  const best = useGame((state) => state.bestTimes[gameRecordKey(state.selectedMap, state.selectedCar, state.selectedLevel)]);
+  return <div className="lap-clock"><span>{map.mode === 'ascent' ? 'CLIMB TIME' : map.laps > 1 ? 'TOTAL RACE TIME' : 'LAP TIME'}</span><strong>{formatTime(elapsed)}</strong><small>{best ? `BEST ${formatTime(best)}` : 'YOUR FIRST TIME AROUND'}</small></div>;
+}
+
+function LapCounter() {
+  const lap = useGame((state) => state.telemetry.lap);
+  const map = mapById(useGame((state) => state.selectedMap)); const jungle = map.id === 'jungle';
+  return <div className="lap-counter" aria-label={map.mode === 'ascent' ? 'Expert summit climb' : `Lap ${lap} of ${map.laps}`}>{jungle && <Art name="lap-badge" />}<b>{map.mode === 'ascent' ? 'SUMMIT CLIMB' : <>LAP {lap}<i> / {map.laps}</i></>}</b></div>;
+}
+
+function GateProgress({ gates }: { gates: number }) {
+  const checkpoint = useGame((state) => state.telemetry.checkpoint);
+  return <div className="checkpoint-progress" aria-label={`${checkpoint} of ${gates} gates completed`}><span>GATES</span><div>{Array.from({ length: gates }, (_, i) => <i key={i} className={i < checkpoint ? 'complete' : i === checkpoint ? 'next' : ''} />)}</div><strong>{checkpoint}<small> / {gates}</small></strong></div>;
+}
+
+function WinterInfo() {
+  const { ice, altitude, percent } = useGame(useShallow((state) => ({ ice: state.telemetry.surface === 'black-ice', altitude: Math.round(state.telemetry.altitude ?? START.point.y), percent: Math.round(Math.min(1, state.telemetry.progress) * 100) })));
+  return <div className={`winter-drive-info ${ice ? 'is-ice' : ''}`} role="status"><Art name={ice ? 'ice-warning' : 'snowflake'} /><span><strong>{ice ? 'BLACK ICE / EASY INPUTS' : 'PACKED SNOW / EXPERT'}</strong><small>{altitude} m altitude · {percent}% to the summit</small></span></div>;
+}
+
+function RaceNotices() {
+  const { status, countdown, reaction, recovery, reducedMotion } = useGame(useShallow((state) => ({ status: state.status, countdown: state.countdown, reaction: state.reaction, recovery: state.recovery, reducedMotion: state.settings.reducedMotion })));
+  const { boosting, airborne, starting, label, detail, kind } = useGame(useShallow((state) => ({ boosting: state.telemetry.boosting, airborne: state.telemetry.airborne, starting: state.telemetry.elapsed < 1.5, label: state.telemetry.paceNote?.label, detail: state.telemetry.paceNote?.detail, kind: state.telemetry.paceNote?.kind })));
+  const map = mapById(useGame((state) => state.selectedMap)); const jungle = map.id === 'jungle';
+  const data = { boosting, airborne, paceNote: label && kind ? { label, detail, kind } : null, elapsed: starting ? 0 : Infinity };
+  // Reactions expire on a timer now that the HUD no longer re-renders on every telemetry tick.
+  const [, expire] = useReducer((value: number) => value + 1, 0);
+  useEffect(() => { if (!reaction) return; const timer = window.setTimeout(expire, Math.max(0, reaction.until - performance.now()) + 30); return () => window.clearTimeout(timer); }, [reaction]);
+  return <div className="race-notices">
         {status === 'running' && data.paceNote && !data.boosting && !data.airborne && <div className={`pace-note pace-note--${data.paceNote.kind}`} role="status"><span className="pace-note-icon" aria-hidden="true">{data.paceNote.kind.includes('left') ? '↰' : data.paceNote.kind.includes('right') ? '↱' : data.paceNote.kind === 'ice' ? '❄' : '⚡'}</span><span><strong>{data.paceNote.label}</strong><small>{data.paceNote.detail}</small></span></div>}
         <div className="ramp-status" role="status" aria-live="polite" aria-atomic="true">{status === 'running' && (data.boosting || data.airborne) && <div className={`ramp-status-label ${data.airborne ? 'is-airborne' : ''}`}><Art name={jungle ? 'boost-ramp' : data.airborne ? 'eagle-soaring' : 'jump-ramp'} /><span><strong>{data.boosting ? 'BOOST' : 'AIRTIME'}{data.boosting && data.airborne ? ' + AIRTIME' : ''}</strong><small>{data.airborne ? 'HOLD YOUR LINE FOR LANDING' : 'ON-ROAD RAMP POWER'}</small></span></div>}</div>
         {reaction && reaction.until > performance.now() && status === 'running' && <div className="race-reaction" role="status"><Art name={reaction.character} /><p>{reaction.text}</p></div>}
@@ -254,18 +297,20 @@ function RaceHUD() {
         {status === 'loading' && <div className="countdown preparing"><TrackLoader label="Warming up your ride…" compact reducedMotion={reducedMotion} /></div>}
         {status === 'recovering' && recovery && <section className="recovery-card" role="status" aria-live="assertive"><Art name="crying-driver" /><p className="ww-eyebrow">{recovery.reason === 'manual' ? 'A QUICK RESET' : recovery.reason === 'water' ? 'THE RIVER WINS THIS ONE' : 'A LITTLE TOO FAR OFF TRACK'}</p><h2>Back on the<br /><em>good road.</em></h2><strong>{recovery.checkpoint === 0 ? 'RETURNING TO THE START' : `RETURNING TO CHECKPOINT ${String(recovery.checkpoint).padStart(2, '0')}`}</strong><p>Your progress is safe. The race clock keeps running.</p><progress max={1.2} value={1.2 - recovery.remaining} aria-label="Returning the car to the road" /></section>}
         {status === 'running' && data.elapsed < 1.5 && <div className="go-message" role="status">GO GET LOST.</div>}
-      </div>
-    </aside>
-    <section className="race-minimap" aria-label={`${map.name} live roadmap`}><span>{map.region.toUpperCase()}</span><TrackMap live /><small>FOLLOW THE {map.mode === 'ascent' ? 'CORAL' : jungle ? 'MARIGOLD' : 'ORANGE'} GATE</small></section>
-    <section className="speed-gauge" data-boosting={data.boosting ? 'true' : undefined} data-redline={tx.redline ? 'true' : undefined} aria-label={`Speed ${Math.round(data.speed)} kilometers per hour`}>
+      </div>;
+}
+
+function SpeedGauge() {
+  const { speed, boosting, airborne, drifting } = useGame(useShallow((state) => ({ speed: Math.round(state.telemetry.speed), boosting: state.telemetry.boosting, airborne: state.telemetry.airborne, drifting: state.telemetry.drifting })));
+  const car = carById(useGame((state) => state.selectedCar));
+  const tx = computeTransmission(speed / 3.6, car.topSpeed);
+  const data = { speed, boosting, airborne, drifting };
+  return <section className="speed-gauge" data-boosting={data.boosting ? 'true' : undefined} data-redline={tx.redline ? 'true' : undefined} aria-label={`Speed ${Math.round(data.speed)} kilometers per hour`}>
       <div className="rpm-strip" aria-hidden="true">{Array.from({ length: 8 }, (_, idx) => <i key={idx} className={tx.rpm >= (idx + 1) / 8 ? (idx >= 6 ? 'led-red' : idx >= 4 ? 'led-accent' : 'led-on') : ''} />)}</div>
       <strong>{Math.round(data.speed).toString().padStart(2, '0')}</strong>
       <span>KM/H <b className="gear-pill">G{tx.gear}</b></span>
       <small>{data.boosting ? 'BOOST' : data.airborne ? 'AIRTIME' : data.drifting ? 'DRIFTING' : 'ON THE ROAD'}</small>
-    </section>
-    {status === 'running' && (isNativeGame() ? <MobileTouchControls /> : <div className="touch-controls"><div className="touch-steering"><TouchButton action="left" label="Steer left">←</TouchButton><TouchButton action="right" label="Steer right">→</TouchButton><TouchButton action="handbrake" label="Hold handbrake" className="touch-drift">DRIFT</TouchButton></div><div className="touch-pedals"><TouchButton action="brake" label="Brake or reverse" className="touch-brake">BRAKE</TouchButton><TouchButton action="throttle" label="Accelerate" className="touch-throttle">GO</TouchButton></div></div>)}
-    {status === 'paused' && <PauseMenu />}
-  </div>;
+    </section>;
 }
 
 export default function Windway() {

@@ -14,6 +14,7 @@ import AlpineTown from './AlpineTown';
 import { buildAlpineTown, isTownLot, type TownSite } from './alpineVillage';
 import { CornerApexKit, CurveChevrons, ProgressMarkers, RailDressUp, type TrackFrame } from './RoadsideDetails';
 import { ChunkedInstances } from './ChunkedInstances';
+import { activeTier } from './renderTier';
 
 const INK = '#30483d';
 const LIME = '#d5fc58';
@@ -683,12 +684,11 @@ function gateLabelTexture(label: string, accent: string, finish: boolean) {
   return texture;
 }
 
+/** Gates only re-render when their own state changes: the HUD clock no longer rebuilds hundreds of gate parts 10 times a second. */
 export function CheckpointGates() {
   const checkpoint = useGame((state) => state.telemetry.checkpoint);
-  const status = useGame((state) => state.status);
-  const countdown = useGame((state) => state.countdown);
-  const elapsed = useGame((state) => state.telemetry.elapsed);
-  const { theme, id } = currentMap;
+  const lights = useGame((state) => state.status === 'countdown' ? `red-${state.countdown}` : state.status === 'running' && state.telemetry.elapsed < 2.2 ? 'green' : 'off');
+  const { id } = currentMap;
   const accent = ROUTE_ACCENTS[id];
   const gateWidth = ROAD_WIDTH + 2.2;
   const labels = useMemo(() => CHECKPOINTS.map((_, index) => gateLabelTexture(`SECTOR ${String(index + 1).padStart(2, '0')}`, ROUTE_ACCENTS[currentMap.id], TRACK_CLOSED ? index === 0 : index === CHECKPOINTS.length - 1)), [id, accent]);
@@ -710,12 +710,19 @@ export function CheckpointGates() {
       overhead.visible = dx * dx + dy * dy + dz * dz > 16;
     }
   });
-  return <group>{CHECKPOINTS.map(({ point, yaw }, index) => {
-    const active = index === (TRACK_CLOSED ? (checkpoint + 1) % CHECKPOINTS.length : Math.min(CHECKPOINTS.length - 1, checkpoint + 1));
-    const passed = index > 0 && index <= checkpoint;
-    const finish = TRACK_CLOSED ? index === 0 : index === CHECKPOINTS.length - 1;
-    const isStartLine = index === 0;
-    const color = active ? LIME : passed ? '#5d7a6e' : accent;
+  const nextGate = TRACK_CLOSED ? (checkpoint + 1) % CHECKPOINTS.length : Math.min(CHECKPOINTS.length - 1, checkpoint + 1);
+  return <group>{CHECKPOINTS.map((_, index) => <Gate key={index} index={index} active={index === nextGate} passed={index > 0 && index <= checkpoint}
+    lights={index === 0 ? lights : 'off'} label={labels[index]} overhead={(group) => { overheads.current[index] = group; }} />)}</group>;
+}
+
+const Gate = memo(function Gate({ index, active, passed, lights, label, overhead }: { index: number; active: boolean; passed: boolean; lights: string; label: THREE.Texture; overhead: (group: THREE.Group | null) => void }) {
+  const { theme, id } = currentMap;
+  const accent = ROUTE_ACCENTS[id];
+  const gateWidth = ROAD_WIDTH + 2.2;
+  const { point, yaw } = CHECKPOINTS[index];
+  const finish = TRACK_CLOSED ? index === 0 : index === CHECKPOINTS.length - 1;
+  const isStartLine = index === 0;
+  const color = active ? LIME : passed ? '#5d7a6e' : accent;
     return <group key={index} position={point} rotation={[0, yaw, 0]}>
       {[-gateWidth / 2, gateWidth / 2].map((x) => <group key={x} position={[x, 0, 0]}>
         <mesh position={[0, 0.2, 0]} castShadow><boxGeometry args={[1.15, 0.4, 1.24]} /><meshStandardMaterial color="#192126" roughness={0.72} metalness={0.35} /></mesh>
@@ -727,13 +734,13 @@ export function CheckpointGates() {
         {[1.4, 3.6].map((y) => <mesh key={y} position={[0, y, 0.44]}><boxGeometry args={[0.5, 0.1, 0.04]} /><meshBasicMaterial color={theme.paper} /></mesh>)}
         <mesh position={[0, 5.15, 0]}><boxGeometry args={[0.72, 0.14, 0.88]} /><meshBasicMaterial color={color} /></mesh>
       </group>)}
-      <group ref={(group) => { overheads.current[index] = group; }} position={[0, 5.55, 0]}>
+      <group ref={overhead} position={[0, 5.55, 0]}>
         <mesh castShadow><boxGeometry args={[gateWidth + 0.65, 0.82, 0.78]} /><meshStandardMaterial color="#182026" roughness={0.48} metalness={0.52} /></mesh>
         <mesh position={[0, 0.52, 0]}><boxGeometry args={[gateWidth + 0.25, 0.12, 0.44]} /><meshStandardMaterial color="#28343c" roughness={0.48} metalness={0.55} /></mesh>
         {[-1, 1].map((side) => <group key={side}>
           <mesh position={[0, 0.34, side * 0.398]}><boxGeometry args={[gateWidth - 0.5, 0.085, 0.02]} /><meshBasicMaterial color={color} /></mesh>
           <mesh position={[0, -0.35, side * 0.398]}><boxGeometry args={[gateWidth - 0.5, 0.055, 0.02]} /><meshBasicMaterial color={active ? LIME : '#3c4d54'} /></mesh>
-          <mesh position={[0, -0.01, side * 0.412]} rotation={[0, side < 0 ? Math.PI : 0, 0]}><planeGeometry args={[5.3, 0.64]} /><meshBasicMaterial map={labels[index]} toneMapped={false} /></mesh>
+          <mesh position={[0, -0.01, side * 0.412]} rotation={[0, side < 0 ? Math.PI : 0, 0]}><planeGeometry args={[5.3, 0.64]} /><meshBasicMaterial map={label} toneMapped={false} /></mesh>
         </group>)}
         {[-1, 1].map((side) => <mesh key={side} position={[side * (gateWidth / 2 - 0.35), 0, 0]}><boxGeometry args={[0.58, 0.84, 0.8]} /><meshStandardMaterial color={color} emissive={color} emissiveIntensity={active ? 0.35 : 0.05} roughness={0.4} /></mesh>)}
         {finish && [-1, 1].map((side) => Array.from({ length: 16 }, (_, i) => {
@@ -742,8 +749,8 @@ export function CheckpointGates() {
         }))}
         {isStartLine && <group position={[0, -0.58, 0]}>
           {[-2.2, -1.1, 0, 1.1, 2.2].map((lx, podIdx) => {
-            const litRed = status === 'countdown' && ((countdown === 3 && podIdx < 2) || (countdown === 2 && podIdx < 4) || (countdown === 1));
-            const litGreen = status === 'running' && elapsed < 2.2;
+            const litRed = (lights === 'red-3' && podIdx < 2) || (lights === 'red-2' && podIdx < 4) || lights === 'red-1';
+            const litGreen = lights === 'green';
             const podColor = litGreen ? LIME : litRed ? '#ff3b30' : '#232c31';
             return <group key={lx} position={[lx, 0, 0]}>
               <mesh><boxGeometry args={[0.56, 0.34, 0.38]} /><meshStandardMaterial color="#10161a" roughness={0.5} metalness={0.5} /></mesh>
@@ -754,8 +761,7 @@ export function CheckpointGates() {
         </group>}
       </group>
     </group>;
-  })}</group>;
-}
+}, (a, b) => a.index === b.index && a.active === b.active && a.passed === b.passed && a.lights === b.lights && a.label === b.label);
 
 export const TrackSurface = memo(() => {
   const { theme, id } = currentMap;
@@ -887,8 +893,8 @@ export default memo(function World({ low }: { low: boolean }) {
     <Mountains /><Forest low={low} sites={sites} /><Instances points={rocks} kind="rock" color="#6d8176" colors={['#5b706b', '#839080', '#778578']} />
     <AlpineMeadow low={low} sites={sites} />
     <AlpineRiver low={low} />
-    {/* Layered see-through mist and light are the costliest pixels on phones; Low skips them. */}
-    {!low && <><ValleyMist low={low} /><AlpineLightShafts low={low} /><AlpinePollen low={low} /><Butterflies low={low} /></>}
+    {/* Layered see-through mist and light are the costliest pixels on phones: High only. */}
+    {activeTier.ambient && <><ValleyMist low={low} /><AlpineLightShafts low={low} /><AlpinePollen low={low} /><Butterflies low={low} /></>}
     <RailDressUp snow={false} accent="#f08b5b" low={low} />
     <CurveChevrons accent="#f08b5b" distance={1.75} boardY={1.85} groundY={chevronGround} blocked={roadsideBlocked} />
     <CornerApexKit accent="#f08b5b" low={low} groundY={chevronGround} blocked={roadsideBlocked} />

@@ -126,9 +126,9 @@ export function Records({ app }: { app: BrowserAppState }) {
 }
 
 const GRAPHICS_HINT = {
-  low: 'Fastest. Shorter view, no shadows, no mist. Best for older phones.',
-  auto: 'Balanced. Shadows on; sharpness adjusts to keep driving smooth.',
-  high: 'Sharpest. Full screen resolution, long views, soft shadows and glossy paint.',
+  low: 'Fastest. Shorter view, no shadows, fewer trees. Best for older phones.',
+  auto: 'Smooth. Shadows on; sharpness steps down if your phone needs it.',
+  high: 'Sharpest. Full resolution, long views, mist and light effects, glossy paint. Needs a fast phone.',
 } as const;
 
 export function Settings({ app, hasTiltSensor, isAndroidHost, patch, onHaptic, onOpenGuide, onResetDefaults }: PageProps & { isAndroidHost: boolean; onOpenGuide: () => void; onResetDefaults: () => void }) {

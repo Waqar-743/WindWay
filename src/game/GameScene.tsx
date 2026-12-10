@@ -11,7 +11,7 @@ import { currentMap, mapById } from './maps';
 import Vehicle, { ChaseCamera, DrivingEffects } from './Vehicle';
 import { useGame } from './store';
 import { START } from './track';
-import { renderedVehicle } from './runtime';
+import { renderedVehicle, vehicleFrame } from './runtime';
 import { getRenderQuality } from '../utils/renderQuality';
 import ViewerErrorBoundary from '../components/PanoramicViewer/ViewerErrorBoundary';
 import TrackLoader from './TrackLoader';
@@ -19,23 +19,30 @@ import { mobileResolution } from './mobilePerformance';
 import SceneAtmosphere from './SceneAtmosphere';
 import { activeTier, tierProfile } from './renderTier';
 
-/** Auto keeps the frame rate steady by moving resolution within its range; Low and High stay fixed. */
+/**
+ * Auto lowers resolution if a phone cannot keep up, but every canvas resize is itself a hitch.
+ * So it only steps down, after two slow 3-second windows in a row, at most three times per
+ * drive, and never climbs back up mid-race (that see-saw was a visible stop-start).
+ */
 function AdaptiveResolution({ range }: { range: [number, number] }) {
   const setDpr = useThree((state) => state.setDpr);
   const getRendererState = useThree((state) => state.get);
-  const sample = useRef({ warmup: 0, seconds: 0, frames: 0, healthy: 0 });
-  useEffect(() => { sample.current = { warmup: 0, seconds: 0, frames: 0, healthy: 0 }; setDpr(range[1]); }, [range, setDpr]);
+  const sample = useRef({ warmup: 0, seconds: 0, frames: 0, slow: 0, steps: 0 });
+  useEffect(() => { sample.current = { warmup: 0, seconds: 0, frames: 0, slow: 0, steps: 0 }; setDpr(range[1]); }, [range, setDpr]);
   useFrame((_, delta) => {
     const value = sample.current;
-    if (range[0] === range[1] || useGame.getState().status !== 'running') { value.seconds = 0; value.frames = 0; return; }
+    if (range[0] === range[1] || value.steps >= 3 || useGame.getState().status !== 'running') { value.seconds = 0; value.frames = 0; return; }
     value.warmup += delta;
     if (value.warmup < 4) return;
     value.seconds += delta; value.frames++;
-    if (value.seconds < 2) return;
+    if (value.seconds < 3) return;
     const currentDpr = getRendererState().viewport.dpr;
-    const next = mobileResolution(currentDpr, value.frames / value.seconds, value.healthy, range[1], range[0]);
-    value.seconds = 0; value.frames = 0; value.healthy = next.healthyWindows;
-    if (next.dpr !== currentDpr) setDpr(next.dpr);
+    const next = mobileResolution(currentDpr, value.frames / value.seconds, 0, range[1], range[0]);
+    value.seconds = 0; value.frames = 0;
+    value.slow = next.dpr < currentDpr ? value.slow + 1 : 0;
+    if (value.slow < 2) return;
+    value.slow = 0; value.steps++;
+    setDpr(Math.max(range[0], Math.round(currentDpr * 0.85 * 100) / 100));
   });
   return null;
 }
@@ -100,6 +107,57 @@ function Showcase() {
   </>;
 }
 
+/**
+ * three.js uploads a texture, mesh or shader the first time it appears on screen. At racing
+ * speed new gates and scenery appear every few seconds, and each first upload froze the frame.
+ * During the countdown everything is drawn once, unculled, so driving never waits on an upload.
+ * Then objects that stayed still through the countdown stop recomputing their matrices every
+ * frame; anything that later moves is noticed within half a second and returns to normal.
+ */
+function WarmUp() {
+  const { gl, scene, camera } = useThree();
+  const state = useRef<{ phase: 'wait' | 'watch' | 'frozen'; frames: number; poses: Map<THREE.Object3D, Float64Array> }>({ phase: 'wait', frames: 0, poses: new Map() });
+  useEffect(() => () => { for (const object of state.current.poses.keys()) object.matrixAutoUpdate = true; scene.matrixAutoUpdate = true; }, [scene]);
+  useFrame(() => {
+    const value = state.current;
+    if (value.phase === 'wait') {
+      if (useGame.getState().status !== 'countdown') return;
+      const saved: [THREE.Object3D, boolean, boolean][] = [];
+      scene.traverse((object) => { saved.push([object, object.visible, object.frustumCulled]); object.visible = true; object.frustumCulled = false; });
+      try { gl.compile(scene, camera); gl.render(scene, camera); }
+      finally { for (const [object, visible, culled] of saved) { object.visible = visible; object.frustumCulled = culled; } }
+      const car = vehicleFrame.rendered;
+      scene.traverse((object) => {
+        if (object === scene || !object.matrixAutoUpdate) return;
+        for (let parent: THREE.Object3D | null = object; parent; parent = parent.parent) if (parent === car) return;
+        value.poses.set(object, pose(object));
+      });
+      value.phase = 'watch'; value.frames = 0;
+      return;
+    }
+    if (++value.frames < 30) return;
+    value.frames = 0;
+    for (const [object, before] of value.poses) {
+      const moved = !samePose(object, before);
+      if (value.phase === 'watch') {
+        if (moved || !object.parent) value.poses.delete(object);
+        else { object.updateMatrix(); object.matrixAutoUpdate = false; }
+      } else if (moved || !object.parent) { object.matrixAutoUpdate = true; value.poses.delete(object); }
+    }
+    if (value.phase === 'watch') { scene.updateMatrix(); scene.matrixAutoUpdate = false; value.phase = 'frozen'; }
+  });
+  return null;
+}
+
+function pose(object: THREE.Object3D) {
+  const { position: p, quaternion: q, scale: s } = object;
+  return Float64Array.of(p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z);
+}
+function samePose(object: THREE.Object3D, b: Float64Array) {
+  const { position: p, quaternion: q, scale: s } = object;
+  return p.x === b[0] && p.y === b[1] && p.z === b[2] && q.x === b[3] && q.y === b[4] && q.z === b[5] && q.w === b[6] && s.x === b[7] && s.y === b[8] && s.z === b[9];
+}
+
 function ContextMonitor() {
   const gl = useThree((state) => state.gl);
   useEffect(() => {
@@ -127,7 +185,7 @@ export default function GameScene({ attempt }: { attempt: number }) {
   const selectedMap = useGame((state) => state.selectedMap); const map = mapById(selectedMap);
   const device = useMemo(getRenderQuality, []);
   const profile = useMemo(() => tierProfile(quality, device), [quality, device]);
-  activeTier.richMaterials = profile.richMaterials;
+  activeTier.richMaterials = profile.richMaterials; activeTier.ambient = profile.ambient;
   const low = !profile.dense;
   const racing = page === 'race' || page === 'results' || (['settings', 'howto'].includes(page) && returnPage === 'race' && status === 'paused');
   const error = useCallback((issue: Error) => useGame.getState().setError(issue.message || 'The valley could not load. Please try again.'), []);
@@ -145,7 +203,7 @@ export default function GameScene({ attempt }: { attempt: number }) {
           {map.id === 'snow' ? <SnowWorld low={low} /> : map.id === 'jungle' ? <JungleWorld low={low} /> : <World low={low} />}
           {racing ? <Vehicle key={runId} /> : <Showcase />}
         </Physics>
-        {racing && <><ChaseCamera key={`camera-${runId}`} /><DrivingEffects key={`effects-${runId}`} /></>}
+        {racing && <><ChaseCamera key={`camera-${runId}`} /><DrivingEffects key={`effects-${runId}`} /><WarmUp key={`warm-${runId}`} /></>}
       </Suspense>
     </Canvas>
   </ViewerErrorBoundary><SceneLoading /></>;
