@@ -21,7 +21,7 @@ check(resourceLinks.some(path => /^\.\/assets\/.*\.js$/.test(path)), 'Compiled r
 
 for (const prefix of ['/assets/game/', '/a/very/different-local-token/game/']) {
   const base = new URL(`${prefix}index.html`, 'https://appassets.androidplatform.net');
-  for (const path of [...resourceLinks, ...manifest.models, 'cartoon-pack/formula-racer.svg', 'fonts/outfit-500.ttf', ...['alpine', 'jungle', 'snow'].map(map => `site/route-${map}-800.webp`)]) {
+  for (const path of [...resourceLinks, ...manifest.models, 'cartoon-pack/formula-racer.svg', 'fonts/outfit-500.ttf', ...['alpine', 'jungle', 'snow'].map(map => `site/route-${map}-800.webp`), 'site/car-mclaren.webp', 'site/car-mercedes.webp']) {
     const resolved = new URL(path, base);
     check(resolved.origin === base.origin && resolved.pathname.startsWith(prefix), `Relative asset stays under offline origin prefix: ${path}`);
     const decoded = decodeURIComponent(resolved.pathname.slice(prefix.length));

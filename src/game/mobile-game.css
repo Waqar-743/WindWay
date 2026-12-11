@@ -89,16 +89,18 @@
 
 /* Pause and results cards. */
 .windway-native .wildway .modal-scrim { background: #0c0a08b3; padding: 16px; }
-.windway-native .wildway :is(.pause-card, .results-card) { width: min(420px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px 24px; border: 1px solid #f5efe629; border-top: 3px solid #f2a93b; border-radius: 18px; background: #171411f5; color: #f5efe6; box-shadow: 0 18px 48px #00000070; text-align: left; }
+.windway-native .wildway :is(.pause-card, .results-card) { width: min(420px, 100%); max-height: calc(100dvh - 32px); overflow: auto; padding: 22px 24px; border: 1px solid #f5efe62e; border-top: 3px solid #f2a93b; border-radius: 22px; background: radial-gradient(ellipse 90% 60% at 50% 0%, #f2a93b1f, transparent 70%), #15120ff7; color: #f5efe6; box-shadow: 0 18px 48px #00000070; text-align: left; }
 .mobile-menu-kicker { display: block; color: #f2a93b; font: 700 12px 'JetBrains Mono', monospace; letter-spacing: .1em; }
 .windway-native .wildway :is(.pause-card, .results-card) h1 { margin: 8px 0; font-family: 'Barlow Condensed', Impact, sans-serif; font-size: 34px; line-height: 1.05; }
 .windway-native .wildway .results-card h1 > br { display: none; }
 .windway-native .wildway .results-card h1 em { font-family: inherit; color: #f2a93b; }
 .windway-native .wildway .pause-card > p { margin: 0 0 16px; font-size: 14px; color: #c2b8aa; }
-.windway-native .wildway .ww-button.ww-primary { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin: 0; border: 0; border-radius: 14px; background: #f2a93b; color: #120d08; font: 700 17px 'Outfit', Arial, sans-serif; box-shadow: none; }
+.windway-native .wildway .ww-button.ww-primary { display: flex; justify-content: center; align-items: center; gap: 10px; width: 100%; min-height: 56px; margin: 0; border: 0; border-radius: 16px; background: linear-gradient(135deg, #f7bd55, #f2a93b 45%, #f07c32); color: #120d08; font: 700 17px 'Outfit', Arial, sans-serif; box-shadow: 0 12px 28px -14px #f2a93bcc, inset 0 1px 0 #fff3dc80; }
 .windway-native .wildway .ww-button > svg, .windway-native .wildway .pause-options svg { width: 22px; height: 22px; }
 .windway-native .wildway .pause-options { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0 0; padding: 0; border: 0; }
-.windway-native .wildway .pause-options > button { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; min-height: 64px; padding: 8px; border: 1px solid #f5efe633; border-radius: 14px; background: #f5efe60f; color: #f5efe6; font-size: 14px; font-weight: 600; }
+.windway-native .wildway .pause-options > button { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; min-height: 64px; padding: 8px; border: 1px solid #f5efe62e; border-radius: 16px; background: #f5efe60d; color: #f5efe6; font-size: 14px; font-weight: 600; }
+.windway-native .wildway .pause-options > button svg { color: #f2a93b; }
+.windway-native .wildway .pause-options > button:active { background: #f2a93b2e; border-color: #f2a93b; }
 .mobile-menu-note { display: block; margin-top: 12px; color: #c2b8aa; font-size: 13px; text-align: center; }
 .windway-native .wildway .track-loader { --loader-ink: #f5efe6; --loader-paper: #171411; --loader-accent: #f2a93b; }
 .windway-native .wildway .results-page { background: #0c0a08a6; padding: 16px; }

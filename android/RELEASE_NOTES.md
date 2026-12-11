@@ -1,20 +1,16 @@
-# Windway 3.2 for Android: no more stop-start stutter
+# Windway 3.3 for Android: a fresh look
 
-Windway 3.2 fixes the stutter where the road seemed to stop, move, and stop again while driving fast.
+Windway 3.3 redesigns every menu in the Android app. Driving, saves and the race controls work exactly as in 3.2.
 
-## What was causing it
+## What's new
 
-Ten times a second, the race clock and gate markers made the game rebuild its whole 3D scene, more than a thousand parts. On a phone that work took longer than one frame, so the picture froze for a moment, caught up, and froze again. This happened every tenth of a second, which is the rhythm you could feel.
-
-## What changed
-
-- **The 3D scene is no longer rebuilt while you drive.** The gates and start lights change only when they actually change: at the countdown and when you pass a gate. The race clock, speedometer, lap counter and notices each update on their own without touching the scene.
-- **Nothing loads mid-race.** During the countdown the game prepares every tree, house and surface in advance, so nothing new has to be loaded when it first comes into view at speed.
-- **Still scenery is no longer recalculated every frame.** Trees, rocks, houses and signs that never move are fixed in place once. Each frame now positions about 80 moving parts instead of about 1,800.
-- **The minimap is lighter.** The map is drawn once, and only the small car marker and progress line move. The blur behind the road on the live minimap is gone.
-- **Auto graphics no longer pump.** Auto now only lowers sharpness, at most three small steps, when the phone is clearly struggling. It never jumps back up mid-race.
-- **Costly effects are High-only.** See-through mist, light shafts, floating pollen, butterflies and the aurora now appear only on High. Low and Auto skip them.
-- **Progress is saved less often** while driving (gates are still saved at once), so storage writes don't interrupt a frame.
+- **Side menu.** Play, Garage, Records and Settings now sit in a slim bar on the left, so the screen's full height goes to the game. Your progress ring (levels cleared out of 18) is always at the bottom of the bar.
+- **A bigger Play screen.** The path you pick fills the screen with its own scenery, a large title, laps, gates and your best time for that level. Pick the level from six large tiles, the car on the right, then press Drive.
+- **Garage with real car cards.** Each car has a picture card, performance bars and glossy paint swatches, beside the 3D car you can turn with your finger.
+- **Clearer Records.** A progress ring for all 18 levels, one card per path with its own progress, and a cleaner best-times table.
+- **Tidier Settings.** Controls, Graphics & sound, and Help are grouped into cards with icons.
+- **Nicer loading screen.** The path's scenery sits behind a card with a short tip for that road.
+- **Pause and results cards** have softer edges and a warmer glow.
 
 ## Graphics settings
 
@@ -22,11 +18,11 @@ Ten times a second, the race clock and gate markers made the game rebuild its wh
 - **Auto**: smooth. Shadows on; sharpness steps down if your phone needs it.
 - **High**: sharpest. Full resolution, long views, mist and light effects, glossy paint. Needs a fast phone.
 
-Saves, best times, the Garage, Records, tilt steering and vibration all carry over from 3.1.
+Saves, best times, the Garage, Records, tilt steering and vibration all carry over from 3.2.
 
 ## Install
 
-1. Download `windway-3.2.0-android.apk` below.
+1. Download `windway-3.3.0-android.apk` below.
 2. Open it on your Android phone (Android 7.0 or newer) and allow installing from this source if asked.
 3. If Android says the app can't be updated, uninstall the older Windway first (this clears its saved progress), then install again.
 4. Play offline. The app needs no internet permission.

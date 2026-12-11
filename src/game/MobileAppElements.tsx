@@ -1,9 +1,12 @@
 import type { ReactNode } from 'react';
 
 export type AppPage = 'home' | 'garage' | 'records' | 'settings';
-export type AppIconName = 'play' | 'back' | 'car' | 'records' | 'settings' | 'check' | 'continue' | 'flag' | 'help' | 'left' | 'right' | 'tilt' | 'wheel';
+export type AppIconName = 'play' | 'back' | 'car' | 'records' | 'settings' | 'check' | 'continue' | 'flag' | 'help' | 'left' | 'right' | 'tilt' | 'wheel' | 'gate' | 'laps' | 'gauge' | 'paint' | 'sound' | 'eye' | 'info' | 'timer';
 
 export const appAsset = (path: string) => `${import.meta.env.BASE_URL}${path}`;
+
+/** Side-on studio art for each car, used on car cards. */
+export const carArt = (carId: string) => carId.startsWith('mercedes') ? 'site/car-mercedes.webp' : 'site/car-mclaren.webp';
 
 const ICONS: Record<AppIconName, ReactNode> = {
   play: <path d="m8 5 11 7-11 7Z" fill="currentColor" stroke="none" />,
@@ -19,6 +22,14 @@ const ICONS: Record<AppIconName, ReactNode> = {
   right: <path d="m9 5 7 7-7 7" />,
   tilt: <><rect x="4" y="7" width="16" height="10" rx="2" transform="rotate(-14 12 12)" /><path d="M2 5c2-2 4-2 6-1m14 15c-2 2-4 2-6 1" /></>,
   wheel: <><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" /><path d="M3.5 10.5h6M14.5 10.5h6M12 14.5V21" /></>,
+  gate: <path d="M5 21V5h14v16M5 9h14M9 5v4m6-4v4" />,
+  laps: <><path d="M20 12a8 8 0 1 1-3-6.2" /><path d="M20 4v5h-5" /></>,
+  gauge: <><path d="M4.5 18a9 9 0 1 1 15 0" /><path d="m12 14 4-5" /><circle cx="12" cy="14" r="1.6" fill="currentColor" /></>,
+  paint: <><path d="M4 15c0-5 4-9 8.5-9S20 9 20 12c0 2-1.5 3-3 3h-1.5a1.5 1.5 0 0 0-1 2.6c.6.6.3 2.4-1.5 2.4C7.5 20 4 18 4 15Z" /><circle cx="8.5" cy="12" r="1" fill="currentColor" /><circle cx="12" cy="9" r="1" fill="currentColor" /><circle cx="16" cy="10" r="1" fill="currentColor" /></>,
+  sound: <><path d="M4 9h4l5-4v14l-5-4H4Z" /><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" /></>,
+  eye: <><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></>,
+  info: <><circle cx="12" cy="12" r="9" /><path d="M12 11v6m0-9.5h.01" /></>,
+  timer: <><circle cx="12" cy="13" r="8" /><path d="M12 9v4l2.5 2M9.5 2.5h5" /></>,
 };
 
 export function AppIcon({ name }: { name: AppIconName }) {

@@ -28,6 +28,16 @@ const NAV: { page: AppPage; icon: AppIconName; label: string }[] = [
   { page: 'records', icon: 'records', label: 'Records' },
   { page: 'settings', icon: 'settings', label: 'Settings' },
 ];
+const PAGE_TITLES: Record<Exclude<AppPage, 'home'>, { title: string; note: string }> = {
+  garage: { title: 'Garage', note: 'Pick your car and give it a fresh coat of paint.' },
+  records: { title: 'Records', note: 'Your fastest drives, kept on this phone.' },
+  settings: { title: 'Settings', note: 'Steering, graphics and sound.' },
+};
+const LOADING_TIPS: Record<string, string> = {
+  alpine: 'Tip: hit the orange ramp straight on for a speed boost.',
+  jungle: 'Tip: the finish only counts after two full laps.',
+  snow: 'Tip: brake before the ice and keep your steering gentle.',
+};
 const ACTIVE = ['countdown', 'running', 'paused', 'recovering', 'finished'];
 
 const host = () => (typeof window !== 'undefined' ? window.WindwayAndroidHost : undefined);
@@ -178,34 +188,46 @@ export default function MobileAppShell() {
   const view = session ? 'game' : showGuide ? 'starter' : page;
   const props = { app, hasTiltSensor, patch, onHaptic: haptic };
 
-  return <main className={`wwa${app.config.reducedMotion ? ' wwa-calm' : ''}`} data-app-page={view} style={{ '--wwa-art': `url("${new URL(appAsset(map.art), window.location.href).href}")` } as React.CSSProperties}>
+  return <main className={`wwa wwa-map-${map.id}${app.config.reducedMotion ? ' wwa-calm' : ''}`} data-app-page={view} style={{ '--wwa-art': `url("${new URL(appAsset(map.art), window.location.href).href}")` } as React.CSSProperties}>
     {session ? <div className="wwa-game">
       <iframe key={session.id} ref={iframe} title="Windway drive" src={`${import.meta.env.BASE_URL}index.html?native=1&previewGame=1`} allow="autoplay; fullscreen" />
       {(!loaded || gameError) && <div className="wwa-loading" role={gameError ? 'alert' : 'status'}>
-        <img src={appAsset('branding/windway-mark.svg')} alt="" width="56" height="56" />
-        <h1>{gameError ? 'Let’s try that again' : map.name}</h1>
-        <p>{gameError ?? `Level ${level.id} ${level.name} · ${carById(app.config.carId).name}`}</p>
-        {!gameError && <div className="wwa-progress"><span /></div>}
-        {gameError && <button type="button" className="wwa-button wwa-primary" onClick={retryDrive}>Try again</button>}
-        <button type="button" className="wwa-text-button" onClick={leaveDrive}>Back to menu</button>
+        <img className="wwa-loading-art" src={appAsset(map.art)} alt="" />
+        <div className="wwa-loading-card">
+          <img className="wwa-loading-mark" src={appAsset('branding/windway-mark.svg')} alt="" width="48" height="48" />
+          <span className="wwa-kicker">{gameError ? 'Drive paused' : `${map.difficulty} · ${map.laps === 2 ? 'Two laps' : map.id === 'snow' ? 'Summit climb' : 'One lap'}`}</span>
+          <h1>{gameError ? 'Let’s try that again' : map.name}</h1>
+          <p>{gameError ?? `Level ${level.id} ${level.name} · ${carById(app.config.carId).name}`}</p>
+          {!gameError && <><div className="wwa-progress"><span /></div><p className="wwa-loading-tip">{LOADING_TIPS[map.id]}</p></>}
+          <div className="wwa-loading-actions">
+            {gameError && <button type="button" className="wwa-button wwa-primary" onClick={retryDrive}>Try again</button>}
+            <button type="button" className="wwa-text-button" onClick={leaveDrive}><AppIcon name="back" />Back to menu</button>
+          </div>
+        </div>
       </div>}
-    </div> : showGuide ? <QuickStart {...props} isFirstLaunch={!app.onboardingCompleted} onDone={closeGuide} /> : <>
-      <header className="wwa-header">
-        <span className="wwa-brand"><img src={appAsset('branding/windway-mark.svg')} alt="" width="28" height="28" />WINDWAY</span>
+    </div> : showGuide ? <QuickStart {...props} isFirstLaunch={!app.onboardingCompleted} onDone={closeGuide} /> : <div className="wwa-frame">
+      <aside className="wwa-rail">
+        <span className="wwa-brand"><img src={appAsset('branding/windway-mark.svg')} alt="" width="34" height="34" /></span>
         <nav aria-label="Menu">
           {NAV.map((item) => <button key={item.page} type="button" aria-current={page === item.page ? 'page' : undefined} onClick={() => go(item.page)}><AppIcon name={item.icon} /><span>{item.label}</span></button>)}
         </nav>
-        {page === 'home'
-          ? <span className="wwa-progress-chip" aria-label={`${countTotalCompletions(app)} of 18 levels cleared`}><AppIcon name="flag" />{countTotalCompletions(app)}/18</span>
-          : <button type="button" className="wwa-button wwa-primary wwa-header-drive" onClick={() => startDrive(false)}><AppIcon name="play" />Drive</button>}
-      </header>
-      <div className="wwa-body" key={page}>
-        {page === 'home' && <Lobby {...props} onDrive={startDrive} />}
-        {page === 'garage' && <Garage {...props} />}
-        {page === 'records' && <Records app={app} />}
-        {page === 'settings' && <Settings {...props} isAndroidHost={isAndroidHost} onOpenGuide={() => setShowGuide(true)} onResetDefaults={() => { patch(defaultBrowserAppState().config); setNotice('Settings restored.'); }} />}
+        <span className="wwa-progress-chip" aria-label={`${countTotalCompletions(app)} of 18 levels cleared`}>
+          <i style={{ '--done': countTotalCompletions(app) / 18 } as React.CSSProperties} aria-hidden="true" /><b>{countTotalCompletions(app)}/18</b><small>cleared</small>
+        </span>
+      </aside>
+      <div className="wwa-main">
+        {page !== 'home' && <header className="wwa-page-head">
+          <div><h1>{PAGE_TITLES[page].title}</h1><p>{PAGE_TITLES[page].note}</p></div>
+          <button type="button" className="wwa-button wwa-primary wwa-header-drive" onClick={() => startDrive(false)}><AppIcon name="play" /><span>Drive<small>{map.name}</small></span></button>
+        </header>}
+        <div className="wwa-body" key={page}>
+          {page === 'home' && <Lobby {...props} onDrive={startDrive} />}
+          {page === 'garage' && <Garage {...props} />}
+          {page === 'records' && <Records app={app} />}
+          {page === 'settings' && <Settings {...props} isAndroidHost={isAndroidHost} onOpenGuide={() => setShowGuide(true)} onResetDefaults={() => { patch(defaultBrowserAppState().config); setNotice('Settings restored.'); }} />}
+        </div>
       </div>
-    </>}
+    </div>}
     {notice && !session && <div className="wwa-notice" role="status">{notice}</div>}
   </main>;
 }

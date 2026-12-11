@@ -85,8 +85,10 @@ for (const file of (await readdir(fontsSource)).filter(path => /\.(?:ttf|woff2|t
   await copyFile(join(fontsSource, file), join(destination, 'fonts', file));
 }
 
+// Menu art: one picture per path, plus the two car cards in the Garage.
 const routeArt = ['alpine', 'jungle', 'snow'].map(map => `site/route-${map}-800.webp`);
-for (const path of [...models, ...routeArt, 'MODEL_CREDITS.md']) {
+const carArt = ['site/car-mclaren.webp', 'site/car-mercedes.webp'];
+for (const path of [...models, ...routeArt, ...carArt, 'MODEL_CREDITS.md']) {
   const target = join(destination, path);
   await mkdir(dirname(target), { recursive: true });
   await copyFile(join(root, 'public', path), target);
