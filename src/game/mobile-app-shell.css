@@ -33,21 +33,23 @@ body.windway-app { margin: 0; overflow: hidden; background: #0b0a09; }
 .wwa .wwa-button small { font-size: 12px; font-weight: 500; opacity: .8; }
 .wwa-text-button { min-height: 48px; padding: 8px 14px; border: 0; background: none; color: var(--muted); font-weight: 600; }
 
-/* Header and navigation */
-.wwa-header { flex: none; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: max(8px, env(safe-area-inset-top)) var(--pad-x) 8px; border-bottom: 1px solid var(--line); }
-.wwa-brand { display: flex; align-items: center; gap: 9px; font: 800 22px 'Barlow Condensed', Impact, sans-serif; letter-spacing: .08em; }
-.wwa-header nav { justify-self: center; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #f5efe60d; }
-.wwa-header nav button { display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: none; color: var(--muted); font-size: 15px; font-weight: 600; }
-.wwa-header nav button[aria-current=page] { background: var(--ink); color: var(--accent-ink); }
-.wwa-header nav svg { width: 19px; height: 19px; }
-.wwa-progress-chip { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; color: var(--accent); font-weight: 700; }
-.wwa-progress-chip svg { width: 18px; height: 18px; }
-.wwa .wwa-header-drive { min-height: 44px; padding: 0 18px; }
-.wwa-body { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 12px var(--pad-x) max(12px, env(safe-area-inset-bottom)); animation: wwa-in .25s ease-out; }
+/* Side rail: in landscape the menu sits on the left, so every page gets the full height. */
+.wwa:not([data-app-page=game]):not([data-app-page=starter]) { flex-direction: row; }
+.wwa-rail { flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 4px; width: calc(84px + env(safe-area-inset-left)); padding: max(8px, env(safe-area-inset-top)) 8px max(8px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)); border-right: 1px solid var(--line); background: #0b0a09b3; overflow-y: auto; scrollbar-width: none; }
+.wwa-rail-mark { align-self: center; margin: 2px 0 6px; }
+.wwa-rail button { display: grid; justify-items: center; align-content: center; gap: 3px; min-height: 56px; padding: 6px 2px; border: 0; border-radius: 14px; background: none; color: var(--muted); font-size: 12px; font-weight: 600; line-height: 1.1; }
+.wwa-rail button[aria-current=page] { background: var(--ink); color: var(--accent-ink); }
+.wwa-rail svg { width: 22px; height: 22px; }
+.wwa .wwa-rail-drive { margin-top: auto; background: var(--accent); color: var(--accent-ink); box-shadow: 0 8px 22px -10px #f2a93bb3; }
+.wwa-rail-drive svg { width: 20px; height: 20px; }
+.wwa-body { flex: 1; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; scrollbar-width: thin; scrollbar-color: #f2a93b66 transparent; padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) 16px; animation: wwa-in .25s ease-out; }
+.wwa-body::-webkit-scrollbar { width: 4px; }
+.wwa-body::-webkit-scrollbar-thumb { border-radius: 2px; background: #f2a93b66; }
 @keyframes wwa-in { from { opacity: 0; transform: translateY(6px); } }
+.wwa [hidden] { display: none !important; }
 
 /* Shared choices */
-.wwa-label { display: flex; align-items: baseline; gap: 10px; min-width: 0; font-size: 17px; }
+.wwa-label { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; min-width: 0; font-size: 17px; }
 .wwa-label small { overflow: hidden; color: var(--muted); font: 400 13px 'Outfit', Arial, sans-serif; text-transform: none; letter-spacing: 0; white-space: nowrap; text-overflow: ellipsis; }
 .wwa [aria-pressed] { border: 2px solid var(--line); border-radius: var(--radius); background: var(--raised); }
 .wwa [aria-pressed=true] { border-color: var(--accent); background: #3a2a14; }
@@ -66,11 +68,15 @@ body.windway-app { margin: 0; overflow: hidden; background: #0b0a09; }
 .wwa-slider { display: grid; gap: 4px; }
 .wwa-slider > span { display: flex; justify-content: space-between; }
 .wwa-slider b { color: var(--accent); }
-.wwa-slider input { width: 100%; height: 32px; margin: 0; accent-color: #f2a93b; }
+.wwa-slider input { width: 100%; height: 36px; margin: 0; accent-color: #f2a93b; touch-action: pan-y; }
 
 /* Lobby */
-.wwa-lobby { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(220px, 1fr); gap: 18px; height: 100%; min-height: 0; }
-.wwa-setup { display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: auto; }
+.wwa-lobby { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(220px, 1fr); gap: 16px; min-height: 100%; }
+.wwa-setup { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.wwa-cleared { display: inline-flex; align-items: center; gap: 5px; color: var(--accent) !important; font-weight: 600 !important; }
+.wwa-cleared svg { width: 15px; height: 15px; }
+.wwa-level-note { color: var(--muted); font-size: 13px; line-height: 1.35; }
+.wwa-level-note b { color: var(--ink); font-weight: 600; }
 .wwa-paths, .wwa-cars { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 8px; }
 .wwa-cars { --cols: 2; }
 .wwa-path { position: relative; overflow: hidden; height: clamp(72px, 22dvh, 120px); padding: 0; text-align: left; }
@@ -89,7 +95,7 @@ body.windway-app { margin: 0; overflow: hidden; background: #0b0a09; }
 .wwa-levels svg { position: absolute; top: 4px; right: 4px; width: 14px; height: 14px; color: var(--accent); stroke-width: 3; }
 .wwa-levels button[aria-pressed=true] svg { color: var(--accent-ink); }
 .wwa-cars button { display: grid; min-height: 52px; padding: 6px 12px; text-align: left; }
-.wwa-stage { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; border-radius: 20px; background: radial-gradient(ellipse at 50% 62%, #f2a93b29, transparent 65%); }
+.wwa-stage { position: sticky; top: 0; display: flex; flex-direction: column; min-width: 0; min-height: 220px; max-height: calc(100dvh - 24px); border-radius: 20px; background: radial-gradient(ellipse at 50% 62%, #f2a93b29, transparent 65%); }
 .wwa-go { display: grid; gap: 8px; }
 .wwa .wwa-drive { min-height: 68px; font: 700 26px 'Barlow Condensed', Impact, sans-serif; text-transform: uppercase; letter-spacing: .04em; }
 .wwa .wwa-drive svg { width: 26px; height: 26px; }
@@ -117,16 +123,25 @@ body.windway-app { margin: 0; overflow: hidden; background: #0b0a09; }
 .wwa .wwa-paints button { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: var(--paint); color: #f5efe6; }
 .wwa .wwa-paints button[aria-pressed=true] { border: 3px solid var(--ink); background: var(--paint); box-shadow: 0 0 0 3px #f2a93b; }
 .wwa-paints svg { filter: drop-shadow(0 1px 2px #000000b3); stroke-width: 3; }
-.wwa-records { display: grid; gap: 12px; }
+.wwa-records { display: grid; gap: 10px; }
+.wwa-table { overflow: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
 .wwa-records-bar { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; }
 .wwa-total strong { color: var(--accent); font-size: 22px; }
-.wwa-records table { width: 100%; border-collapse: collapse; border-radius: 14px; background: var(--panel); font-variant-numeric: tabular-nums; }
-.wwa-records :is(th, td) { padding: 10px 14px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
-.wwa-records thead th { color: var(--muted); font-size: 12px; font-weight: 600; }
+.wwa-records table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.wwa-records :is(th, td) { padding: 8px 14px; border-bottom: 1px solid var(--line); text-align: left; font-size: 14px; }
+.wwa-records thead th { position: sticky; top: 0; background: #1d1915; color: var(--muted); font-size: 12px; font-weight: 600; }
+.wwa-records tbody tr:last-child :is(th, td) { border-bottom: 0; }
 .wwa-records tbody th { font-weight: 600; white-space: nowrap; }
-.wwa-records tbody th svg { width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; color: var(--accent); stroke-width: 3; }
+.wwa-records tbody th svg { display: inline-block; width: 16px; height: 16px; margin-right: 8px; vertical-align: -3px; color: var(--accent); stroke-width: 3; }
 .wwa-records tr:not(.is-done) th svg { visibility: hidden; }
-.wwa-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); align-items: start; gap: 12px; }
+.wwa-settings { display: grid; gap: 10px; }
+.wwa-tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.wwa-tabs button { flex: 1 0 auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 16px; border: 2px solid var(--line); border-radius: 999px; background: var(--raised); color: var(--muted); font-weight: 600; white-space: nowrap; }
+.wwa-tabs button[aria-selected=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.wwa-tabs svg { width: 19px; height: 19px; }
+.wwa-settings .wwa-panel { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; gap: 14px 22px; }
+.wwa-field-group { display: grid; gap: 10px; min-width: 0; }
+.wwa-wide { grid-column: 1 / -1; }
 
 /* Quick start guide */
 .wwa-guide { flex: 1; display: grid; grid-template-rows: auto 1fr auto; min-height: 0; padding: max(10px, env(safe-area-inset-top)) var(--pad-x) max(12px, env(safe-area-inset-bottom)); }
@@ -176,13 +191,16 @@ body.windway-app { margin: 0; overflow: hidden; background: #0b0a09; }
   .wwa .wwa-drive { min-height: 58px; }
 }
 @media (max-height: 340px) {
+  .wwa-rail-mark { display: none; }
+  .wwa-rail button { min-height: 50px; }
   .wwa-path { height: 54px; }
   .wwa-levels button { min-height: 42px; }
-  .wwa-cars strong { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .wwa-cars strong { display: -webkit-box; overflow: hidden; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 }
 @media (max-width: 700px) {
-  .wwa-header nav span, .wwa-brand { font-size: 0; gap: 0; }
-  .wwa-header nav button { padding: 0 14px; }
+  .wwa-rail { width: calc(72px + env(safe-area-inset-left)); }
+  .wwa-rail button { font-size: 11px; }
+  .wwa-tabs button { padding: 0 12px; font-size: 14px; }
   .wwa-lobby, .wwa-garage { grid-template-columns: minmax(0, 1fr) minmax(180px, .8fr); gap: 12px; }
   .wwa-levels span { display: none; }
   .wwa-path strong, .wwa-cars strong { font-size: 13px; }
@@ -191,7 +209,14 @@ body.windway-app { margin: 0; overflow: hidden; background: #0b0a09; }
   .wwa-panel { padding: 12px; }
 }
 @media (orientation: portrait) {
+  .wwa:not([data-app-page=game]):not([data-app-page=starter]) { flex-direction: column-reverse; }
+  .wwa-rail { flex-direction: row; width: auto; padding: 6px max(8px, env(safe-area-inset-left)) max(6px, env(safe-area-inset-bottom)); border-right: 0; border-top: 1px solid var(--line); overflow: visible; }
+  .wwa-rail-mark { display: none; }
+  .wwa-rail button { flex: 1; }
+  .wwa .wwa-rail-drive { margin-top: 0; }
+  .wwa-stage { position: relative; max-height: none; }
   .wwa-lobby, .wwa-garage { grid-template-columns: 1fr; height: auto; }
   .wwa-stage { min-height: 300px; }
 }
 .wwa-hint { margin: -4px 0 4px; color: var(--muted); font-size: 13px; line-height: 1.35; }
+.wwa-records .wwa-segments button { flex: 0 1 auto; min-height: 44px; padding: 4px 14px; font-size: 14px; }

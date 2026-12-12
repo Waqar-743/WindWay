@@ -46,19 +46,20 @@ export function Lobby({ app, patch, onHaptic, onDrive }: PageProps & { onDrive: 
   const pick = (value: Partial<BrowserGameConfig>) => { onHaptic?.('tap'); patch(value); };
   return <section className="wwa-lobby" aria-label="Choose your drive">
     <div className="wwa-setup">
-      <h2 className="wwa-label">Path</h2>
+      <h2 className="wwa-label">Path <small className="wwa-cleared"><AppIcon name="flag" />{countTotalCompletions(app)}/18 cleared</small></h2>
       <div className="wwa-paths">
         {APP_MAPS.map((item) => <button key={item.id} type="button" className="wwa-path" aria-pressed={item.id === mapId} onClick={() => pick({ mapId: item.id })}>
           <img src={appAsset(item.art)} alt="" width="160" height="90" decoding="async" />
           <span><strong>{item.name}</strong><small>{item.difficulty} · {app.completedLevels[item.id]?.length ?? 0}/6</small></span>
         </button>)}
       </div>
-      <h2 className="wwa-label">Level <small>{facts.gates} gates · {lvl.description}</small></h2>
+      <h2 className="wwa-label">Level</h2>
       <div className="wwa-levels">
         {LEVELS.map((item) => <button key={item.id} type="button" aria-pressed={item.id === level} aria-label={`Level ${item.id}: ${item.name}${done.includes(item.id) ? ', cleared' : ''}`} onClick={() => pick({ level: item.id })}>
           <b>{item.id}</b><span>{item.name}</span>{done.includes(item.id) && <AppIcon name="check" />}
         </button>)}
       </div>
+      <p className="wwa-level-note"><b>{facts.gates} gates</b> · {lvl.description}</p>
       <h2 className="wwa-label">Car</h2>
       <div className="wwa-cars">
         {GAME_CARS.map((car) => <button key={car.id} type="button" aria-pressed={car.id === carId} onClick={() => pick({ carId: car.id })}>
@@ -114,13 +115,13 @@ export function Records({ app }: { app: BrowserAppState }) {
       <Segmented label="Path" value={mapId} options={APP_MAPS.map((map) => ({ value: map.id, label: `${map.name} ${app.completedLevels[map.id]?.length ?? 0}/6` }))} onChange={setMapId} />
       <p className="wwa-total"><strong>{countTotalCompletions(app)} / 18</strong> levels cleared</p>
     </div>
-    <table>
+    <div className="wwa-table"><table>
       <thead><tr><th scope="col">Level</th>{GAME_CARS.map((car) => <th scope="col" key={car.id}>{car.name}</th>)}</tr></thead>
       <tbody>{LEVELS.map((lvl) => <tr key={lvl.id} className={done.includes(lvl.id) ? 'is-done' : ''}>
         <th scope="row"><AppIcon name="check" />L{lvl.id} {lvl.name}</th>
         {GAME_CARS.map((car) => { const best = app.bestTimes[browserRecordKey(mapId, car.id, lvl.id)]; return <td key={car.id}>{best ? formatTime(best) : '—'}</td>; })}
       </tr>)}</tbody>
-    </table>
+    </table></div>
     <p className="wwa-note">Best times and cleared levels stay on this device.</p>
   </div>;
 }
@@ -131,33 +132,46 @@ const GRAPHICS_HINT = {
   high: 'Sharpest. Full resolution, long views, mist and light effects, glossy paint. Needs a fast phone.',
 } as const;
 
+const SETTINGS_TABS = [
+  { id: 'controls', label: 'Controls', icon: 'wheel' },
+  { id: 'display', label: 'Graphics & sound', icon: 'settings' },
+  { id: 'help', label: 'Help & about', icon: 'help' },
+] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number]['id'];
+
+/** One short section at a time, chosen from tabs, so nothing needs a long scroll. */
 export function Settings({ app, hasTiltSensor, isAndroidHost, patch, onHaptic, onOpenGuide, onResetDefaults }: PageProps & { isAndroidHost: boolean; onOpenGuide: () => void; onResetDefaults: () => void }) {
+  const [tab, setTab] = useState<SettingsTab>('controls');
   const c = app.config, set = (value: Partial<BrowserGameConfig>) => { onHaptic?.('tap'); patch(value); };
   const steering = hasTiltSensor || c.steeringMode !== 'tilt' ? c.steeringMode : 'arrows';
   return <div className="wwa-settings">
-    <section className="wwa-panel">
-      <h2>Controls</h2>
+    <div className="wwa-tabs" role="tablist" aria-label="Settings sections">
+      {SETTINGS_TABS.map((item) => <button key={item.id} type="button" role="tab" id={`wwa-tab-${item.id}`} aria-selected={tab === item.id} aria-controls={`wwa-panel-${item.id}`} onClick={() => { onHaptic?.('tap'); setTab(item.id); }}><AppIcon name={item.icon} />{item.label}</button>)}
+    </div>
+    <section className="wwa-panel" role="tabpanel" id="wwa-panel-controls" aria-labelledby="wwa-tab-controls" hidden={tab !== 'controls'}>
       <Segmented label="Steering" value={steering} options={steeringOptions(hasTiltSensor).map((mode) => ({ value: mode.value, label: <><AppIcon name={mode.icon} />{mode.title}</> }))} onChange={(steeringMode) => set({ steeringMode })} />
-      <Slider title="Steering sensitivity" value={c.sensitivity} min={.5} max={1.5} step={.05} display={`${c.sensitivity.toFixed(2)}×`} onChange={(sensitivity) => patch({ sensitivity })} />
-      {hasTiltSensor && c.steeringMode === 'tilt' && <Toggle title="Invert tilt" value={c.invertTilt} onChange={(invertTilt) => set({ invertTilt })} />}
       <Segmented label="Camera" value={c.cameraMode} options={[{ value: 'chase', label: 'Chase' }, { value: 'hood', label: 'Hood' }]} onChange={(cameraMode) => set({ cameraMode })} />
+      <Slider title="Steering sensitivity" value={c.sensitivity} min={.5} max={1.5} step={.05} display={`${c.sensitivity.toFixed(2)}×`} onChange={(sensitivity) => patch({ sensitivity })} />
       <Toggle title="Vibration" detail={isAndroidHost ? 'Buzz on gates, boosts and taps' : 'Works in the Android app'} value={c.haptics} onChange={(haptics) => { patch({ haptics }); if (haptics) onHaptic?.('tap'); }} />
+      {hasTiltSensor && c.steeringMode === 'tilt' && <Toggle title="Invert tilt" value={c.invertTilt} onChange={(invertTilt) => set({ invertTilt })} />}
     </section>
-    <section className="wwa-panel">
-      <h2>Graphics &amp; sound</h2>
-      <Segmented label="Graphics" value={c.quality} options={[{ value: 'low', label: 'Low' }, { value: 'auto', label: 'Auto' }, { value: 'high', label: 'High' }]} onChange={(quality) => set({ quality })} />
-      <p className="wwa-hint">{GRAPHICS_HINT[c.quality]}</p>
-      <Toggle title="Extra effects" detail="Dust, tyre marks and particles" value={c.effects} onChange={(effects) => set({ effects })} />
-      <Toggle title="Reduce motion" value={c.reducedMotion} onChange={(reducedMotion) => set({ reducedMotion })} />
+    <section className="wwa-panel" role="tabpanel" id="wwa-panel-display" aria-labelledby="wwa-tab-display" hidden={tab !== 'display'}>
+      <div className="wwa-field-group">
+        <Segmented label="Graphics" value={c.quality} options={[{ value: 'low', label: 'Low' }, { value: 'auto', label: 'Auto' }, { value: 'high', label: 'High' }]} onChange={(quality) => set({ quality })} />
+        <p className="wwa-hint">{GRAPHICS_HINT[c.quality]}</p>
+      </div>
       <Slider title="Engine sound" value={c.sound} min={0} max={1} step={.05} display={`${Math.round(c.sound * 100)}%`} onChange={(sound) => patch({ sound })} />
-      <Segmented label="Co-driver" value={c.character} options={APP_CREW.map((crew) => ({ value: crew.id, label: <><img src={appAsset(crew.art)} alt="" width="28" height="28" />{crew.name}</> }))} onChange={(character) => set({ character })} />
+      <Toggle title="Extra effects" detail="Dust, tyre marks and particles" value={c.effects} onChange={(effects) => set({ effects })} />
+      <Toggle title="Reduce motion" detail="Calmer camera and menus" value={c.reducedMotion} onChange={(reducedMotion) => set({ reducedMotion })} />
+      <div className="wwa-wide"><Segmented label="Co-driver" value={c.character} options={APP_CREW.map((crew) => ({ value: crew.id, label: <><img src={appAsset(crew.art)} alt="" width="28" height="28" />{crew.name}</> }))} onChange={(character) => set({ character })} /></div>
     </section>
-    <section className="wwa-panel">
-      <h2>Help &amp; about</h2>
-      <button type="button" className="wwa-button" onClick={() => { onHaptic?.('tap'); onOpenGuide(); }}><AppIcon name="help" />Show quick guide</button>
-      <p className="wwa-note">Keyboard: W / ↑ accelerate · S / ↓ brake · A D steer · Space drift · C camera · R recover · Esc pause.</p>
+    <section className="wwa-panel" role="tabpanel" id="wwa-panel-help" aria-labelledby="wwa-tab-help" hidden={tab !== 'help'}>
+      <div className="wwa-field-group">
+        <button type="button" className="wwa-button" onClick={() => { onHaptic?.('tap'); onOpenGuide(); }}><AppIcon name="help" />Show quick guide</button>
+        <button type="button" className="wwa-button" onClick={() => { onHaptic?.('tap'); onResetDefaults(); }}>Restore default settings</button>
+        <p className="wwa-note">Keyboard: W / ↑ accelerate · S / ↓ brake · A D steer · Space drift · C camera · R recover · Esc pause.</p>
+      </div>
       <p className="wwa-note"><strong>Windway</strong> by Waqar Ahmed. Offline, with progress saved on this device. Car models by <a href="https://sketchfab.com/MattsActuallyUsefulModels" target="_blank" rel="noreferrer">MattsActuallyUsefulModels</a>, licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a> (<a href={appAsset('MODEL_CREDITS.md')} target="_blank" rel="noreferrer">full credits</a>). An independent, unofficial project.</p>
-      <button type="button" className="wwa-button" onClick={() => { onHaptic?.('tap'); onResetDefaults(); }}>Restore default settings</button>
     </section>
   </div>;
 }

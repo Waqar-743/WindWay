@@ -3,7 +3,6 @@ import { carById } from './config';
 import { LEVELS } from './levels';
 import {
   APP_MAPS,
-  countTotalCompletions,
   defaultBrowserAppState,
   loadBrowserAppState,
   persistBrowserAppState,
@@ -190,15 +189,11 @@ export default function MobileAppShell() {
         <button type="button" className="wwa-text-button" onClick={leaveDrive}>Back to menu</button>
       </div>}
     </div> : showGuide ? <QuickStart {...props} isFirstLaunch={!app.onboardingCompleted} onDone={closeGuide} /> : <>
-      <header className="wwa-header">
-        <span className="wwa-brand"><img src={appAsset('branding/windway-mark.svg')} alt="" width="28" height="28" />WINDWAY</span>
-        <nav aria-label="Menu">
-          {NAV.map((item) => <button key={item.page} type="button" aria-current={page === item.page ? 'page' : undefined} onClick={() => go(item.page)}><AppIcon name={item.icon} /><span>{item.label}</span></button>)}
-        </nav>
-        {page === 'home'
-          ? <span className="wwa-progress-chip" aria-label={`${countTotalCompletions(app)} of 18 levels cleared`}><AppIcon name="flag" />{countTotalCompletions(app)}/18</span>
-          : <button type="button" className="wwa-button wwa-primary wwa-header-drive" onClick={() => startDrive(false)}><AppIcon name="play" />Drive</button>}
-      </header>
+      <nav className="wwa-rail" aria-label="Menu">
+        <img className="wwa-rail-mark" src={appAsset('branding/windway-mark.svg')} alt="Windway" width="30" height="30" />
+        {NAV.map((item) => <button key={item.page} type="button" aria-current={page === item.page ? 'page' : undefined} onClick={() => go(item.page)}><AppIcon name={item.icon} /><span>{item.label}</span></button>)}
+        {page !== 'home' && <button type="button" className="wwa-rail-drive" onClick={() => startDrive(false)}><AppIcon name="play" /><span>Drive</span></button>}
+      </nav>
       <div className="wwa-body" key={page}>
         {page === 'home' && <Lobby {...props} onDrive={startDrive} />}
         {page === 'garage' && <Garage {...props} />}

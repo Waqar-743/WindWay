@@ -172,6 +172,8 @@ check('Settings keeps every control, graphics, sound, co-driver, guide and credi
     assert(text(html).includes(label), `Settings is missing ${label}`);
   }
   assert(html.includes('https://creativecommons.org/licenses/by-nc-sa/4.0/')); assert(html.includes('MODEL_CREDITS.md'));
+  assert.equal((html.match(/role="tab"/g) ?? []).length, 3, 'Settings opens as three short tabs');
+  assert.equal((html.match(/role="tabpanel"[^>]*hidden/g) ?? []).length, 2, 'Only one settings section shows at a time');
   assert(!text(menuMarkup(createElement(app.Settings, { ...pageProps(state), hasTiltSensor: false }))).includes('Tilt'), 'Tilt is only offered with a tilt sensor');
 });
 check('Low, Auto and High graphics are genuinely different render tiers', () => {
