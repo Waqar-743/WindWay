@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { Instances } from './World';
 import { ChunkedInstances } from './ChunkedInstances';
 import { TRACK_CLOSED, TRACK_LENGTH, TRACK_POINTS, roadHalfWidthAt, seededRandom, trackFrame } from './track';
-import { TRACK_BARRIERS } from './trackBarriers';
+import { ROADSIDE_WALL_VISIBLE, TRACK_BARRIERS } from './trackBarriers';
 
 /* ------------------------------------------------------------------ */
 /* Shared roadside furniture for the jungle and snow worlds.           */
@@ -189,20 +189,20 @@ export const ProgressMarkers = memo(function ProgressMarkers({
 export const RailDressUp = memo(function RailDressUp({ snow, accent, low }: { snow: boolean; accent: string; low: boolean }) {
   const { posts, caps, reflectors } = useMemo(() => {
     const posts: RoadPoint[] = [], caps: RoadPoint[] = [], reflectors: RoadPoint[] = [];
-    TRACK_BARRIERS.forEach((rail, index) => {
-      if (rail.kind !== 'roadside') return;
-      const postStride = low ? 2 : 1, reflectorStride = low ? 3 : 1;
-      const [x, y, z] = rail.position;
-      if (index % postStride === 0) posts.push({ position: [x, y - 0.5, z], scale: [0.16, 1.1, 0.16], rotation: rail.yaw });
-      if (snow && index % postStride === 0) caps.push({
-        position: [x, y + rail.halfExtents[1] + 0.09, z],
+    // The walls are continuous now: posts and reflectors every few blocks, not on each one.
+    const postStride = low ? 6 : 3, reflectorStride = low ? 4 : 2;
+    TRACK_BARRIERS.filter((rail) => rail.kind === 'roadside').forEach((rail, index) => {
+      const [x, y, z] = rail.position, base = y - rail.halfExtents[1];
+      if (index % postStride < 2) posts.push({ position: [x, base + 0.55, z], scale: [0.16, 1.1, 0.16], rotation: rail.yaw });
+      if (snow && index % postStride < 2) caps.push({
+        position: [x, base + ROADSIDE_WALL_VISIBLE + 0.09, z],
         scale: [rail.halfExtents[0] * 2 + 0.18, 0.16, rail.halfExtents[2] * 2 + 0.1],
         rotation: rail.yaw,
       });
-      if (index % reflectorStride === 0) {
+      if (index % reflectorStride < 2) {
         const face = rail.halfExtents[0] + 0.045;
         reflectors.push({
-          position: [x - rail.side * Math.cos(rail.yaw) * face, y + 0.25, z + rail.side * Math.sin(rail.yaw) * face],
+          position: [x - rail.side * Math.cos(rail.yaw) * face, base + 0.6, z + rail.side * Math.sin(rail.yaw) * face],
           scale: [0.05, 0.14, 0.26], rotation: rail.yaw,
         });
       }

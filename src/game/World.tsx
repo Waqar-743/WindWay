@@ -3,11 +3,11 @@ import { useFrame, useThree } from '@react-three/fiber';
 import { Billboard, useTexture } from '@react-three/drei';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
-import { CHECKPOINTS, ROAD_WIDTH, TRACK_CLOSED, TRACK_POINTS, nearestTrackPoint, ribbonGeometry, roadHalfWidthAt, seededRandom, trackFrame } from './track';
+import { CHECKPOINTS, ROAD_WIDTH, TRACK_CLOSED, TRACK_POINTS, TRACK_SEGMENTS, nearestTrackPoint, ribbonGeometry, roadHalfWidthAt, seededRandom, trackFrame } from './track';
 import { BOOST_JUMP, JUMP_STRIPES, jumpRampGeometry } from './trackFeatures';
 import { art } from './config';
 import { useGame } from './store';
-import { BRIDGE_DECK_SEGMENTS, BRIDGE_SUPPORTS, TRACK_BARRIERS } from './trackBarriers';
+import { BRIDGE_DECK_SEGMENTS, BRIDGE_SUPPORTS, ROADSIDE_WALL_VISIBLE, TRACK_BARRIERS } from './trackBarriers';
 import { currentMap } from './maps';
 import { surfaceTexture, roadRoughnessTexture, worldSurfaceUV } from './surfaceDetail';
 import AlpineTown from './AlpineTown';
@@ -20,7 +20,7 @@ const INK = '#30483d';
 const LIME = '#d5fc58';
 const GRAPHITE = '#20262a';
 const ROUTE_ACCENTS = { alpine: '#f08b5b', jungle: '#6bdeb1', snow: '#8bdcff' } as const;
-type InstancePoint = { position: [number, number, number]; scale: [number, number, number]; rotation?: number };
+type InstancePoint = { position: [number, number, number]; scale: [number, number, number]; rotation?: number; color?: string };
 
 export function Instances({ points, kind, color, colors, shadows }: { points: InstancePoint[]; kind: 'cone' | 'box' | 'rock' | 'sphere'; color: string; colors?: string[]; shadows?: boolean }) {
   return <ChunkedInstances items={points} colors={colors} castShadow={shadows ?? kind === 'cone'} receiveShadow>
@@ -810,8 +810,13 @@ export const TrackSurface = memo(() => {
   const bridgePlanks = useMemo(() => BRIDGE_DECK_SEGMENTS.map(({ position, yaw, halfExtents }) => ({ position, rotation: yaw, scale: halfExtents.map((value) => value * 2) as [number, number, number] })), []);
   const bridgeWalls = useMemo(() => TRACK_BARRIERS.filter(({ kind }) => kind === 'bridge').map(({ position, yaw, halfExtents }) => ({ position, rotation: yaw, scale: halfExtents.map((value) => value * 2) as [number, number, number] })), []);
   const bridgeCaps = useMemo(() => TRACK_BARRIERS.filter(({ kind }) => kind === 'bridge').map(({ position, yaw, halfExtents }) => ({ position: [position[0], position[1] + halfExtents[1] + 0.06, position[2]] as [number, number, number], rotation: yaw, scale: [0.72, 0.12, halfExtents[2] * 2] as [number, number, number] })), []);
-  const roadsideWalls = useMemo(() => TRACK_BARRIERS.filter(({ kind }) => kind === 'roadside').map(({ position, yaw, halfExtents }) => ({ position, rotation: yaw, scale: halfExtents.map((value) => value * 2) as [number, number, number] })), []);
-  const roadsideStripes = useMemo(() => TRACK_BARRIERS.filter(({ kind }) => kind === 'roadside').map(({ position, yaw, halfExtents }) => ({ position: [position[0], position[1] + 0.1, position[2]] as [number, number, number], rotation: yaw, scale: [0.72, 0.28, halfExtents[2] * 2 + 0.05] as [number, number, number] })), []);
+  // Continuous walls along both edges: two-tone blocks every two segments, a dark cap on top.
+  const roadsideWalls = useMemo(() => TRACK_BARRIERS.filter(({ kind }) => kind === 'roadside').map(({ position, yaw, halfExtents, progress }) => ({
+    position: [position[0], position[1] - halfExtents[1] + ROADSIDE_WALL_VISIBLE / 2, position[2]] as [number, number, number], rotation: yaw,
+    scale: [halfExtents[0] * 2, ROADSIDE_WALL_VISIBLE, halfExtents[2] * 2] as [number, number, number],
+    color: Math.floor(progress * TRACK_SEGMENTS / 2) % 2 ? theme.paper : accent,
+  })), [accent, theme.paper]);
+  const roadsideStripes = useMemo(() => TRACK_BARRIERS.filter(({ kind }) => kind === 'roadside').map(({ position, yaw, halfExtents }) => ({ position: [position[0], position[1] - halfExtents[1] + ROADSIDE_WALL_VISIBLE + 0.04, position[2]] as [number, number, number], rotation: yaw, scale: [halfExtents[0] * 2 + 0.08, 0.08, halfExtents[2] * 2] as [number, number, number] })), []);
   useEffect(() => () => { asphalt.dispose(); roughnessMap.dispose(); }, [asphalt, roughnessMap]);
   useEffect(() => () => { road.dispose(); shoulder.dispose(); leftLine.dispose(); rightLine.dispose(); tireTracks.forEach((geometry) => geometry.dispose()); outerStrips.forEach((geometry) => geometry.dispose()); kerbs.forEach((geometry) => geometry.dispose()); }, [road, shoulder, leftLine, rightLine, tireTracks, outerStrips, kerbs]);
   return <>
@@ -829,7 +834,7 @@ export const TrackSurface = memo(() => {
     <Instances points={bridgeCaps} kind="box" color={jungle ? '#d6e8a7' : '#f5e7c5'} />
     <Instances points={BRIDGE_SUPPORTS} kind="box" color={jungle ? '#456b51' : '#99724d'} />
     <Instances points={roadsideWalls} kind="box" color={accent} colors={[accent, theme.paper]} />
-    <Instances points={roadsideStripes} kind="box" color={theme.paper} colors={[theme.paper, accent]} />
+    <Instances points={roadsideStripes} kind="box" color={GRAPHITE} shadows={false} />
     <RigidBody type="fixed" colliders={false} name="bridge-decks">
       {BRIDGE_DECK_SEGMENTS.map(({ id, position, yaw, halfExtents }) => <CuboidCollider key={id} position={position} rotation={[0, yaw, 0]} args={halfExtents} friction={0.8} restitution={0} />)}
     </RigidBody>

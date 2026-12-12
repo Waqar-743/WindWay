@@ -26,6 +26,11 @@ export type BridgeDeckSegment = {
 export const BRIDGE_RAIL_OFFSET = 8.2;
 export const BRIDGE_RAIL_THICKNESS = 0.6;
 export const BRIDGE_DRIVEABLE_HALF_WIDTH = BRIDGE_RAIL_OFFSET - BRIDGE_RAIL_THICKNESS / 2;
+/** Roadside walls: centre distance beyond the painted edge, and the collider's half height. */
+export const ROADSIDE_WALL_OFFSET = 0.55;
+export const ROADSIDE_WALL_HALF_HEIGHT = 1.1;
+/** The visible part of a roadside wall: a low barrier the camera can see over. */
+export const ROADSIDE_WALL_VISIBLE = 0.95;
 export const DEFAULT_DRIVEABLE_HALF_WIDTH = ROAD_WIDTH / 2 + 0.05;
 
 // Continue the protected deck onto both banks, not just over the water. The
@@ -67,11 +72,26 @@ function buildBridgeDecks(): BridgeDeckSegment[] { return TRACK_POINTS.flatMap((
 }); }
 export let BRIDGE_DECK_SEGMENTS = buildBridgeDecks();
 
+const BRIDGE_FLARE = 8;
+/** Segments to the nearest bridge segment (BRIDGE_FLARE or more when far). */
+function bridgeDistance(index: number) {
+  for (let d = 0; d < BRIDGE_FLARE; d++) {
+    if (bridgeSegments[((index + d) % TRACK_SEGMENTS + TRACK_SEGMENTS) % TRACK_SEGMENTS] || bridgeSegments[((index - d) % TRACK_SEGMENTS + TRACK_SEGMENTS) % TRACK_SEGMENTS]) return d;
+  }
+  return BRIDGE_FLARE;
+}
+/** Wall centre from the road centreline; it flares out to meet the wider bridge rails. */
+function wallOffset(index: number) {
+  const base = roadHalfWidthAt(index / TRACK_SEGMENTS) + ROADSIDE_WALL_OFFSET;
+  const t = Math.min(1, bridgeDistance(index) / BRIDGE_FLARE), blend = t * t * (3 - 2 * t);
+  return BRIDGE_RAIL_OFFSET + (base - BRIDGE_RAIL_OFFSET) * blend;
+}
+
 function buildBarriers(): TrackBarrier[] { return TRACK_POINTS.flatMap<TrackBarrier>((frame, index) => {
   if (!TRACK_CLOSED) {
     if (index >= TRACK_SEGMENTS) return [];
-    const next = TRACK_POINTS[index + 1], turn = frame.tangent.angleTo(next.tangent);
-    if (index > 12 && index < TRACK_SEGMENTS - 20 && turn < 0.025 && index % 32 >= 20) return [];
+    const next = TRACK_POINTS[index + 1];
+    // A continuous rail on both sides: the car can never leave the mountain road.
     return ([-1, 1] as const).map((side) => {
       const a = frame.point.clone().addScaledVector(frame.right, side * (roadHalfWidthAt(index / TRACK_SEGMENTS) + 0.3));
       const b = next.point.clone().addScaledVector(next.right, side * (roadHalfWidthAt(index / TRACK_SEGMENTS) + 0.3));
@@ -93,16 +113,19 @@ function buildBarriers(): TrackBarrier[] { return TRACK_POINTS.flatMap<TrackBarr
       };
     });
   }
-  if (index % 12 !== 0 || index <= 12 || Math.abs(frame.point.z) <= 40) return [];
+  // A continuous wall on both sides, segment by segment, so the car always
+  // stays on the road. Set just outside the painted edge: the car makes
+  // contact while its centre is still on supported asphalt. The collider is
+  // taller than the visible wall so a jump can't carry the car over it.
+  const next = TRACK_POINTS[(index + 1) % TRACK_SEGMENTS];
   return ([-1, 1] as const).map((side) => {
-    // Set the barrier just outside the painted road: the car makes contact
-    // while its centre is still on supported asphalt, rather than falling
-    // off before it can reach a decorative block farther down the shoulder.
-    const p = frame.point.clone().addScaledVector(frame.right, side * (roadHalfWidthAt(index / TRACK_SEGMENTS) + 0.55));
+    const a = frame.point.clone().addScaledVector(frame.right, side * wallOffset(index));
+    const b = next.point.clone().addScaledVector(next.right, side * wallOffset(index + 1));
+    const dx = b.x - a.x, dz = b.z - a.z;
     return {
-      id: `roadside-${index}-${side}`, kind: 'roadside' as const, side, progress: index / TRACK_SEGMENTS,
-      position: [p.x, p.y + 0.65, p.z] as Position, yaw: frame.yaw,
-      halfExtents: [0.35, 0.65, 2.7] as Position,
+      id: `roadside-${index}-${side}`, kind: 'roadside' as const, side, progress: (index + 0.5) / TRACK_SEGMENTS,
+      position: [(a.x + b.x) / 2, (a.y + b.y) / 2 + ROADSIDE_WALL_HALF_HEIGHT, (a.z + b.z) / 2] as Position,
+      yaw: Math.atan2(dx, dz), halfExtents: [0.35, ROADSIDE_WALL_HALF_HEIGHT, Math.hypot(dx, dz) / 2 + 0.14] as Position,
     };
   });
 }); }

@@ -171,6 +171,16 @@ function followDeck(test, car, run, side, label) {
   assert(reachedExit, `${label}: failed to traverse protected bridge approaches`);
 }
 
+check('walls line both road edges with no gaps, bridges included', () => {
+  for (let index = 0; index < TRACK_SEGMENTS; index++) {
+    for (const side of [-1, 1]) {
+      const progress = (index + 0.5) / TRACK_SEGMENTS;
+      const covered = TRACK_BARRIERS.some((box) => box.side === side && (box.kind === 'roadside' || box.kind === 'bridge') && Math.abs(box.progress - progress) < 0.1 / TRACK_SEGMENTS);
+      assert(covered, `No wall at segment ${index}, side ${side}`);
+    }
+  }
+});
+
 for (const car of GAME_CARS) {
   const test = createWorld();
   try {
