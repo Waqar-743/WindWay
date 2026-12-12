@@ -107,7 +107,8 @@ const LiveRouteMap = memo(function LiveRouteMap({ mapId, checkpoint }: { mapId: 
 });
 
 function LivePlayer({ mapId }: { mapId: string }) {
-  const { x, z, yaw, progress } = useGame(useShallow((state) => ({ x: Math.round(state.telemetry.x * 2) / 2, z: Math.round(state.telemetry.z * 2) / 2, yaw: Math.round((state.telemetry.yaw ?? 0) * 20) / 20, progress: Math.round(state.telemetry.progress * 400) / 400 })));
+  // The grid sits just behind the line, where progress reads as almost a full lap: show none until the first gate is near.
+  const { x, z, yaw, progress } = useGame(useShallow((state) => ({ x: Math.round(state.telemetry.x * 2) / 2, z: Math.round(state.telemetry.z * 2) / 2, yaw: Math.round((state.telemetry.yaw ?? 0) * 20) / 20, progress: state.telemetry.checkpoint === 0 && state.telemetry.progress > 0.9 ? 0 : Math.round(state.telemetry.progress * 400) / 400 })));
   return <RouteMapPlayer mapId={mapId} x={x} z={z} yaw={yaw} progress={progress} />;
 }
 
