@@ -3,7 +3,7 @@
  * (youtu.be/…, youtube.com/watch?v=…, /shorts/… or /embed/…). While it is
  * empty, the trailer section is not shown.
  */
-export const TRAILER_URL = '';
+export const TRAILER_URL = 'https://youtu.be/GLRhjHzN4CA';
 
 /** The 11-character video id from any common YouTube link, or null. */
 export function youTubeId(url: string): string | null {

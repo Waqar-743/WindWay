@@ -35,7 +35,10 @@ function render(Component, props) {
 }
 function assetsExist(html) {
   const publicRoot = resolve('public');
-  const images = [...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map((match) => match[1]);
+  const images = [...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)]
+    .map((match) => match[1])
+    // The trailer thumbnail is served by YouTube, not from public/.
+    .filter((source) => !source.startsWith('https://i.ytimg.com/'));
   assert(images.length > 0, 'No SVG illustrations were rendered');
   for (const source of images) {
     assert(source.startsWith(base), `Image must respect the deployed base path: ${source}`);
