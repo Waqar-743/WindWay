@@ -19,13 +19,14 @@ import { activeTier } from './renderTier';
 const INK = '#30483d';
 const LIME = '#d5fc58';
 const GRAPHITE = '#20262a';
+const WALL_LIGHT = '#f1ebdf';
 const ROUTE_ACCENTS = { alpine: '#f08b5b', jungle: '#6bdeb1', snow: '#8bdcff' } as const;
 type InstancePoint = { position: [number, number, number]; scale: [number, number, number]; rotation?: number; color?: string };
 
-export function Instances({ points, kind, color, colors, shadows }: { points: InstancePoint[]; kind: 'cone' | 'box' | 'rock' | 'sphere'; color: string; colors?: string[]; shadows?: boolean }) {
+export function Instances({ points, kind, color, colors, shadows, lift }: { points: InstancePoint[]; kind: 'cone' | 'box' | 'rock' | 'sphere'; color: string; colors?: string[]; shadows?: boolean; lift?: string }) {
   return <ChunkedInstances items={points} colors={colors} castShadow={shadows ?? kind === 'cone'} receiveShadow>
     {kind === 'cone' ? <coneGeometry args={[1, 1, 9]} /> : kind === 'rock' ? <icosahedronGeometry args={[1, 1]} /> : kind === 'sphere' ? <sphereGeometry args={[1, 10, 7]} /> : <boxGeometry args={[1, 1, 1]} />}
-    <meshLambertMaterial color={colors ? '#ffffff' : color} flatShading />
+    <meshLambertMaterial color={colors || points[0]?.color ? '#ffffff' : color} emissive={lift ?? '#000000'} flatShading />
   </ChunkedInstances>;
 }
 
@@ -814,8 +815,8 @@ export const TrackSurface = memo(() => {
   const roadsideWalls = useMemo(() => TRACK_BARRIERS.filter(({ kind }) => kind === 'roadside').map(({ position, yaw, halfExtents, progress }) => ({
     position: [position[0], position[1] - halfExtents[1] + ROADSIDE_WALL_VISIBLE / 2, position[2]] as [number, number, number], rotation: yaw,
     scale: [halfExtents[0] * 2, ROADSIDE_WALL_VISIBLE, halfExtents[2] * 2] as [number, number, number],
-    color: Math.floor(progress * TRACK_SEGMENTS / 2) % 2 ? theme.paper : accent,
-  })), [accent, theme.paper]);
+    color: Math.floor(progress * TRACK_SEGMENTS / 2) % 2 ? WALL_LIGHT : accent,
+  })), [accent]);
   const roadsideStripes = useMemo(() => TRACK_BARRIERS.filter(({ kind }) => kind === 'roadside').map(({ position, yaw, halfExtents }) => ({ position: [position[0], position[1] - halfExtents[1] + ROADSIDE_WALL_VISIBLE + 0.04, position[2]] as [number, number, number], rotation: yaw, scale: [halfExtents[0] * 2 + 0.08, 0.08, halfExtents[2] * 2] as [number, number, number] })), []);
   useEffect(() => () => { asphalt.dispose(); roughnessMap.dispose(); }, [asphalt, roughnessMap]);
   useEffect(() => () => { road.dispose(); shoulder.dispose(); leftLine.dispose(); rightLine.dispose(); tireTracks.forEach((geometry) => geometry.dispose()); outerStrips.forEach((geometry) => geometry.dispose()); kerbs.forEach((geometry) => geometry.dispose()); }, [road, shoulder, leftLine, rightLine, tireTracks, outerStrips, kerbs]);
@@ -833,8 +834,8 @@ export const TrackSurface = memo(() => {
     <Instances points={bridgeWalls} kind="box" color={jungle ? '#287451' : '#a67d53'} />
     <Instances points={bridgeCaps} kind="box" color={jungle ? '#d6e8a7' : '#f5e7c5'} />
     <Instances points={BRIDGE_SUPPORTS} kind="box" color={jungle ? '#456b51' : '#99724d'} />
-    <Instances points={roadsideWalls} kind="box" color={accent} colors={[accent, theme.paper]} />
-    <Instances points={roadsideStripes} kind="box" color={GRAPHITE} shadows={false} />
+    <Instances points={roadsideWalls} kind="box" color={accent} lift="#3a3129" />
+    <Instances points={roadsideStripes} kind="box" color={snow ? '#eef0ec' : GRAPHITE} shadows={false} />
     <RigidBody type="fixed" colliders={false} name="bridge-decks">
       {BRIDGE_DECK_SEGMENTS.map(({ id, position, yaw, halfExtents }) => <CuboidCollider key={id} position={position} rotation={[0, yaw, 0]} args={halfExtents} friction={0.8} restitution={0} />)}
     </RigidBody>
