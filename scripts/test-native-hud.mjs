@@ -37,8 +37,8 @@ function evaluate(value, viewport, variables) {
   source = source.replace(/env\(safe-area-inset-(\w+),\s*0px\)/g, (_, edge) => String(viewport.safe?.[edge] ?? 0))
     .replace(/([\d.]+)(dvh|vw|px)/g, (_, n, unit) => String(Number(n) * (unit === 'dvh' ? viewport.height / 100 : unit === 'vw' ? viewport.width / 100 : 1)))
     .replace(/calc\(/g, '(');
-  assert(!source.replace(/\b(?:min|max)\b/g, '').match(/[^\d\s.,()+*/-]/), `Unsupported dimension: ${source}`);
-  return new Function('min', 'max', `return ${source}`)(Math.min, Math.max);
+  assert(!source.replace(/\b(?:min|max|clamp)\b/g, '').match(/[^\d\s.,()+*/-]/), `Unsupported dimension: ${source}`);
+  return new Function('min', 'max', 'clamp', `return ${source}`)(Math.min, Math.max, (low, value, high) => Math.max(low, Math.min(value, high)));
 }
 const visible = (style, label) => {
   assert(style.background && !['transparent', 'none'].includes(style.background), `${label} must be a visible button`);

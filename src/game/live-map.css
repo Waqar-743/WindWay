@@ -12,3 +12,16 @@
 @media (prefers-reduced-motion: reduce) { .route-map__player-pulse { animation: none; opacity: .55; } }
 .route-map--live { position: relative; }
 .route-map__overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; will-change: transform; }
+
+/* The live minimap is read at a glance while driving: no terrain art, a bright
+   wide road, a thick progress line and a large car marker. */
+.route-map--live :is(.route-map__grid, .route-map__graticule, .route-map__contours, .route-map__corners, .route-map__direction) { display: none; }
+.route-map--live .route-map__terrain { opacity: .35; }
+.route-map--live .route-map__road-casing { stroke: #050404; stroke-width: 15; }
+.route-map--live .route-map__road-shoulder { stroke: #f5efe6; stroke-width: 11.5; opacity: .9; }
+.route-map--live .route-map__road-surface { stroke: #4a423a; stroke-width: 8.5; }
+.route-map--live :is(.route-map__road-edge, .route-map__road-centre, .route-map__road-glow) { display: none; }
+.route-map--live .route-map__road-progress { stroke: #f2a93b; stroke-width: 6; opacity: 1; }
+.route-map--live .route-map__checkpoints circle { stroke-width: 1; }
+.route-map--live .route-map__checkpoint--next > circle:not(.route-map__checkpoint-pulse) { stroke-width: 1.4; }
+.route-map--live .route-map__checkpoints text { display: none; }

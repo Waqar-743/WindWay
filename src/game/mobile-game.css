@@ -3,7 +3,7 @@
 .windway-native .wildway { --ink: #f5efe6; --muted: #c2b8aa; --paper: #171411; --orange: #f2a93b; background: transparent; font-family: 'Outfit', 'Trebuchet MS', Arial, sans-serif; }
 .windway-native .wildway .scene-shell { background: #0f0d0b; }
 .windway-native .wildway .race-ui {
-  --hud-edge: 14px; --pad: 84px; --pedal: 112px; --drift: 44px; --hud-controls-space: calc(var(--pad) + var(--drift) + 16px); --hud-map-size: 96px; --hud-speed-height: 58px;
+  --hud-edge: 14px; --pad: 84px; --pedal: 112px; --drift: 44px; --hud-controls-space: calc(var(--pad) + var(--drift) + 16px); --hud-map-size: clamp(96px, calc(100dvh - var(--hud-controls-space) - var(--hud-bottom) - 84px), 150px); --hud-speed-height: 58px;
   --hud-panel: #0b0a09b8; --hud-text: #fff8ee; --hud-muted: #e3d9cb; --hud-accent: #f4ba4e; --hud-rule: #fff8ee2e;
   --pad-fill: #0b0a0999; --pad-line: #fff8ee66;
 }
@@ -44,7 +44,7 @@
 .windway-native .wildway .race-ui .countdown.preparing { position: static; }
 
 /* Bottom-left map and bottom-right speed sit just above the thumb controls. */
-.windway-native .wildway .race-ui .race-minimap { padding: 6px; }
+.windway-native .wildway .race-ui .race-minimap { padding: 4px; background: #0b0a09e6; border-color: #fff8ee47; }
 .windway-native .wildway .race-ui .race-minimap .track-map > path:nth-of-type(2) { stroke: #ffffff; }
 .windway-native .wildway .race-ui .race-minimap .track-map > path:nth-of-type(3) { stroke: #f4ba4e; }
 .windway-native .wildway .race-ui .speed-gauge { bottom: calc(var(--hud-bottom) + var(--pedal) + 10px); width: 116px; padding: 4px 10px; }
@@ -112,7 +112,7 @@
 
 /* Short phones keep 72px pads and drop the co-driver and map. */
 @media (max-height: 360px) {
-  .windway-native .wildway .race-ui { --hud-edge: 10px; --pad: 72px; --pedal: 96px; --drift: 40px; --hud-map-size: 72px; --hud-speed-height: 50px; }
+  .windway-native .wildway .race-ui { --hud-edge: 10px; --pad: 72px; --pedal: 96px; --drift: 40px; --hud-map-size: clamp(72px, calc(100dvh - var(--hud-controls-space) - var(--hud-bottom) - 72px), 120px); --hud-speed-height: 50px; }
   .windway-native .wildway .race-ui .winter-drive-info { display: none; }
   .mobile-driver-badge > img { display: none; }
   .windway-native .wildway .race-ui .countdown > strong { font-size: 72px; }

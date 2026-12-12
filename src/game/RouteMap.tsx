@@ -452,7 +452,7 @@ export const RouteMapPlayer = memo(function RouteMapPlayer({ mapId, x, z, yaw, p
   const percent = Number.isFinite(progress) ? Math.max(0, Math.min(100, progress * 100)) : 0;
   return <svg className="track-map route-map__overlay" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
     {percent > 0.5 && <path d={route.path} pathLength={100} className="route-map__road-progress" fill="none" strokeLinejoin="round" strokeLinecap="round" strokeDasharray={`${percent.toFixed(1)} 100`} />}
-    {player && <g className="route-map__player" transform={`translate(${player.x.toFixed(1)} ${player.y.toFixed(1)})`}>
+    {player && <g className="route-map__player" transform={`translate(${player.x.toFixed(1)} ${player.y.toFixed(1)}) scale(1.7)`}>
       <circle className="route-map__player-pulse" r="8.5" />
       <circle className="route-map__player-halo" r="5.4" />
       <g transform={`rotate(${angle.toFixed(0)})`}><path d="M0-4.2 3.1 3.1 0 1.6-3.1 3.1Z" /></g>
