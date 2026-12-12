@@ -22,7 +22,25 @@ import './race-hud.css';
 import './mobile-game.css';
 import './page-motion.css';
 
-const GameScene = lazy(() => import('./GameScene'));
+const loadGameScene = () => import('./GameScene');
+const GameScene = lazy(loadGameScene);
+
+/**
+ * Fetch the 3D drive in the background while the visitor reads the landing
+ * page: the game code, the physics engine and the chosen car. Pressing a
+ * drive button then opens the road almost at once. It starts when the page
+ * is idle or at the first touch, scroll or key, and is skipped when the
+ * browser asks to save data or the connection is very slow.
+ */
+let driveWarmed = false;
+function warmDrive(carPath: string) {
+  if (driveWarmed) return;
+  const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (connection?.saveData || /^(slow-)?2g$/.test(connection?.effectiveType ?? '')) return;
+  driveWarmed = true;
+  void loadGameScene().catch(() => { driveWarmed = false; });
+  if (connection?.effectiveType !== '3g') void fetch(`${import.meta.env.BASE_URL}${carPath}`, { priority: 'low' } as RequestInit).catch(() => {});
+}
 
 const JUNGLE_ART = new Set(['lion', 'giraffe', 'deer', 'python', 'horse', 'wolf', 'monkey', 'toucan', 'elephant', 'waqar', 'imran', 'tatheer', 'broadleaf-tree', 'palm-tree', 'jungle-badge', 'lap-badge', 'stop-station', 'boost-ramp']);
 const THEMED_ART = new Set(['finish-flag', 'track-minimap', 'winner-trophy', 'checkpoint']);
@@ -65,6 +83,16 @@ function Home() {
   const selectedLevel = useGame((state) => state.selectedLevel);
   const reducedMotion = useGame((state) => state.settings.reducedMotion);
   const car = carById(useGame((state) => state.selectedCar));
+  useEffect(() => {
+    const warm = () => warmDrive(car.path);
+    const events = ['pointerdown', 'keydown', 'wheel', 'touchstart'] as const;
+    events.forEach((name) => window.addEventListener(name, warm, { once: true, passive: true }));
+    const idle = window.requestIdleCallback ? window.requestIdleCallback(warm, { timeout: 4000 }) : window.setTimeout(warm, 2500);
+    return () => {
+      events.forEach((name) => window.removeEventListener(name, warm));
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle); else window.clearTimeout(idle);
+    };
+  }, [car.path]);
   const startMap = (id: string) => {
     const game = useGame.getState();
     if (game.status !== 'idle' && game.status !== 'finished') return;
