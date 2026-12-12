@@ -7,6 +7,7 @@ import { CHECKPOINTS, ROAD_WIDTH, TRACK_CLOSED, TRACK_POINTS, TRACK_SEGMENTS, ne
 import { BOOST_JUMP, JUMP_STRIPES, jumpRampGeometry } from './trackFeatures';
 import { art } from './config';
 import { useGame } from './store';
+import { RoadsideWildlife } from './Wildlife';
 import { BRIDGE_DECK_SEGMENTS, BRIDGE_SUPPORTS, ROADSIDE_WALL_VISIBLE, TRACK_BARRIERS } from './trackBarriers';
 import { currentMap } from './maps';
 import { surfaceTexture, roadRoughnessTexture, worldSurfaceUV } from './surfaceDetail';
@@ -909,6 +910,7 @@ export default memo(function World({ low }: { low: boolean }) {
     <HotAirBalloon position={[160, 4, 200]} color="#d87958" />
     {!low && <HotAirBalloon position={[80, 14, 255]} scale={0.7} color="#547e8a" offset={2.4} />}
     <Goat position={[144, 0, 294]} rotation={-1} /><Goat position={[-162, 0, -278]} rotation={1.8} /><Goat position={[210, 0, 120]} rotation={-0.8} />
+    <RoadsideWildlife map="alpine" low={low} ground={(_x, _z, trackY, distance) => alpineVergeHeight(trackY, distance)} blocked={(x, z) => Math.abs(z) < 38 || isTownLot(x, z, sites, 3)} />
     <Eagle /><Eagle offset={2.5} /><Eagle offset={5} scale={0.7} />{!low && <Eagle offset={8} scale={0.55} />}
     <CharacterSign name="wild-haired-driver" position={roadsidePosition(0.01, -12)} /><CharacterSign name="crying-driver" position={roadsidePosition(0.79, 12)} />
   </>;

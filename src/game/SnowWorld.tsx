@@ -8,6 +8,7 @@ import { CHECKPOINTS, ROAD_WIDTH, START, TRACK_POINTS, nearestTrackPoint, ribbon
 import { SNOW_HURDLES, SNOW_ICE_ZONES } from './snowCourse';
 import { CheckpointGates, Instances, TrackSurface } from './World';
 import { useGame } from './store';
+import { RoadsideWildlife } from './Wildlife';
 import { worldSurfaceUV } from './surfaceDetail';
 import { CornerApexKit, CurveChevrons, GlowInstances, ProgressMarkers, RailDressUp, RestStop, Snowbanks, type RestStopPalette, type RoadPoint, type TrackFrame } from './RoadsideDetails';
 
@@ -667,6 +668,7 @@ export default memo(function SnowWorld({ low }: { low: boolean }) {
     <SnowForestAndHills low={low} />
     <SnowVillage low={low} />
     <SnowWildlifeAndLakes low={low} />
+    <RoadsideWildlife map="snow" low={low} ground={(x, z, trackY) => Math.max(trackY - 1.2, terrainHeight(x, z))} />
     <AlpineGondola low={low} />
     {activeTier.ambient && <AuroraRibbons low={low} />}
     <Snowbanks low={low} />

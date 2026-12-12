@@ -6,6 +6,7 @@ import * as THREE from 'three';
 import { ROAD_WIDTH, TRACK_POINTS, nearestTrackPoint, seededRandom, trackFrame } from './track';
 import { CheckpointGates, Instances, JumpRamp, TrackSurface } from './World';
 import JungleVillage from './JungleVillage';
+import { RoadsideWildlife } from './Wildlife';
 import { ChunkedInstances } from './ChunkedInstances';
 import { activeTier } from './renderTier';
 import { buildJungleVillage } from './jungleSettlement';
@@ -951,6 +952,7 @@ export default memo(function JungleWorld({ low }: { low: boolean }) {
     <TrackSurface /><CheckpointGates /><JumpRamp /><StopStation low={low} />
     {wildlife.map((animal) => <JungleBillboard key={animal.name} {...animal} />)}
     <WildlifeShadows />
+    <RoadsideWildlife map="jungle" low={low} ground={(_x, _z, trackY, distance) => vergeHeight(trackY, distance)} blocked={chevronBlocked} />
     <JungleBillboard name="finish-flag" progress={0.99} side={1} width={5.5} height={5.5} lift={0.8} />
     <JungleBillboard name="lap-badge" progress={0.027} side={-1} width={4.7} height={4.7} lift={0.8} />
     <FlyingToucans />
