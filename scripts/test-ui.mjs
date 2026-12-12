@@ -113,7 +113,12 @@ function assertCornerHUD(html, status) {
   }
   return { root, dashboard, outside, notices: elementWithClass(dashboard, 'race-notices') };
 }
-function imageSources(html) { return [...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)].map((match) => match[1]); }
+function imageSources(html) {
+  return [...html.matchAll(/<img\b[^>]*\bsrc="([^"]+)"/g)]
+    .map((match) => match[1])
+    // The trailer thumbnail is served by YouTube, not from public/.
+    .filter((source) => !source.startsWith('https://i.ytimg.com/'));
+}
 function assertImageFiles(html) {
   const sources = imageSources(html);
   assert(sources.length > 0, 'Screen contains no SVG art');
