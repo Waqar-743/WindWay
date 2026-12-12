@@ -236,12 +236,42 @@ const Forest = memo(({ low, sites }: { low: boolean; sites: TownSite[] }) => {
       const size = 0.7 + random() * 1.2;
       bushes.push({ position: [x, size * 0.45, z], scale: [size * 1.2, size * 0.8, size * 1.2], rotation: random() * Math.PI });
     }
-    return { trees, bushes };
+    // Tree-lined stretches: pines and birches just beyond the walls, outside the town.
+    const lined: { x: number; y: number; z: number; size: number; kind: 'pine' | 'birch' }[] = [];
+    const step = low ? 7 : 3.5;
+    for (let index = 0; index < TRACK_SEGMENTS; index += step) {
+      const frame = trackFrame(index / TRACK_SEGMENTS);
+      for (const side of [-1, 1]) {
+        if (random() < 0.35) continue;
+        const distance = ROAD_WIDTH / 2 + 9 + random() * 9, p = frame.point.clone().addScaledVector(frame.right, side * distance);
+        const near = nearestTrackPoint(p.x, p.z);
+        if (Math.abs(p.z) < 40 || near.distance < ROAD_WIDTH / 2 + 7 || isTownLot(p.x, p.z, sites, 4)) continue;
+        lined.push({ x: p.x, y: alpineVergeHeight(near.point.y, near.distance), z: p.z, size: 0.75 + random() * 0.6, kind: random() < 0.6 ? 'pine' : 'birch' });
+      }
+    }
+    return { trees, bushes, lined };
   }, [low, sites]);
   const trunks = useMemo(() => forest.trees.map(({ x, z, size, broadleaf }) => ({ position: [x, size * 2, z] as [number, number, number], scale: [size * (broadleaf ? 0.5 : 0.7), size * 4, size * (broadleaf ? 0.5 : 0.7)] as [number, number, number] })), [forest.trees]);
   const pineTops = useMemo(() => forest.trees.filter((tree) => !tree.broadleaf).flatMap(({ x, z, size }) => [0, 1, 2].map((level) => ({ position: [x, size * (3.5 + level * 1.7), z] as [number, number, number], scale: [size * (3.1 - level * 0.65), size * 4.4, size * (3.1 - level * 0.65)] as [number, number, number] }))), [forest.trees]);
   const broadleafCrowns = useMemo(() => forest.trees.filter((tree) => tree.broadleaf).flatMap(({ x, z, size }) => [0, 1, 2].map((level) => ({ position: [x + (level - 1) * size * 0.9, size * (3.8 + level * 0.75), z + (level % 2 ? size * 0.7 : -size * 0.6)] as [number, number, number], scale: [size * (2.8 - level * 0.35), size * (2.2 - level * 0.25), size * (2.8 - level * 0.35)] as [number, number, number], rotation: level * 0.8 }))), [forest.trees]);
+  const linedParts = useMemo(() => {
+    const trunks: InstancePoint[] = [], birchTrunks: InstancePoint[] = [], pines: InstancePoint[] = [], crowns: InstancePoint[] = [];
+    forest.lined.forEach(({ x, y, z, size, kind }, index) => {
+      if (kind === 'pine') {
+        trunks.push({ position: [x, y + size * 1.2, z], scale: [size * 0.55, size * 2.4, size * 0.55] });
+        [0, 1, 2].forEach((level) => pines.push({ position: [x, y + size * (2.6 + level * 1.6), z], scale: [size * (2.9 - level * 0.7), size * 3.8, size * (2.9 - level * 0.7)], rotation: index + level }));
+      } else {
+        birchTrunks.push({ position: [x, y + size * 2.2, z], scale: [size * 0.32, size * 4.4, size * 0.32], rotation: index });
+        [0, 1].forEach((level) => crowns.push({ position: [x + (level ? size * 0.5 : -size * 0.3), y + size * (4.6 + level * 1.1), z + (level ? -size * 0.4 : size * 0.3)], scale: [size * (2.2 - level * 0.5), size * (2.6 - level * 0.6), size * (2.2 - level * 0.5)], rotation: index * 0.7 + level }));
+      }
+    });
+    return { trunks, birchTrunks, pines, crowns };
+  }, [forest.lined]);
   return <>
+    <Instances points={linedParts.trunks} kind="box" color="#5e4330" />
+    <Instances points={linedParts.birchTrunks} kind="box" color="#ece6da" />
+    <Instances points={linedParts.pines} kind="cone" color="#2d543a" colors={['#2f5a40', '#3b6b50', '#466f4a', '#2a4f3a']} />
+    <Instances points={linedParts.crowns} kind="rock" color="#8aa85e" colors={['#9cae55', '#b5b24f', '#8aa85e', '#c9a64a']} />
     <Instances points={trunks} kind="box" color="#684b33" />
     <Instances points={pineTops} kind="cone" color="#2d543a" colors={['#3b6b50', '#507c59', '#648c60', '#799c67']} />
     <Instances points={broadleafCrowns} kind="rock" color="#5f8a4d" colors={['#4f7a45', '#5f8a4d', '#6f9a55', '#7aa85e', '#8aa85e']} />
