@@ -13,7 +13,7 @@ const require = createRequire(new URL('../package.json', import.meta.url));
 const base = '/WindWay/';
 const bundle = await build({
   stdin: {
-    contents: "export { default as TrackLoader } from './src/game/TrackLoader'; export { default as LandingStory } from './src/game/LandingStory';",
+    contents: "export { default as TrackLoader } from './src/game/TrackLoader'; export { default as LandingStory } from './src/game/LandingStory'; export { default as YouTubeTrailer } from './src/game/YouTubeTrailer'; export { youTubeId } from './src/game/siteVideo';",
     resolveDir: process.cwd(), loader: 'ts',
   },
   bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external',
@@ -22,7 +22,7 @@ const bundle = await build({
 });
 const compiled = { exports: {} };
 new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(require, compiled, compiled.exports);
-const { TrackLoader, LandingStory } = compiled.exports;
+const { TrackLoader, LandingStory, YouTubeTrailer, youTubeId } = compiled.exports;
 
 let checks = 0;
 function check(name, action) {
@@ -223,5 +223,19 @@ for (const selectedMap of ['alpine', 'jungle', 'snow']) {
     assert.deepEqual(calls, [['start', selectedMap], ['start', selectedMap]], 'Both drive shortcuts should start the selected road');
   });
 }
+
+check('YouTube links of every common shape give the video id; anything else gives none', () => {
+  for (const url of ['https://youtu.be/abcDEF12345', 'https://www.youtube.com/watch?v=abcDEF12345&t=3', 'youtube.com/shorts/abcDEF12345', 'https://m.youtube.com/watch?v=abcDEF12345', 'https://www.youtube-nocookie.com/embed/abcDEF12345?rel=0']) {
+    assert.equal(youTubeId(url), 'abcDEF12345', url);
+  }
+  for (const url of ['', 'not a link', 'https://example.com/watch?v=abcDEF12345', 'https://youtu.be/short']) assert.equal(youTubeId(url), null, url);
+});
+check('The video section loads only a thumbnail until play is pressed', () => {
+  const html = render(YouTubeTrailer, { id: 'abcDEF12345', title: 'Windway gameplay video' });
+  assert(html.includes('https://i.ytimg.com/vi/abcDEF12345/hqdefault.jpg') && html.includes('loading="lazy"'));
+  assert(!html.includes('<iframe'), 'The YouTube player must not load with the page');
+  const csp = readFileSync('index.html', 'utf8');
+  assert(/img-src[^;]*https:\/\/i\.ytimg\.com/.test(csp) && /frame-src[^;]*https:\/\/www\.youtube-nocookie\.com/.test(csp), 'The page policy must allow the thumbnail and the privacy-enhanced player');
+});
 
 console.log(`\n${checks} landing and F1 loader checks passed.`);

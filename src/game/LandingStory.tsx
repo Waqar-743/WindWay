@@ -5,6 +5,10 @@ import { RouteMap } from './RouteMap';
 import Route3DShowcase from './Route3DShowcase';
 import { GAME_CARS } from './config';
 import { installSiteMotion } from './siteMotion';
+import YouTubeTrailer from './YouTubeTrailer';
+import { TRAILER_URL, youTubeId } from './siteVideo';
+
+const TRAILER_ID = youTubeId(TRAILER_URL);
 
 type MapId = 'alpine' | 'jungle' | 'snow';
 type Pack = 'cartoon-pack' | 'jungle-pack' | 'snow-pack' | 'branding';
@@ -272,6 +276,14 @@ export default function LandingStory({ selectedMap, levelSelector, selectedCarNa
           <div className="wl-gameplay-film"><F1Preview reducedMotion={reducedMotion} /><span className="wl-corners" aria-hidden="true" /></div>
         </div>
       </section>
+
+      {TRAILER_ID && <section className="wl-trailer" id="trailer" aria-labelledby="trailer-title">
+        <div className="wl-section-heading">
+          <p className="wl-kicker" data-reveal>On the road <i /> Watch</p>
+          <h2 id="trailer-title" data-reveal><Words text="See it" /><em><Words text="in motion." offset={2} /></em></h2>
+        </div>
+        <div data-reveal><YouTubeTrailer id={TRAILER_ID} title="Windway gameplay video" /></div>
+      </section>}
 
       <div className="wl-worlds">
         <div className="wl-section-heading wl-worlds-heading">
