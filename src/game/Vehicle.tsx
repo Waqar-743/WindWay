@@ -2,8 +2,10 @@ import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, RigidBody, useBeforePhysicsStep, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
+import Rivals from './Rivals';
+import { classify, createRace, saveField, updateField } from './race';
 import CarVisual, { type CarMotion } from './CarVisual';
-import { carById } from './config';
+import { PAINTS, carById } from './config';
 import { CHECKPOINTS, CHECKPOINT_PROGRESS, roadHalfWidthAt, ROAD_WIDTH, TRACK_CLOSED, TRACK_LENGTH, nearestTrackPoint, trackFrame } from './track';
 import { snowDrivingOffset, surfaceAt } from './snowCourse';
 import { advanceRaceGate, crossedGate } from './driving';
@@ -20,6 +22,7 @@ const testDrive = import.meta.env.DEV && new URLSearchParams(window.location.sea
 
 export default function Vehicle() {
   const initialRun = useMemo(() => ({ ...useGame.getState().telemetry }), []);
+  const race = useMemo(() => createRace(initialRun.elapsed, initialRun.lap, initialRun.checkpoint, useGame.getState().difficulty, initialRun.field), [initialRun]);
   const initialPose = useMemo(() => getRespawnPose(initialRun.checkpoint, initialRun.elapsed === 0 && initialRun.checkpoint === 0), [initialRun]);
   const spawn = initialPose.position;
   const initialPosition: [number, number, number] = [spawn.x, spawn.y, spawn.z];
@@ -50,7 +53,7 @@ export default function Vehicle() {
     vehicleFrame.yaw = frame.yaw; vehicleFrame.speed = 0; vehicleFrame.steer = 0; vehicleFrame.shake = 0;
     vehicleFrame.drifting = false; vehicleFrame.grounded = true; vehicleFrame.boosting = false; vehicleFrame.resets = state.resets;
     Object.assign(motion.current, { speed: 0, steer: 0, lean: 0, bounce: 0 }); clearInput();
-    game.updateTelemetry({ speed: 0, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: frame.progress, x: frame.position.x, z: frame.position.z, yaw: frame.yaw, drifting: false, airborne: false, boosting: false, resets: state.resets, altitude: frame.point.y, surface: surfaceAt(frame.progress).kind, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: null });
+    game.updateTelemetry({ position: race.position, field: saveField(race, game.difficulty), points: race.player.points, held: race.player.held ?? '', speed: 0, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: frame.progress, x: frame.position.x, z: frame.position.z, yaw: frame.yaw, drifting: false, airborne: false, boosting: false, resets: state.resets, altitude: frame.point.y, surface: surfaceAt(frame.progress).kind, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: null });
     game.beginRecovery(reason, state.checkpoint);
     game.react('Back on the road. You’ve got this.', currentMap.id === 'snow' ? 'snowman' : currentMap.id === 'jungle' ? 'imran' : 'crying-driver'); gameAudio.chime('crash');
   }, []);
@@ -89,15 +92,36 @@ export default function Vehicle() {
       input = { throttle: forward < targetSpeed, brake: forward > targetSpeed + 2, left: error > 0.025, right: error < -0.025, handbrake: false };
     }
     const { position, velocity, yaw, nearest, grounded, driving, drifting, boosting, boostStarted, launched, surface } = stepVehicleMotion(rb, world, vectors.current, car, input, dt);
+    race.player.offset = (position.x - nearest.point.x) * nearest.right.x + (position.z - nearest.point.z) * nearest.right.z;
+    const local = race.player, before = rb.linvel();
+    local.angle = yaw - nearest.yaw;
+    local.height = position.y - nearest.point.y - RIDE_HEIGHT;
+    const along = local.speed = before.x * nearest.tangent.x + before.z * nearest.tangent.z;
+    const across = local.sideSpeed = before.x * nearest.right.x + before.z * nearest.right.z;
+    const offset = local.offset;
+    updateField(race, state.elapsed, state.lap, state.checkpoint, nearest.progress);
+    const dz = local.distance - nearest.progress * TRACK_LENGTH, dx = local.offset - offset;
+    if (dz || dx) {
+      position.x += nearest.tangent.x * dz + nearest.right.x * dx;
+      position.z += nearest.tangent.z * dz + nearest.right.z * dx;
+      rb.setTranslation(position, true);
+    }
+    if (local.speed !== along || local.sideSpeed !== across) {
+      before.x += nearest.tangent.x * (local.speed - along) + nearest.right.x * (local.sideSpeed - across);
+      before.z += nearest.tangent.z * (local.speed - along) + nearest.right.z * (local.sideSpeed - across);
+      rb.setLinvel(before, true);
+      vehicleFrame.shake = 0.42;
+    }
+    if (local.impact) rb.setAngvel({ x: 0, y: driving.yawRate + local.kick * 5, z: 0 }, true);
     state.stuckTime = (input.throttle || input.brake) && !input.handbrake && Math.hypot(velocity.x, velocity.z) < 1.2 ? state.stuckTime + dt : 0;
     // A flat end cap can pin the nose before the car has enough speed to steer.
     // Back away once, towards the lane. Leave normal steering and reverse alone.
     if (state.stuckTime >= 0.25 && state.elapsed - state.lastRail < 0.85 && input.throttle && !input.brake && grounded) {
-      const side = Math.sign((position.x - nearest.point.x) * nearest.right.x + (position.z - nearest.point.z) * nearest.right.z);
+      const side = Math.sign(offset);
       const facing = Math.cos(yaw - nearest.yaw);
       rb.setLinvel({
         x: -side * nearest.right.x * 5 - nearest.tangent.x * facing * 2,
-        y: velocity.y,
+        y: before.y,
         z: -side * nearest.right.z * 5 - nearest.tangent.z * facing * 2,
       }, true);
       state.lastRail = -10;
@@ -126,12 +150,13 @@ export default function Vehicle() {
       const newLap = next.lap !== state.lap;
       state.checkpoint = next.checkpoint; state.lap = next.lap;
       if (next.finished) {
-        game.updateTelemetry({ speed: kmh, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: nearest.progress, x: position.x, z: position.z, yaw, drifting, airborne: false, boosting, resets: state.resets, altitude: nearest.point.y, surface, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: null });
-        game.finish(state.elapsed, state.resets); gameAudio.chime('finish'); gameAudio.stop();
+        game.updateTelemetry({ position: race.position, points: race.player.points, speed: kmh, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: nearest.progress, x: position.x, z: position.z, yaw, drifting, airborne: false, boosting, resets: state.resets, altitude: nearest.point.y, surface, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: null });
+        const standings = classify(race, { name: 'You', model: car.name, color: paint, paint: PAINTS.find(p => p.hex === paint)?.name ?? paint, time: state.elapsed });
+        game.finish(state.elapsed, state.resets, standings); gameAudio.chime('finish'); gameAudio.stop();
       } else {
         vehicleFrame.checkpointFlash = 1;
         gameAudio.chime('checkpoint');
-        if (newLap) { state.publish = 1; game.react(`Lap ${state.lap} of ${currentMap.laps}. Bring it home!`, 'tatheer'); }
+        if (newLap) { race.splits.push(state.elapsed - race.lastLap); race.lastLap = state.elapsed; state.publish = 1; game.react(`Lap ${state.lap} of ${currentMap.laps}. Bring it home!`, 'tatheer'); }
         else if (!TRACK_CLOSED) game.react(state.checkpoint === CHECKPOINTS.length - 2 ? 'The summit is right there. Keep it tidy.' : `Gate ${state.checkpoint}. Higher, colder, a little wilder.`, 'snowman');
         else if (state.checkpoint === 1 || state.checkpoint === 4 || state.checkpoint === 7) game.react(state.checkpoint === 7 ? 'Last stretch. Make it a good one.' : state.checkpoint === 4 ? 'Half a lap. Whole lot of attitude.' : 'That’s the spirit. Keep it rolling.');
       }
@@ -141,7 +166,11 @@ export default function Vehicle() {
     if (state.publish > 0.1) {
       state.publish = 0;
       const pace = getUpcomingPaceCallout(nearest.progress, currentMap.id, driving.forward);
-      game.updateTelemetry({ speed: kmh, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: nearest.progress, x: position.x, z: position.z, yaw, drifting, airborne: !grounded && state.airTime > 0.1, boosting, resets: state.resets, altitude: nearest.point.y, surface, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: pace ? { label: pace.label, detail: pace.detail, kind: pace.kind } : null });
+      const { held, skid, swerve, slow, boost } = race.player;
+      const effect = local.impact ? 'Contact!' : skid ? 'Skidding' : swerve ? 'Ball hit' : slow ? 'Puncture' :
+        local.shield ? 'Shield ' + Math.ceil(local.shield) + 's' : boost ? 'Boost' : '';
+      const reward = local.notice ? (local.reward === 'Blocked' ? 'Blocked!' : '+100 · ' + local.reward) : '';
+      game.updateTelemetry({ position: race.position, field: saveField(race, game.difficulty), held: held ?? '', points: local.points, reward, effect, speed: kmh, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: nearest.progress, x: position.x, z: position.z, yaw, drifting, airborne: !grounded && state.airTime > 0.1, boosting, resets: state.resets, altitude: nearest.point.y, surface, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: pace ? { label: pace.label, detail: pace.detail, kind: pace.kind } : null });
       gameAudio.update(driving.forward, input.throttle, drifting, true, car.topSpeed, boosting);
     }
   });
@@ -171,7 +200,7 @@ export default function Vehicle() {
     }
   });
 
-  return <RigidBody
+  return <><Rivals race={race} /><RigidBody
     ref={body} name="player" position={initialPosition} rotation={[0, initialPose.yaw, 0]}
     colliders={false} enabledRotations={[false, true, false]} linearDamping={0.02}
     angularDamping={2} canSleep={false} ccd
@@ -192,7 +221,7 @@ export default function Vehicle() {
         <meshBasicMaterial ref={tailLight} color="#ff3b30" transparent opacity={0.35} toneMapped={false} />
       </mesh>
     </group>
-  </RigidBody>;
+  </RigidBody></>;
 }
 
 export function ChaseCamera() {
