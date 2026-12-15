@@ -1,3 +1,4 @@
+import type { Difficulty } from './difficulty';
 import { GAME_CARS, PAINTS } from './config';
 import { checkpointCount, LEVELS } from './levels';
 import type {} from './mobileBridge';
@@ -25,6 +26,7 @@ export type SteeringMode = 'arrows' | 'wheel' | 'tilt';
 
 export interface BrowserGameConfig {
   mapId: BrowserMapId;
+  difficulty: Difficulty;
   level: number;
   carId: string;
   paint: string;
@@ -68,7 +70,7 @@ export function defaultBrowserAppState(): BrowserAppState {
     version: 1,
     onboardingCompleted: false,
     config: {
-      mapId: 'alpine', level: 0, carId: GAME_CARS[0].id, paint: PAINTS[0].hex, character: 'waqar',
+      mapId: 'alpine', difficulty: 'Medium', level: 0, carId: GAME_CARS[0].id, paint: PAINTS[0].hex, character: 'waqar',
       steeringMode: 'arrows', cameraMode: 'chase', quality: 'auto', effects: false, sound: .55,
       sensitivity: 1, invertTilt: false, haptics: true, reducedMotion: false,
     },
@@ -97,6 +99,7 @@ export function validateBrowserAppState(value: unknown): BrowserAppState {
   if (data.version !== 1) return defaults;
   const s = record(data.config), d = defaults.config;
   const config: BrowserGameConfig = {
+    difficulty: choice(s.difficulty, ['Easy', 'Medium', 'Hard'] as const, d.difficulty),
     mapId: choice(s.mapId, APP_MAPS.map((map) => map.id), d.mapId),
     level: isInt(s.level, 0, LEVELS.length - 1) ? s.level : d.level,
     carId: choice(s.carId, GAME_CARS.map((car) => car.id), d.carId),

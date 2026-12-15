@@ -17,6 +17,7 @@ import {
   type BrowserSavedRun,
 } from './mobileAppPreferences';
 import { AppIcon, appAsset, type AppIconName, type AppPage } from './MobileAppElements';
+import RacePicker from './RacePicker';
 import { Garage, Lobby, QuickStart, Records, Settings } from './MobileAppPages';
 import './mobile-app-shell.css';
 
@@ -43,6 +44,7 @@ export default function MobileAppShell() {
   const [app, setApp] = useState(loadBrowserAppState);
   const [page, setPage] = useState<AppPage>('home');
   const [showGuide, setShowGuide] = useState(() => !app.onboardingCompleted);
+  const [picking, setPicking] = useState(false);
   const [session, setSession] = useState<GameSession | null>(null);
   const [gameStatus, setGameStatus] = useState('idle');
   const [gameError, setGameError] = useState<string | null>(null);
@@ -64,12 +66,13 @@ export default function MobileAppShell() {
   const sendCommand = useCallback((command: string) => post({ type: 'command', command }), [post]);
   const go = (next: AppPage) => { haptic('tap'); setPage(next); };
 
-  const startDrive = useCallback((resume = false) => {
+  const startDrive = useCallback((resume = false, selected?: BrowserGameConfig) => {
+    if (!resume && !selected) { setPicking(true); return; }
     haptic('boost');
     setGameError(null); setGameStatus('loading');
     live.current.handshake = -1; live.current.lastSave = null;
     const { app: state } = live.current;
-    setSession({ id: ++live.current.nextId, config: { ...state.config }, resume: resume ? state.savedRun : null });
+    setSession({ id: ++live.current.nextId, config: { ...(selected ?? state.config) }, resume: resume ? state.savedRun : null });
   }, [haptic]);
 
   const retryDrive = () => {
@@ -156,7 +159,7 @@ export default function MobileAppShell() {
           return;
         case 'calibrate': return callHost((api) => api.calibrateTilt());
         case 'haptic': if (typeof message.kind === 'string') haptic(message.kind); return;
-        case 'exit': return leaveDrive();
+        case 'exit': if (message.changeMap) setPicking(true); return leaveDrive();
         case 'error': setGameError('The drive could not load. Try again, or pick Low graphics in Settings. Your last gate is saved.');
       }
     };
@@ -179,6 +182,11 @@ export default function MobileAppShell() {
   const props = { app, hasTiltSensor, patch, onHaptic: haptic };
 
   return <main className={`wwa${app.config.reducedMotion ? ' wwa-calm' : ''}`} data-app-page={view} style={{ '--wwa-art': `url("${new URL(appAsset(map.art), window.location.href).href}")` } as React.CSSProperties}>
+    {picking && <RacePicker initial={app.config.mapId} initialDifficulty={app.config.difficulty}
+      close={() => setPicking(false)} onStart={(mapId, difficulty) => {
+        const selected = updateBrowserConfig(app, { mapId, difficulty }).config;
+        patch(selected); setPicking(false); startDrive(false, selected);
+      }} />}
     {session ? <div className="wwa-game">
       <iframe key={session.id} ref={iframe} title="Windway drive" src={`${import.meta.env.BASE_URL}index.html?native=1&previewGame=1`} allow="autoplay; fullscreen" />
       {(!loaded || gameError) && <div className="wwa-loading" role={gameError ? 'alert' : 'status'}>

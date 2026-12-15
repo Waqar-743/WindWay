@@ -71,6 +71,7 @@ body.windway-app { margin: 0; overflow: hidden; background: #0b0a09; }
 /* Lobby */
 .wwa-lobby { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(220px, 1fr); gap: 18px; height: 100%; min-height: 0; }
 .wwa-setup { display: flex; flex-direction: column; gap: 8px; min-width: 0; overflow: auto; }
+.wwa-paths { --cols: 4; }
 .wwa-paths, .wwa-cars { display: grid; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); gap: 8px; }
 .wwa-cars { --cols: 2; }
 .wwa-path { position: relative; overflow: hidden; height: clamp(72px, 22dvh, 120px); padding: 0; text-align: left; }
