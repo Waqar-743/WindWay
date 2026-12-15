@@ -3,7 +3,7 @@ import { challengeDrivingOffset } from './trackBarriers';
 import { snowDrivingOffset } from './snowCourse';
 import { DIFFICULTY, type Difficulty } from './difficulty';
 import { createItems, inventory } from './items';
-import { rampHeight } from './contacts';
+import { rampHeight, resolveContacts } from './contacts';
 import { currentLevel } from './levels';
 import { currentMap } from './maps';
 
@@ -87,6 +87,7 @@ export function stepRace(race: Race, dt: number) {
     driver.distance += driver.speed * dt;
     driver.height = rampHeight(driver.distance);
   });
+  resolveContacts(race, dt);
   race.rivals.forEach(driver => {
     if (driver.finish) return;
     driver.distance = Math.max(0, driver.distance);
