@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mapById } from './maps';
 import { SNOW_ICE_ZONES } from './snowCourse';
 
-type MapId = 'alpine' | 'jungle' | 'snow';
+type MapId = 'alpine' | 'jungle' | 'snow' | 'town';
 
 const BIOME_CONFIG: Record<MapId, {
   sky: string;
@@ -16,6 +16,10 @@ const BIOME_CONFIG: Record<MapId, {
   tree: string;
   water: string;
 }> = {
+  town: {
+    sky: '#352721', fog: '#362521', ground: '#896451', rock: '#583e33',
+    accent: '#d8a85e', secondary: '#b45837', road: '#403331', tree: '#675342', water: '#684a37',
+  },
   alpine: {
     sky: '#1d1610', fog: '#1a140f', ground: '#4a3a29', rock: '#695c4e',
     accent: '#e36d2b', secondary: '#f2a93b', road: '#24201c', tree: '#2f2419', water: '#785a38',

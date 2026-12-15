@@ -196,7 +196,7 @@ export default function MobileAppShell() {
           {NAV.map((item) => <button key={item.page} type="button" aria-current={page === item.page ? 'page' : undefined} onClick={() => go(item.page)}><AppIcon name={item.icon} /><span>{item.label}</span></button>)}
         </nav>
         {page === 'home'
-          ? <span className="wwa-progress-chip" aria-label={`${countTotalCompletions(app)} of 18 levels cleared`}><AppIcon name="flag" />{countTotalCompletions(app)}/18</span>
+          ? <span className="wwa-progress-chip" aria-label={`${countTotalCompletions(app)} of ${APP_MAPS.length * LEVELS.length} levels cleared`}><AppIcon name="flag" />{countTotalCompletions(app)}/{APP_MAPS.length * LEVELS.length}</span>
           : <button type="button" className="wwa-button wwa-primary wwa-header-drive" onClick={() => startDrive(false)}><AppIcon name="play" />Drive</button>}
       </header>
       <div className="wwa-body" key={page}>

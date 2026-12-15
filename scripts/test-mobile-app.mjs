@@ -38,7 +38,7 @@ const saved = { version: 1, mapId: 'jungle', carId: 'mercedes-w14', checkpoint: 
 check('A fresh mobile app opens with onboarding pending, usable choices, Level 0 and no Continue checkpoint', () => {
   const state = app.defaultBrowserAppState();
   assert.equal(state.version, 1); assert.equal(state.onboardingCompleted, false); assert.equal(state.savedRun, null);
-  assert.deepEqual(state.bestTimes, {}); assert.deepEqual(state.completedLevels, { alpine: [], jungle: [], snow: [] });
+  assert.deepEqual(state.bestTimes, {}); assert.deepEqual(state.completedLevels, { alpine: [], jungle: [], snow: [], town: [] });
   assert.equal(state.config.mapId, 'alpine'); assert.equal(state.config.level, 0); assert.equal(state.config.carId, 'mclaren-mcl38');
   assert.equal(state.config.steeringMode, 'arrows'); assert.equal(state.config.quality, 'auto');
   assert.equal(state.config.cameraMode, 'chase'); assert.equal(state.config.sound, .55); assert.equal(state.config.haptics, true);
@@ -140,7 +140,7 @@ check('First launch opens the three-step quick start before the menu', () => {
 check('After the guide, one Play screen offers every path, level and car with a large Drive button', () => {
   const html = menuMarkup(createElement(app.MobileAppShell), onboarded());
   assert(html.includes('data-app-page="home"')); assert(!html.includes('<iframe'));
-  for (const label of ['Drive', 'Play', 'Garage', 'Records', 'Settings', '0/18', ...app.APP_MAPS.map((m) => m.name), ...app.LEVELS.map((l) => l.name), ...app.GAME_CARS.map((c) => c.name)]) {
+  for (const label of ['Drive', 'Play', 'Garage', 'Records', 'Settings', '0/24', ...app.APP_MAPS.map((m) => m.name), ...app.LEVELS.map((l) => l.name), ...app.GAME_CARS.map((c) => c.name)]) {
     assert(text(html).includes(label), `Play screen is missing ${label}`);
   }
   assert(!text(html).includes('Continue'), 'Continue only appears when there is a saved drive');
@@ -163,7 +163,7 @@ check('Play, Garage and Records render the real choices, selection, paint swatch
   for (const paint of app.PAINTS) assert(garage.includes(`aria-label="${paint.name}"`));
   assert(text(garage).includes('Paint · Solar gold')); assert(text(garage).includes('Top speed'));
   const records = menuMarkup(createElement(app.Records, { app: state }));
-  assert(text(records).includes('01:21.70')); assert(text(records).includes('1 / 18')); assert(records.includes('class="is-done"'));
+  assert(text(records).includes('01:21.70')); assert(text(records).includes('1 / 24')); assert(records.includes('class="is-done"'));
 });
 check('Settings keeps every control, graphics, sound, co-driver, guide and credit option', () => {
   const state = app.updateBrowserConfig(onboarded(), { steeringMode: 'tilt', invertTilt: true, quality: 'high', effects: true, reducedMotion: true, sound: .25, character: 'snowman' });

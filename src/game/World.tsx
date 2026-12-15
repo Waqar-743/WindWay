@@ -19,7 +19,7 @@ import { activeTier } from './renderTier';
 const INK = '#30483d';
 const LIME = '#d5fc58';
 const GRAPHITE = '#20262a';
-const ROUTE_ACCENTS = { alpine: '#f08b5b', jungle: '#6bdeb1', snow: '#8bdcff' } as const;
+const ROUTE_ACCENTS = { town: '#c8955e', alpine: '#f08b5b', jungle: '#6bdeb1', snow: '#8bdcff' } as const;
 type InstancePoint = { position: [number, number, number]; scale: [number, number, number]; rotation?: number };
 
 export function Instances({ points, kind, color, colors, shadows }: { points: InstancePoint[]; kind: 'cone' | 'box' | 'rock' | 'sphere'; color: string; colors?: string[]; shadows?: boolean }) {

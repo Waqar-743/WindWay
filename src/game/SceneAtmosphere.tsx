@@ -5,6 +5,7 @@ import { activeTier } from './renderTier';
 import { seededRandom } from './track';
 
 const atmospheres = {
+  town: { zenith: '#414054', midSky: '#b38878', horizon: '#ffc582', glow: '#ffb764', ridge: '#74554a', ground: '#685448', fog: '#ceab92', near: 70, far: 390 },
   alpine: { zenith: '#164575', midSky: '#4f97c8', horizon: '#f5dcb4', glow: '#ffdf9e', ridge: '#587882', ground: '#638458', fog: '#dfece6', near: 320, far: 1120 },
   jungle: { zenith: '#0e374a', midSky: '#357774', horizon: '#b8d4ac', glow: '#ffe19e', ridge: '#1a4531', ground: '#123123', fog: '#89b396', near: 145, far: 570 },
   snow: { zenith: '#153e6a', midSky: '#4e84b2', horizon: '#d6e7f2', glow: '#ffe1be', ridge: '#607f98', ground: '#708b9e', fog: '#c1d6e3', near: 390, far: 2100 },

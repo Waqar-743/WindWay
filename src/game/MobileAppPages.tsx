@@ -112,7 +112,7 @@ export function Records({ app }: { app: BrowserAppState }) {
   return <div className="wwa-records">
     <div className="wwa-records-bar">
       <Segmented label="Path" value={mapId} options={APP_MAPS.map((map) => ({ value: map.id, label: `${map.name} ${app.completedLevels[map.id]?.length ?? 0}/6` }))} onChange={setMapId} />
-      <p className="wwa-total"><strong>{countTotalCompletions(app)} / 18</strong> levels cleared</p>
+      <p className="wwa-total"><strong>{countTotalCompletions(app)} / {APP_MAPS.length * LEVELS.length}</strong> levels cleared</p>
     </div>
     <table>
       <thead><tr><th scope="col">Level</th>{GAME_CARS.map((car) => <th scope="col" key={car.id}>{car.name}</th>)}</tr></thead>
