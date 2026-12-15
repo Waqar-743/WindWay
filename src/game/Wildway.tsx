@@ -1,6 +1,7 @@
 import './competition.css';
 import RacePicker from './RacePicker';
 import { lazy, memo, Suspense, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
+import { getRenderQuality } from '../utils/renderQuality';
 import { useShallow } from 'zustand/react/shallow';
 import { useGame, type Page } from './store';
 import { GAME_CARS, PAINTS, art, carById, formatTime } from './config';
@@ -344,6 +345,19 @@ export default function Windway() {
   const error = useGame((state) => state.error); const reducedMotion = useGame((state) => state.settings.reducedMotion);
   const map = mapById(useGame((state) => state.selectedMap));
   const picker = useGame(state => state.picker);
+  useEffect(() => {
+    // Use idle menu time for the heavy engine import on fast connections.
+    // Keep models and route artwork on demand until the picker opens.
+    if (page !== 'home' || isNativeGame() || !getRenderQuality().prefetch || !window.requestIdleCallback) return;
+    const idle = window.requestIdleCallback(() => { void import('./GameScene').catch(() => {}); });
+    return () => window.cancelIdleCallback(idle);
+  }, [page]);
+  useEffect(() => {
+    if (picker) {
+      // A failed speculative load can be retried by the normal scene loader.
+      void import('./GameScene').then(scene => scene.preloadGrid(picker)).catch(() => {});
+    }
+  }, [picker]);
   const [attempt, setAttempt] = useState(0);
   const racing = page === 'race' || page === 'results';
   useEffect(() => () => gameAudio.close(), []);

@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useLoader } from '@react-three/fiber';
 import { Billboard, useTexture } from '@react-three/drei';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -36,7 +36,7 @@ const wildlife = [
   { name: 'imran', progress: 0.34, side: -1, width: 5.5, height: 5.5 },
   { name: 'tatheer', progress: 0.68, side: 1, width: 5.5, height: 5.5 },
 ];
-const sceneArtwork = [...wildlife.map(({ name }) => name), 'stop-station', 'finish-flag', 'lap-badge'].map(jungleArt);
+export const sceneArtwork = [...wildlife.map(({ name }) => name), 'stop-station', 'finish-flag', 'lap-badge'].map(jungleArt);
 function wildlifePosition(progress: number, side: number, width: number) {
   let frame = trackFrame(progress);
   if (Math.abs(frame.point.z) < 31) frame = trackFrame(progress + 0.045);
@@ -478,7 +478,7 @@ function JungleBillboard({ name, progress, side, width = 5, height = 5, lift = 0
   height?: number;
   lift?: number;
 }) {
-  const texture = useTexture(jungleArt(name));
+  const texture = useLoader(THREE.TextureLoader, sceneArtwork)[sceneArtwork.indexOf(jungleArt(name))];
   const group = useRef<THREE.Group>(null);
   const phase = useMemo(() => progress * Math.PI * 2, [progress]);
   const position = useMemo(() => {
@@ -528,7 +528,7 @@ function WildlifeShadows() {
 
 function StopStation({ low }: { low: boolean }) {
   const frame = useMemo(stationFrame, []);
-  const sign = useTexture(jungleArt('stop-station'));
+  const sign = useLoader(THREE.TextureLoader, sceneArtwork)[sceneArtwork.indexOf(jungleArt('stop-station'))];
   const bunting = useMemo(() => Array.from({ length: 7 }, (_, i) => ({
     x: -6 + i * 2,
     y: 5.7 - Math.cos((i / 6 - 0.5) * Math.PI) * 0.35,

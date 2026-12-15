@@ -1,18 +1,19 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, useProgress } from '@react-three/drei';
+import { Canvas, useFrame, useLoader, useThree } from '@react-three/fiber';
+import { OrbitControls, useGLTF, useProgress, useTexture } from '@react-three/drei';
 import { Physics } from '@react-three/rapier';
 import * as THREE from 'three';
+import { art, GAME_CARS } from './config';
 import CarVisual from './CarVisual';
 import OldTown from './OldTown';
 import World from './World';
-import JungleWorld from './JungleWorld';
-import SnowWorld from './SnowWorld';
+import JungleWorld, { sceneArtwork } from './JungleWorld';
+import SnowWorld, { texturesToLoad } from './SnowWorld';
 import { currentMap, mapById } from './maps';
 import Vehicle, { ChaseCamera, DrivingEffects } from './Vehicle';
 import { useGame } from './store';
 import { START } from './track';
-import { renderedVehicle, vehicleFrame } from './runtime';
+import { renderedVehicle } from './runtime';
 import { getRenderQuality } from '../utils/renderQuality';
 import ViewerErrorBoundary from '../components/PanoramicViewer/ViewerErrorBoundary';
 import TrackLoader from './TrackLoader';
@@ -108,55 +109,17 @@ function Showcase() {
   </>;
 }
 
-/**
- * three.js uploads a texture, mesh or shader the first time it appears on screen. At racing
- * speed new gates and scenery appear every few seconds, and each first upload froze the frame.
- * During the countdown everything is drawn once, unculled, so driving never waits on an upload.
- * Then objects that stayed still through the countdown stop recomputing their matrices every
- * frame; anything that later moves is noticed within half a second and returns to normal.
- */
-function WarmUp() {
-  const { gl, scene, camera } = useThree();
-  const state = useRef<{ phase: 'wait' | 'watch' | 'frozen'; frames: number; poses: Map<THREE.Object3D, Float64Array> }>({ phase: 'wait', frames: 0, poses: new Map() });
-  useEffect(() => () => { for (const object of state.current.poses.keys()) object.matrixAutoUpdate = true; scene.matrixAutoUpdate = true; }, [scene]);
-  useFrame(() => {
-    const value = state.current;
-    if (value.phase === 'wait') {
-      if (useGame.getState().status !== 'countdown') return;
-      const saved: [THREE.Object3D, boolean, boolean][] = [];
-      scene.traverse((object) => { saved.push([object, object.visible, object.frustumCulled]); object.visible = true; object.frustumCulled = false; });
-      try { gl.compile(scene, camera); gl.render(scene, camera); }
-      finally { for (const [object, visible, culled] of saved) { object.visible = visible; object.frustumCulled = culled; } }
-      const car = vehicleFrame.rendered;
-      scene.traverse((object) => {
-        if (object === scene || !object.matrixAutoUpdate) return;
-        for (let parent: THREE.Object3D | null = object; parent; parent = parent.parent) if (parent === car) return;
-        value.poses.set(object, pose(object));
-      });
-      value.phase = 'watch'; value.frames = 0;
-      return;
-    }
-    if (++value.frames < 30) return;
-    value.frames = 0;
-    for (const [object, before] of value.poses) {
-      const moved = !samePose(object, before);
-      if (value.phase === 'watch') {
-        if (moved || !object.parent) value.poses.delete(object);
-        else { object.updateMatrix(); object.matrixAutoUpdate = false; }
-      } else if (moved || !object.parent) { object.matrixAutoUpdate = true; value.poses.delete(object); }
-    }
-    if (value.phase === 'watch') { scene.updateMatrix(); scene.matrixAutoUpdate = false; value.phase = 'frozen'; }
-  });
-  return null;
-}
-
-function pose(object: THREE.Object3D) {
-  const { position: p, quaternion: q, scale: s } = object;
-  return Float64Array.of(p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z);
-}
-function samePose(object: THREE.Object3D, b: Float64Array) {
-  const { position: p, quaternion: q, scale: s } = object;
-  return p.x === b[0] && p.y === b[1] && p.z === b[2] && q.x === b[3] && q.y === b[4] && q.z === b[5] && q.w === b[6] && s.x === b[7] && s.y === b[8] && s.z === b[9];
+// Both models are needed on every grid. Start decoding them together while
+// the driver picks a route, before mounting the physics world.
+export function preloadGrid(map: string) {
+  if (map === 'alpine') {
+    useTexture.preload(art('wild-haired-driver'));
+    useTexture.preload(art('crying-driver'));
+  } else if (map === 'jungle' || map === 'snow') {
+    const textures = map === 'jungle' ? sceneArtwork : texturesToLoad;
+    useLoader.preload(THREE.TextureLoader, textures);
+  }
+  for (const car of GAME_CARS) useGLTF.preload(import.meta.env.BASE_URL + car.path, false, true);
 }
 
 function ContextMonitor() {
@@ -190,6 +153,7 @@ export default function GameScene({ attempt }: { attempt: number }) {
   activeTier.richMaterials = profile.richMaterials; activeTier.ambient = profile.ambient;
   const low = !profile.dense;
   const racing = page === 'race' || page === 'results' || (['settings', 'howto'].includes(page) && returnPage === 'race' && status === 'paused');
+  useEffect(() => { if (racing) preloadGrid(selectedMap); }, [racing, selectedMap]);
   const error = useCallback((issue: Error) => useGame.getState().setError(issue.message || 'The valley could not load. Please try again.'), []);
   return <><ViewerErrorBoundary key={`${attempt}-${selectedMap}`} resetKey={`${attempt}-${selectedMap}`} onError={error}>
     <Canvas
@@ -205,7 +169,7 @@ export default function GameScene({ attempt }: { attempt: number }) {
           {map.id === 'town' ? <OldTown low={low} /> : map.id === 'snow' ? <SnowWorld low={low} /> : map.id === 'jungle' ? <JungleWorld low={low} /> : <World low={low} />}
           {racing ? <Vehicle key={runId} /> : <Showcase />}
         </Physics>
-        {racing && <><ChaseCamera key={`camera-${runId}`} /><DrivingEffects key={`effects-${runId}`} /><WarmUp key={`warm-${runId}`} /></>}
+        {racing && <><ChaseCamera key={`camera-${runId}`} /><DrivingEffects key={`effects-${runId}`} /></>}
       </Suspense>
     </Canvas>
   </ViewerErrorBoundary><SceneLoading /></>;
