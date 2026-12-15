@@ -100,7 +100,8 @@ check('leaving a road, falling and entering water trigger bounded recovery', () 
   const frame = trackFrame(0.42), off = frame.point.clone().addScaledVector(frame.right, 9);
   const nearest = nearestTrackPoint(off.x, off.z), p = { x: off.x, y: nearest.point.y + RIDE_HEIGHT, z: off.z };
   assert.equal(recoveryReason(p, nearest, 0.2), null, 'Brief shoulder contact should be recoverable');
-  assert.equal(recoveryReason(p, nearest, 0.41), 'off-road');
+  assert.equal(recoveryReason(p, nearest, 0.41), null);
+  assert.equal(recoveryReason(p, nearest, 2.51), 'off-road');
   assert.equal(recoveryReason({ ...p, y: nearest.point.y - 0.6 }, nearest, 0.05), 'fall');
   const bridge = TRACK_POINTS.find(({ point }) => Math.abs(point.z) < 1);
   const wet = bridge.point.clone().addScaledVector(bridge.right, 20); wet.y = 0;

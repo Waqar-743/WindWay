@@ -4,7 +4,7 @@ import { driveVelocity, type DrivingInput } from './driving';
 import type { GameCar } from './config';
 import { CHECKPOINT_PROGRESS, nearestTrackPoint, ROAD_WIDTH, TRACK_CLOSED, TRACK_LENGTH, trackFrame } from './track';
 import { surfaceAt, SNOW_HURDLES } from './snowCourse';
-import { getDriveableHalfWidth, TRACK_BARRIERS } from './trackBarriers';
+import { getDriveableHalfWidth, isBridgeProgress, TRACK_BARRIERS } from './trackBarriers';
 import { BOOST_JUMP, jumpSample } from './trackFeatures';
 
 export const PHYSICS_STEP = 1 / 60;
@@ -15,14 +15,19 @@ export const BODY_OFFSET_Y = 0.14;
 export type RecoveryReason = 'off-road' | 'fall' | 'water' | 'manual';
 type Point = { x: number; y: number; z: number };
 
-export function getRespawnPose(checkpoint: number, initial = false) {
+export function getRespawnPose(checkpoint: number, initial = false, nearest?: number) {
   const earned = Math.max(0, Math.min(CHECKPOINT_PROGRESS.length - 1, Math.floor(checkpoint)));
   // Start seven metres behind the line; recover four metres after an earned
   // gate so the player cannot accidentally earn that gate twice.
   let progress = initial || earned === 0 ? (TRACK_CLOSED ? -7 : 8) / TRACK_LENGTH : CHECKPOINT_PROGRESS[earned] + 4 / TRACK_LENGTH;
   // Avoid spawning inside a new slalom block when checkpoint positions change.
   const nextGate = CHECKPOINT_PROGRESS[earned + 1] ?? 1;
-  for (let attempt = 0; !initial && earned > 0 && attempt < 8; attempt++) {
+  if (nearest !== undefined && Number.isFinite(nearest)) {
+    // Stay within the earned sector, leaving room to cross its next gate.
+    progress = Math.max(CHECKPOINT_PROGRESS[earned], Math.min(nearest, nextGate - 5 / TRACK_LENGTH));
+    if (!earned && TRACK_CLOSED && nearest > 0.9) progress = 0;
+  }
+  for (let attempt = 0; !initial && (earned > 0 || nearest !== undefined) && attempt < 8; attempt++) {
     const p = trackFrame(progress).point;
     const blocked = [...TRACK_BARRIERS, ...SNOW_HURDLES].some(wall => {
       const dx = p.x - wall.position[0], dz = p.z - wall.position[2], c = Math.cos(wall.yaw), s = Math.sin(wall.yaw);
@@ -30,18 +35,18 @@ export function getRespawnPose(checkpoint: number, initial = false) {
         && Math.abs(dx * s + dz * c) < wall.halfExtents[2] + BODY_HALF_EXTENTS[2] + 0.5;
     });
     if (!blocked) break;
-    progress = Math.min(progress + 6 / TRACK_LENGTH, nextGate - 4 / TRACK_LENGTH);
+    progress = progress + 6 / TRACK_LENGTH < nextGate - 4 / TRACK_LENGTH ? progress + 6 / TRACK_LENGTH : CHECKPOINT_PROGRESS[earned] + 4 / TRACK_LENGTH;
   }
   const frame = trackFrame(progress);
   return { ...frame, progress: TRACK_CLOSED ? ((progress % 1) + 1) % 1 : Math.min(1, progress), position: { x: frame.point.x, y: frame.point.y + RIDE_HEIGHT, z: frame.point.z } };
 }
 
-export function recoveryReason(p: Point, nearest: ReturnType<typeof nearestTrackPoint>, offRoadSeconds: number): RecoveryReason | null {
+export function recoveryReason(p: Point, nearest: ReturnType<typeof nearestTrackPoint>, stuckSeconds: number): RecoveryReason | null {
   if (![p.x, p.y, p.z].every(Number.isFinite) || p.y < -2) return 'fall';
   const outside = nearest.distance > getDriveableHalfWidth(nearest.progress);
   if (TRACK_CLOSED && outside && Math.abs(p.z) < 23 && p.y < 0.4) return 'water';
-  if (outside && p.y < nearest.point.y - 0.45) return 'fall';
-  if (nearest.distance > 18 || (outside && offRoadSeconds >= 0.4)) return 'off-road';
+  if (p.y < nearest.point.y - 0.45) return 'fall';
+  if (nearest.distance > getDriveableHalfWidth(nearest.progress) + 5 || stuckSeconds >= 2.5) return 'off-road';
   return null;
 }
 
@@ -56,9 +61,9 @@ export function clearMotionState(tools: ReturnType<typeof createMotionTools>) {
   Object.assign(tools.jump, { previousDistance: null, primed: false, boostRemaining: 0, airborne: false, airTime: 0, launchCount: 0 });
 }
 
-export function resetVehicleBody(body: RapierRigidBody, checkpoint: number, tools?: ReturnType<typeof createMotionTools>) {
+export function resetVehicleBody(body: RapierRigidBody, checkpoint: number, tools?: ReturnType<typeof createMotionTools>, nearest?: number) {
   if (tools) clearMotionState(tools);
-  const pose = getRespawnPose(checkpoint);
+  const pose = getRespawnPose(checkpoint, false, nearest);
   body.setTranslation(pose.position, true);
   body.setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), pose.yaw), true);
   body.setLinvel({ x: 0, y: 0, z: 0 }, true);
@@ -83,7 +88,8 @@ export function stepVehicleMotion(body: RapierRigidBody, _world: RapierContext['
   jump.boostRemaining = Math.max(0, jump.boostRemaining - dt);
   const surfaceHeight = nearest.point.y + ramp.height;
   const aboveSurface = position.y - surfaceHeight;
-  let grounded = onRoad && aboveSurface >= 0.1 && aboveSurface <= RIDE_HEIGHT + 0.65;
+  const supported = onRoad || (!isBridgeProgress(nearest.progress) && nearest.distance <= getDriveableHalfWidth(nearest.progress) + 5);
+  let grounded = supported && aboveSurface >= 0.1 && aboveSurface <= RIDE_HEIGHT + 0.65;
   let normalX = -nearest.tangent.x * nearest.tangent.y;
   let normalY = nearest.tangent.x ** 2 + nearest.tangent.z ** 2;
   let normalZ = -nearest.tangent.z * nearest.tangent.y;
@@ -109,7 +115,7 @@ export function stepVehicleMotion(body: RapierRigidBody, _world: RapierContext['
   }
   if (jump.airborne) {
     jump.airTime += dt;
-    const landing = !launched && jump.airTime > 0.15 && velocity.y <= 0 && onRoad && aboveSurface <= RIDE_HEIGHT + 0.14 && aboveSurface > 0.05;
+    const landing = !launched && jump.airTime > 0.15 && velocity.y <= 0 && supported && aboveSurface <= RIDE_HEIGHT + 0.14 && aboveSurface > 0.05;
     if (landing) { jump.airborne = false; jump.airTime = 0; grounded = true; }
     else grounded = false;
   }
