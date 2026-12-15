@@ -60,7 +60,7 @@ function Sunlight({ shadows, shadowMapSize }: { shadows: boolean; shadowMapSize:
   return <>
     <hemisphereLight args={[currentMap.id === 'snow' ? '#cce4f7' : currentMap.id === 'jungle' ? '#b8e0d2' : '#c4dff2', currentMap.id === 'snow' ? '#5a7894' : currentMap.id === 'jungle' ? '#244b35' : '#7b9468', currentMap.id === 'alpine' ? 1.08 : 0.92]} />
     <directionalLight position={[-34, 24, -52]} color={currentMap.id === 'snow' ? '#9bc8e8' : currentMap.id === 'jungle' ? '#7ec4a8' : '#96c2e3'} intensity={0.52} />
-    <directionalLight ref={light} target={target} color={currentMap.id === 'snow' ? '#fff6e5' : '#ffefd2'} intensity={3.05} castShadow={shadows}
+    <directionalLight ref={light} target={target} color={currentMap.id === 'snow' ? '#fff6e5' : '#ffefd2'} intensity={currentMap.id === 'snow' ? 2.65 : currentMap.id === 'jungle' ? 3.35 : 3.1} castShadow={shadows}
       shadow-mapSize={[shadowMapSize, shadowMapSize]} shadow-camera-left={-28} shadow-camera-right={28}
       shadow-camera-top={28} shadow-camera-bottom={-28} shadow-camera-near={1} shadow-camera-far={150}
       shadow-bias={-0.0002} shadow-normalBias={0.04} shadow-radius={2.4} />
