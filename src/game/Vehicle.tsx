@@ -9,7 +9,6 @@ import { snowDrivingOffset, surfaceAt } from './snowCourse';
 import { advanceRaceGate, crossedGate } from './driving';
 import { currentMap } from './maps';
 import { BODY_HALF_EXTENTS, BODY_OFFSET_Y, createMotionTools, getRespawnPose, PHYSICS_STEP, readHeading, recoveryReason, resetVehicleBody, RIDE_HEIGHT, stepVehicleMotion, type RecoveryReason } from './vehiclePhysics';
-import { getDriveableHalfWidth } from './trackBarriers';
 import { BOOST_JUMP, jumpSample } from './trackFeatures';
 import { clearInput, drivingInput } from './input';
 import { useGame } from './store';
@@ -31,7 +30,7 @@ export default function Vehicle() {
   const car = carById(selectedCar);
   const motion = useRef<CarMotion>({ speed: 0, steer: 0, lean: 0, bounce: 0 });
   const tailLight = useRef<THREE.MeshBasicMaterial>(null);
-  const simulation = useRef({ elapsed: initialRun.elapsed, lap: initialRun.lap, checkpoint: initialRun.checkpoint, resets: initialRun.resets, publish: 0, previous: { x: spawn.x, z: spawn.z }, airTime: 0, offRoadTime: 0, wasGrounded: true, lastCrash: -10, topSpeed: 0, driftTime: 0 });
+  const simulation = useRef({ elapsed: initialRun.elapsed, lap: initialRun.lap, checkpoint: initialRun.checkpoint, resets: initialRun.resets, publish: 0, previous: { x: spawn.x, z: spawn.z }, airTime: 0, stuckTime: 0, wasGrounded: true, lastCrash: -10, topSpeed: 0, driftTime: 0 });
   const vectors = useRef(createMotionTools(rapier));
   const ready = useCallback(() => {
     const game = useGame.getState();
@@ -43,8 +42,10 @@ export default function Vehicle() {
     const rb = body.current; if (!rb) return;
     const game = useGame.getState(); if (game.status !== 'running') return;
     const state = simulation.current;
-    const frame = resetVehicleBody(rb, state.checkpoint, vectors.current);
-    state.previous = { x: frame.point.x, z: frame.point.z }; state.resets++; state.airTime = 0; state.offRoadTime = 0; state.wasGrounded = true;
+    const { x, z } = rb.translation();
+    const near = Number.isFinite(x + z) ? nearestTrackPoint(x, z).progress : undefined;
+    const frame = resetVehicleBody(rb, state.checkpoint, vectors.current, reason === 'manual' ? undefined : near);
+    state.previous = { x: frame.point.x, z: frame.point.z }; state.resets++; state.airTime = 0; state.stuckTime = 0; state.wasGrounded = true;
     vehicleFrame.position.set(frame.position.x, frame.position.y, frame.position.z); vehicleFrame.velocity.set(0, 0, 0);
     vehicleFrame.yaw = frame.yaw; vehicleFrame.speed = 0; vehicleFrame.steer = 0; vehicleFrame.shake = 0;
     vehicleFrame.drifting = false; vehicleFrame.grounded = true; vehicleFrame.boosting = false; vehicleFrame.resets = state.resets;
@@ -88,8 +89,8 @@ export default function Vehicle() {
       input = { throttle: forward < targetSpeed, brake: forward > targetSpeed + 2, left: error > 0.025, right: error < -0.025, handbrake: false };
     }
     const { position, velocity, yaw, nearest, grounded, driving, drifting, boosting, boostStarted, launched, surface } = stepVehicleMotion(rb, world, vectors.current, car, input, dt);
-    state.offRoadTime = nearest.distance > getDriveableHalfWidth(nearest.progress) ? state.offRoadTime + dt : 0;
-    const failure = recoveryReason(position, nearest, state.offRoadTime);
+    state.stuckTime = (input.throttle || input.brake) && !input.handbrake && Math.hypot(velocity.x, velocity.z) < 1.2 ? state.stuckTime + dt : 0;
+    const failure = recoveryReason(position, nearest, state.stuckTime);
     if (failure) { resetToRoad(failure); return; }
     motion.current.speed = driving.forward; motion.current.steer += (driving.steer - motion.current.steer) * 0.15;
     motion.current.lean += (-driving.steer * Math.min(0.055, Math.abs(driving.forward) * 0.002) - motion.current.lean) * 0.08;
@@ -108,7 +109,7 @@ export default function Vehicle() {
     }
     state.wasGrounded = grounded;
     const gateIndex = TRACK_CLOSED ? (state.checkpoint + 1) % CHECKPOINTS.length : Math.min(CHECKPOINTS.length - 1, state.checkpoint + 1);
-    if (crossedGate(state.previous, position, CHECKPOINTS[gateIndex], roadHalfWidthAt(CHECKPOINT_PROGRESS[gateIndex]) + 0.5) && Math.abs(position.y - CHECKPOINTS[gateIndex].point.y) < 3) {
+    if (crossedGate(state.previous, position, CHECKPOINTS[gateIndex], roadHalfWidthAt(CHECKPOINT_PROGRESS[gateIndex]) + 5.1) && Math.abs(position.y - CHECKPOINTS[gateIndex].point.y) < 3) {
       const next = advanceRaceGate(state.checkpoint, state.lap, currentMap.laps, TRACK_CLOSED, CHECKPOINTS.length);
       const newLap = next.lap !== state.lap;
       state.checkpoint = next.checkpoint; state.lap = next.lap;

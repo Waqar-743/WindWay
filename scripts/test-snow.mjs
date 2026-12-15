@@ -191,7 +191,7 @@ function putAt(race, progress, offset = 0) {
       const frame = game.trackFrame(0.55), p = frame.point.clone().addScaledVector(frame.right, 8);
       const nearest = game.nearestTrackPoint(p.x, p.z);
       assert.equal(game.recoveryReason({ ...p, y: frame.point.y - 1 }, nearest, 0), 'fall');
-      assert.equal(game.recoveryReason({ ...p, y: frame.point.y + game.RIDE_HEIGHT }, nearest, 0.41), 'off-road');
+      assert.equal(game.recoveryReason({ ...p, y: frame.point.y + game.RIDE_HEIGHT }, nearest, 0.41), null);
     });
   } finally { race.dispose(); }
 }
