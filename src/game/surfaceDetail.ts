@@ -3,7 +3,11 @@ import { seededRandom } from './track';
 
 /** Small deterministic, tiled surface maps keep offline scenery detailed without
  * shipping photographs or increasing terrain polygons. */
-export function surfaceTexture(kind: 'asphalt' | 'ground', anisotropy = 1) {
+const pixels = new Map<string, Uint8Array>();
+
+// Retain only the three immutable pixel buffers. The scene still owns and
+// disposes its GPU textures on map changes and Suspense retries.
+function surfacePixels(kind: 'asphalt' | 'ground') {
   const size = kind === 'asphalt' ? 512 : 256;
   const data = new Uint8Array(size * size * 4);
   const random = seededRandom(kind === 'asphalt' ? 401 : 917);
@@ -37,7 +41,13 @@ export function surfaceTexture(kind: 'asphalt' | 'ground', anisotropy = 1) {
       data[index + 3] = 255;
     }
   }
-  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  return data;
+}
+
+export function surfaceTexture(kind: 'asphalt' | 'ground', anisotropy = 1) {
+  if (!pixels.has(kind)) pixels.set(kind, surfacePixels(kind));
+  const size = kind === 'asphalt' ? 512 : 256;
+  const texture = new THREE.DataTexture(pixels.get(kind)!, size, size, THREE.RGBAFormat);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;
@@ -49,7 +59,7 @@ export function surfaceTexture(kind: 'asphalt' | 'ground', anisotropy = 1) {
 }
 
 /** Deterministic roughness variation map so sunlight skims subtly across road aggregate. */
-export function roadRoughnessTexture(anisotropy = 1) {
+function roughnessPixels() {
   const size = 256;
   const data = new Uint8Array(size * size * 4);
   const random = seededRandom(1409);
@@ -65,7 +75,12 @@ export function roadRoughnessTexture(anisotropy = 1) {
       data[idx + 3] = 255;
     }
   }
-  const texture = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  return data;
+}
+
+export function roadRoughnessTexture(anisotropy = 1) {
+  if (!pixels.has('roughness')) pixels.set('roughness', roughnessPixels());
+  const texture = new THREE.DataTexture(pixels.get('roughness')!, 256, 256, THREE.RGBAFormat);
   texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
   texture.magFilter = THREE.LinearFilter;
   texture.minFilter = THREE.LinearMipmapLinearFilter;

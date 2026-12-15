@@ -5,6 +5,9 @@ import * as THREE from 'three';
 import { activeTier } from './renderTier';
 import { carById } from './config';
 
+// Each pair of rivals shares the same source GLB and normalization transform.
+const transforms = new WeakMap<THREE.Object3D, { scale: THREE.Vector3; position: THREE.Vector3 }>();
+
 export interface CarMotion { speed: number; steer: number; lean: number; bounce: number }
 export default function CarVisual({ carId, paint, motion, onReady, rival = false }: { rival?: boolean; carId: string; paint: string; motion?: MutableRefObject<CarMotion>; onReady?: () => void }) {
   const config = carById(carId);
@@ -16,10 +19,17 @@ export default function CarVisual({ carId, paint, motion, onReady, rival = false
     const materials = new Map<THREE.Material, THREE.MeshStandardMaterial>();
     const paints: THREE.MeshStandardMaterial[] = [];
     const wheels: { object: THREE.Object3D; base: THREE.Quaternion; front: boolean }[] = [];
-    const box = new THREE.Box3().setFromObject(clone); const size = box.getSize(new THREE.Vector3());
-    clone.scale.multiplyScalar(5.8 / Math.max(size.x, size.y, size.z));
-    box.setFromObject(clone); const center = box.getCenter(new THREE.Vector3());
-    clone.position.set(-center.x, -box.min.y, -center.z);
+    const transform = transforms.get(scene);
+    if (transform) {
+      clone.scale.copy(transform.scale); clone.position.copy(transform.position);
+    } else {
+      const box = new THREE.Box3().setFromObject(clone), size = box.getSize(new THREE.Vector3());
+      clone.scale.multiplyScalar(5.8 / Math.max(size.x, size.y, size.z));
+      box.setFromObject(clone);
+      const center = box.getCenter(new THREE.Vector3());
+      clone.position.set(-center.x, -box.min.y, -center.z);
+      transforms.set(scene, { scale: clone.scale.clone(), position: clone.position.clone() });
+    }
     clone.traverse((child) => {
       if (child.userData.part === 'wheel') wheels.push({ object: child, base: child.quaternion.clone(), front: ['lf', 'rf'].includes(child.userData.corner) });
       if (!(child instanceof THREE.Mesh)) return;
