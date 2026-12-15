@@ -6,7 +6,7 @@ import { activeTier } from './renderTier';
 import { carById } from './config';
 
 export interface CarMotion { speed: number; steer: number; lean: number; bounce: number }
-export default function CarVisual({ carId, paint, motion, onReady }: { carId: string; paint: string; motion?: MutableRefObject<CarMotion>; onReady?: () => void }) {
+export default function CarVisual({ carId, paint, motion, onReady, rival = false }: { rival?: boolean; carId: string; paint: string; motion?: MutableRefObject<CarMotion>; onReady?: () => void }) {
   const config = carById(carId);
   const { scene } = useGLTF(`${import.meta.env.BASE_URL}${config.path}`, false, true);
   const invalidate = useThree((state) => state.invalidate);
@@ -23,7 +23,7 @@ export default function CarVisual({ carId, paint, motion, onReady }: { carId: st
     clone.traverse((child) => {
       if (child.userData.part === 'wheel') wheels.push({ object: child, base: child.quaternion.clone(), front: ['lf', 'rf'].includes(child.userData.corner) });
       if (!(child instanceof THREE.Mesh)) return;
-      child.castShadow = true; child.receiveShadow = true;
+      child.castShadow = !rival; child.receiveShadow = true;
       const convert = (source: THREE.Material) => {
         if (!(source instanceof THREE.MeshStandardMaterial)) return source;
         if (!materials.has(source)) {
@@ -37,6 +37,12 @@ export default function CarVisual({ carId, paint, motion, onReady }: { carId: st
           if (paintable) {
             material.metalness = Math.max(0.38, Math.min(0.72, source.metalness));
             material.roughness = Math.max(0.16, Math.min(0.32, source.roughness));
+            if (rival && /paint|halo|mirror/i.test(source.name) && !material.transparent) {
+              // A team stripe must stay visible even where the original livery is black.
+              material.map = null;
+              material.emissive.set(paint).multiplyScalar(0.13);
+              material.metalness = 0.35;
+            }
             paints.push(material);
           } else if (/glass|visor|wind|lens/i.test(source.name)) {
             material.roughness = Math.min(0.12, source.roughness);
@@ -51,7 +57,7 @@ export default function CarVisual({ carId, paint, motion, onReady }: { carId: st
       child.material = Array.isArray(child.material) ? child.material.map(convert) : convert(child.material);
     });
     return { scene: clone, materials, paints, wheels, axis: new THREE.Vector3(1, 0, 0), up: new THREE.Vector3(0, 1, 0), rotation: new THREE.Quaternion(), steering: new THREE.Quaternion() };
-  }, [scene]);
+  }, [scene, rival, paint]);
 
   useEffect(() => { prepared.paints.forEach((material) => material.color.set(paint)); invalidate(); }, [paint, prepared, invalidate]);
   useEffect(() => { onReady?.(); }, [prepared, onReady]);

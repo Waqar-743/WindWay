@@ -1,3 +1,5 @@
+import type { Standing, FieldSave } from './race';
+import type { Difficulty } from './difficulty';
 import { create } from 'zustand';
 import { GAME_CARS, PAINTS, carById } from './config';
 import type { RecoveryReason } from './vehiclePhysics';
@@ -40,20 +42,25 @@ function persistPreferences(state: Preferences) {
 }
 
 export interface Telemetry {
+  field?: FieldSave; position?: number; points?: number; reward?: string; held?: string; effect?: string;
   speed: number; elapsed: number; lap: number; checkpoint: number; progress: number; x: number; z: number;
   drifting: boolean; airborne: boolean; boosting: boolean; resets: number;
   altitude?: number; surface?: 'dry' | 'packed-snow' | 'black-ice';
   yaw?: number; topSpeed?: number; driftTime?: number;
   paceNote?: { label: string; detail: string; kind: string } | null;
 }
-export interface ResumeRun { checkpoint: number; lap: number; elapsed: number; resets: number }
+export interface ResumeRun { field?: FieldSave; checkpoint: number; lap: number; elapsed: number; resets: number }
 const emptyTelemetry: Telemetry = { speed: 0, elapsed: 0, lap: 1, checkpoint: 0, progress: 0, x: 0, z: 119, drifting: false, airborne: false, boosting: false, resets: 0, yaw: 0, topSpeed: 0, driftTime: 0, paceNote: null };
 const emptyRun = (): Telemetry => ({ ...emptyTelemetry, x: START.point.x, z: START.point.z, yaw: START.yaw, altitude: START.point.y, surface: mapById(preferences.selectedMap).mode === 'ascent' ? 'packed-snow' : 'dry' });
 
 interface GameState extends Preferences {
+  picker: string | null;
+  openPicker: (map?: string | null) => void;
+  difficulty: Difficulty;
+  setDifficulty: (difficulty: Difficulty) => void;
   page: Page; returnPage: Page; status: RaceStatus; countdown: number; ready: boolean;
   runId: number; resetRequest: number; cameraMode: 'chase' | 'hood'; error: string | null;
-  telemetry: Telemetry; result: { time: number; previousBest: number | null; newBest: boolean; resets: number; mapId: string; laps: number; level: number; topSpeed?: number; driftTime?: number } | null;
+  telemetry: Telemetry; result: { standings?: Standing[]; time: number; previousBest: number | null; newBest: boolean; resets: number; mapId: string; laps: number; level: number; topSpeed?: number; driftTime?: number } | null;
   reaction: { text: string; character: string; until: number } | null;
   recovery: { reason: RecoveryReason; checkpoint: number; remaining: number } | null;
   navigate: (page: Page) => void;
@@ -63,7 +70,7 @@ interface GameState extends Preferences {
   updateSettings: (settings: Partial<Settings>) => void;
   startRace: (resume?: ResumeRun) => void; setReady: (ready: boolean) => void; setError: (error: string | null) => void;
   startCountdown: () => void; tickCountdown: () => void; pause: () => void; resume: () => void;
-  resetCar: () => void; finish: (time: number, resets: number) => void;
+  resetCar: () => void; finish: (time: number, resets: number, standings?: Standing[]) => void;
   beginRecovery: (reason: RecoveryReason, checkpoint: number) => void; tickRecovery: (dt: number) => void;
   updateTelemetry: (telemetry: Telemetry) => void;
   react: (text: string, character?: string) => void; toggleCamera: () => void;
@@ -82,6 +89,8 @@ if (typeof window !== 'undefined') {
 activateMap(preferences.selectedMap, preferences.selectedLevel);
 
 export const useGame = create<GameState>((set, get) => ({
+  picker: null, openPicker: (map = get().selectedMap) => set({ picker: map }),
+  difficulty: 'Medium', setDifficulty: difficulty => set({ difficulty }),
   ...preferences, page: 'home', returnPage: 'home', status: 'idle', countdown: 3,
   ready: false, runId: 0, resetRequest: 0, cameraMode: 'chase', error: null,
   telemetry: emptyRun(), result: null, reaction: null, recovery: null,
@@ -112,7 +121,7 @@ export const useGame = create<GameState>((set, get) => ({
   },
   setPaint: (paint) => { set({ paint }); persistPreferences(get()); },
   updateSettings: (settings) => { set({ settings: { ...get().settings, ...settings } }); persistPreferences(get()); },
-  startRace: (resume) => set((state) => ({ page: 'race', status: 'loading', countdown: 3, runId: state.runId + 1, resetRequest: 0, telemetry: { ...emptyRun(), ...(resume ?? {}), surface: mapById(state.selectedMap).mode === 'ascent' ? 'packed-snow' : 'dry' }, result: null, reaction: null, recovery: null, cameraMode: 'chase', error: null })),
+  startRace: (resume) => set((state) => ({ picker: null, page: 'race', status: 'loading', countdown: 3, runId: state.runId + 1, resetRequest: 0, telemetry: { ...emptyRun(), ...(resume ?? {}), surface: mapById(state.selectedMap).mode === 'ascent' ? 'packed-snow' : 'dry' }, result: null, reaction: null, recovery: null, cameraMode: 'chase', error: null })),
   setReady: (ready) => set({ ready }),
   setError: (error) => set({ error }),
   startCountdown: () => { if (get().status === 'loading') set({ status: 'countdown', countdown: 3 }); },
@@ -133,13 +142,13 @@ export const useGame = create<GameState>((set, get) => ({
       ...(remaining < 0.0001 ? { status: 'running' as const, recovery: null } : { recovery: { ...state.recovery, remaining } }),
     });
   },
-  finish: (time, resets) => {
+  finish: (time, resets, standings) => {
     const state = get();
     if (state.status !== 'running') return;
     const map = mapById(state.selectedMap), key = gameRecordKey(map.id, state.selectedCar, state.selectedLevel);
     const previousBest = state.bestTimes[key] ?? null;
     const newBest = previousBest === null || time < previousBest;
-    set({ status: 'finished', page: 'results', result: { time, previousBest, newBest, resets, mapId: map.id, laps: map.laps, level: state.selectedLevel, topSpeed: state.telemetry.topSpeed, driftTime: state.telemetry.driftTime },
+    set({ status: 'finished', page: 'results', result: { standings, time, previousBest, newBest, resets, mapId: map.id, laps: map.laps, level: state.selectedLevel, topSpeed: state.telemetry.topSpeed, driftTime: state.telemetry.driftTime },
       completedLevels: { ...state.completedLevels, [map.id]: [...new Set([...(state.completedLevels[map.id] ?? []), state.selectedLevel])].sort((a, b) => a - b) }, bestTimes: newBest ? { ...state.bestTimes, [key]: time } : state.bestTimes });
     persistPreferences(get());
   },
