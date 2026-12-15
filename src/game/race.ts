@@ -2,7 +2,7 @@ import { TRACK_CLOSED, TRACK_LENGTH, TRACK_POINTS, TRACK_SEGMENTS, CHECKPOINT_PR
 import { challengeDrivingOffset } from './trackBarriers';
 import { snowDrivingOffset } from './snowCourse';
 import { DIFFICULTY, type Difficulty } from './difficulty';
-import { createItems, inventory } from './items';
+import { createItems, inventory, stepItems } from './items';
 import { rampHeight, resolveContacts } from './contacts';
 import { currentLevel } from './levels';
 import { currentMap } from './maps';
@@ -52,6 +52,7 @@ export function stepRace(race: Race, dt: number) {
   race.elapsed += dt;
   const end = TRACK_CLOSED ? TRACK_LENGTH : TRACK_LENGTH * CHECKPOINT_PROGRESS[CHECKPOINT_PROGRESS.length - 1];
   const config = race.config;
+  stepItems(race, dt);
   race.rivals.forEach((driver, i) => {
     if (driver.finish) return;
     const t = driver.distance / TRACK_LENGTH;
