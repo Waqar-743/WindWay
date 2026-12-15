@@ -1,3 +1,4 @@
+import type { FieldSave } from './race';
 import type { Difficulty } from './difficulty';
 import { GAME_CARS, PAINTS } from './config';
 import { checkpointCount, LEVELS } from './levels';
@@ -42,7 +43,7 @@ export interface BrowserGameConfig {
   reducedMotion: boolean;
 }
 
-export interface BrowserSavedRun { version: 1; mapId: BrowserMapId; carId: string; level?: number; checkpoint: number; lap: number; elapsed: number; resets: number }
+export interface BrowserSavedRun { field?: FieldSave; version: 1; mapId: BrowserMapId; carId: string; level?: number; checkpoint: number; lap: number; elapsed: number; resets: number }
 
 export interface BrowserAppState {
   version: 1;
@@ -90,6 +91,23 @@ export function validateBrowserSavedRun(value: unknown): BrowserSavedRun | null 
   if (!isInt(data.checkpoint, 0, lastGate) || !isInt(data.lap, 1, map.laps) || !isInt(data.resets, 0, 1000000)) return null;
   if (typeof data.elapsed !== 'number' || !Number.isFinite(data.elapsed) || data.elapsed < 0 || data.elapsed > MAX_TIME) return null;
   const run: BrowserSavedRun = { version: 1, mapId: map.id, carId: String(data.carId), checkpoint: data.checkpoint, lap: data.lap, elapsed: data.elapsed, resets: data.resets };
+  const field = record(data.field);
+  const validSplits = (value: unknown, count: number) => Array.isArray(value) && value.length === count
+    && value.every(t => isTime(t) && t <= run.elapsed) && value.reduce((a, b) => a + b, 0) <= run.elapsed + 0.001;
+  if (validSplits(field.splits, run.lap - 1) && Array.isArray(field.rivals) && field.rivals.length === 4
+      && field.rivals.every(value => {
+        const r = record(value);
+        return typeof r.progress === 'number' && r.progress >= 0 && r.progress <= 1 && isInt(r.lap, 1, map.laps)
+          && typeof r.finish === 'number' && r.finish >= 0 && r.finish <= run.elapsed
+          && validSplits(r.splits, r.finish ? map.laps : r.lap - 1);
+      })) {
+    run.field = {
+      difficulty: choice(field.difficulty, ['Easy', 'Medium', 'Hard'] as const, 'Medium'),
+      points: isInt(field.points, 0, 100000000) ? field.points : 0,
+      splits: field.splits as number[],
+      rivals: field.rivals.map(({ progress, lap, splits, finish }) => ({ progress, lap, splits, finish })),
+    };
+  }
   if (level > 0) run.level = level;
   return run;
 }
