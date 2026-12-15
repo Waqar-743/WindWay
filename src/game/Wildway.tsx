@@ -1,3 +1,4 @@
+import './competition.css';
 import { lazy, memo, Suspense, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGame, type Page } from './store';
@@ -5,7 +6,7 @@ import { GAME_CARS, PAINTS, art, carById, formatTime } from './config';
 import { GAME_MAPS, gameRecordKey, mapById } from './maps';
 import { CHECKPOINTS, START, TRACK_LENGTH } from './track';
 import { SNOW_HURDLES, SNOW_ICE_ZONES } from './snowCourse';
-import { clearInput, drivingInput, installDrivingInput } from './input';
+import { requestFire, clearInput, drivingInput, installDrivingInput } from './input';
 import { gameAudio } from './audio';
 import type { DrivingInput } from './driving';
 import ViewerErrorBoundary from '../components/PanoramicViewer/ViewerErrorBoundary';
@@ -233,6 +234,21 @@ function TouchButton({ action, label, children, className = '' }: { action: Excl
 }
 
 /** The HUD is split so the 10 Hz telemetry only re-renders the small pieces that show it. */
+function FieldHUD() {
+  const position = useGame(state => state.telemetry.position ?? 5);
+  const held = useGame(state => state.telemetry.held);
+  const points = useGame(state => state.telemetry.points ?? 0);
+  const reward = useGame(state => state.telemetry.reward);
+  const effect = useGame(state => state.telemetry.effect);
+  const running = useGame(state => state.status === 'running');
+  return <div className="field-hud"><strong>Position {position}/5</strong><span>{points} pts</span>
+    <button type="button" disabled={!running || !held} onPointerDown={requestFire} onClick={e => { if (!e.detail) requestFire(); }}>
+      {held || 'Empty'} · Fire <kbd>F</kbd>
+    </button>{effect && <b>{effect}</b>}
+    {reward && <output className="pickup-notice">{reward}</output>}
+  </div>;
+}
+
 function RaceHUD() {
   const { status, cameraMode } = useGame(useShallow((state) => ({ status: state.status, cameraMode: state.cameraMode })));
   const { selectedMap, selectedLevel } = useGame(useShallow((state) => ({ selectedMap: state.selectedMap, selectedLevel: state.selectedLevel })));
@@ -249,6 +265,7 @@ function RaceHUD() {
         <LapClock />
         <LapCounter />
       </div>
+      <FieldHUD />
       <GateProgress gates={gates} />
       {map.mode === 'ascent' && <WinterInfo />}
       <div className="race-tools">
