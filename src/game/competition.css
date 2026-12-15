@@ -33,4 +33,37 @@
   border: 1px solid #76614b; border-radius: 22px; box-shadow: 0 20px 72px #0008;
 }
 .wildway .results-page { padding: min(2vw, 12px); }
+.classification .confetti { pointer-events: none; opacity: 0.42; }
 .wwa .race-picker .ww-primary { background: #ff9845; padding: 12px 18px; border-radius: 10px; color: #241911; }
+.classification-trophy { float: right; width: 54px; height: 54px; }
+.classification h1, .race-picker h2 { font: 900 clamp(26px, 4vw, 44px)/1.1 system-ui; margin: 8px 0 18px; }
+.standings-scroll { overflow-x: auto; margin: 16px 0; }
+.classification table { width: 100%; text-align: left; white-space: nowrap; font: 600 14px/1.4 system-ui; font-variant-numeric: tabular-nums; }
+.classification :is(td, th) { padding: 11px 8px; border-bottom: 1px solid #ffffff22; }
+.classification td i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; }
+.classification tbody tr:first-child { color: #ffd167; background: #ffbb221b; }
+.classification tbody .your-result { outline: 2px solid #fa8348; outline-offset: -2px; background: #ef68232b; }
+.classification-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+.classification-actions .ww-button { color: #211e1b; background: #f4e8d6; }
+.classification-actions .ww-primary { background: #fb853f; }
+@media(max-height: 580px) {
+  .wildway .classification, .race-picker { padding: 12px 16px; }
+  .wildway .classification h1, .race-picker h2 { font-size: 24px; margin: 4px 0; }
+  .classification .standings-scroll, .race-picker fieldset { margin: 6px 0; }
+  .classification :is(td, th) { padding: 5px; font-size: 12px; }
+  .classification-actions { margin-top: 8px; gap: 8px; }
+  .wildway .classification .classification-actions .ww-button, .race-picker .picker-foot .ww-button {
+    min-height: 36px; height: auto; width: auto; font-size: 13px; padding: 8px 12px;
+  }
+  .classification p, .classification .back-link { font-size: 12px; }
+  .race-picker .picker-maps { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .race-picker .picker-maps img { height: min(19dvh, 96px); }
+  .race-picker button[aria-pressed] { padding: 5px; font-size: 13px; }
+}
+@media(max-width: 520px) {
+  .wildway .classification { padding: 14px; }
+  .classification .classification-actions .ww-button { min-height: 40px; padding: 7px 11px; }
+  .classification :is(td, th) { padding: 8px 4px; font-size: 12px; }
+  .classification td:nth-child(3) { min-width: 104px; white-space: normal; }
+  .wildway .field-hud { gap: 3px; font-size: 12px; }
+}
