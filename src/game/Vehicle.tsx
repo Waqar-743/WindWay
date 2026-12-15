@@ -30,7 +30,7 @@ export default function Vehicle() {
   const car = carById(selectedCar);
   const motion = useRef<CarMotion>({ speed: 0, steer: 0, lean: 0, bounce: 0 });
   const tailLight = useRef<THREE.MeshBasicMaterial>(null);
-  const simulation = useRef({ elapsed: initialRun.elapsed, lap: initialRun.lap, checkpoint: initialRun.checkpoint, resets: initialRun.resets, publish: 0, previous: { x: spawn.x, z: spawn.z }, airTime: 0, stuckTime: 0, wasGrounded: true, lastCrash: -10, topSpeed: 0, driftTime: 0 });
+  const simulation = useRef({ elapsed: initialRun.elapsed, lap: initialRun.lap, checkpoint: initialRun.checkpoint, resets: initialRun.resets, publish: 0, previous: { x: spawn.x, z: spawn.z }, airTime: 0, stuckTime: 0, wasGrounded: true, lastRail: -10, lastCrash: -10, topSpeed: 0, driftTime: 0 });
   const vectors = useRef(createMotionTools(rapier));
   const ready = useCallback(() => {
     const game = useGame.getState();
@@ -90,6 +90,18 @@ export default function Vehicle() {
     }
     const { position, velocity, yaw, nearest, grounded, driving, drifting, boosting, boostStarted, launched, surface } = stepVehicleMotion(rb, world, vectors.current, car, input, dt);
     state.stuckTime = (input.throttle || input.brake) && !input.handbrake && Math.hypot(velocity.x, velocity.z) < 1.2 ? state.stuckTime + dt : 0;
+    // A flat end cap can pin the nose before the car has enough speed to steer.
+    // Back away once, towards the lane. Leave normal steering and reverse alone.
+    if (state.stuckTime >= 0.25 && state.elapsed - state.lastRail < 0.85 && input.throttle && !input.brake && grounded) {
+      const side = Math.sign((position.x - nearest.point.x) * nearest.right.x + (position.z - nearest.point.z) * nearest.right.z);
+      const facing = Math.cos(yaw - nearest.yaw);
+      rb.setLinvel({
+        x: -side * nearest.right.x * 5 - nearest.tangent.x * facing * 2,
+        y: velocity.y,
+        z: -side * nearest.right.z * 5 - nearest.tangent.z * facing * 2,
+      }, true);
+      state.lastRail = -10;
+    }
     const failure = recoveryReason(position, nearest, state.stuckTime);
     if (failure) { resetToRoad(failure); return; }
     motion.current.speed = driving.forward; motion.current.steer += (driving.steer - motion.current.steer) * 0.15;
@@ -165,6 +177,7 @@ export default function Vehicle() {
     angularDamping={2} canSleep={false} ccd
     onCollisionEnter={({ other }) => {
       const state = simulation.current;
+      if (other.colliderObject?.name === 'roadside') state.lastRail = state.elapsed;
       if (other.rigidBodyObject?.name === 'barriers' && Math.abs(vehicleFrame.speed) > 6 && state.elapsed - state.lastCrash > 2) {
         state.lastCrash = state.elapsed; vehicleFrame.shake = 0.35; gameAudio.chime('crash'); useGame.getState().react('The barrier says hello.', currentMap.id === 'snow' ? 'snowman' : currentMap.id === 'jungle' ? 'imran' : 'crying-driver');
       }
