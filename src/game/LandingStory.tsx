@@ -6,7 +6,7 @@ import Route3DShowcase from './Route3DShowcase';
 import { GAME_CARS } from './config';
 import { installSiteMotion } from './siteMotion';
 
-type MapId = 'alpine' | 'jungle' | 'snow';
+type MapId = 'alpine' | 'jungle' | 'snow' | 'town';
 type Pack = 'cartoon-pack' | 'jungle-pack' | 'snow-pack' | 'branding';
 
 export interface LandingStoryProps {
@@ -82,9 +82,22 @@ const ROAD_STORIES: RoadStory[] = [
     ],
     cast: [{ icon: 'polar-bear', pack: 'branding', label: 'Glacier polar bears' }, { icon: 'mountain-hut', label: 'Nordic village homes' }, { icon: 'summit-trophy', label: 'The summit reward' }],
   },
+  {
+    id: 'town', number: '04', code: 'OLD', name: 'Old Town', region: 'Foundry Quarter', coordinates: 'Market Square',
+    pack: 'cartoon-pack', discipline: 'Street circuit · 1 lap', difficulty: 2, title: 'Last light on Market Square.',
+    short: 'A street sprint past brick hotels, iron fences and old motor shops.',
+    description: 'Leave the square under amber light. Watch the gaps between shopfronts for the next bend and brake early on the approach to the factory district.',
+    surface: 'Weathered asphalt · city streets',
+    facts: [{ value: '01', label: 'Complete lap' }, { value: '08', label: 'Ordered gates' }, { value: '1936', label: 'Corner café' }],
+    details: [
+      { icon: 'checkpoint', title: 'Mind the kerb', description: 'Use the iron lamps to judge the edge of the street.' },
+      { icon: 'jump-ramp', title: 'Market straight', description: 'Take the ramp before the road bends into the old factory district.' },
+    ],
+    cast: [{ icon: 'wild-haired-driver', label: 'Street crew' }],
+  },
 ];
 
-const TICKER = ['Three worlds', '18 challenges', 'Two machines', 'Free in your browser', 'Offline on Android', 'Drift · Boost · Climb', 'Beat your own best'];
+const TICKER = ['Four worlds', '24 challenges', 'Two machines', 'Free in your browser', 'Offline on Android', 'Drift · Boost · Climb', 'Beat your own best'];
 
 const FEATURES = [
   { code: 'PHYSICS', title: 'Grip you can feel', text: 'Surface-dependent traction: asphalt bites, packed snow slides and blue ice punishes a heavy right foot.' },
@@ -179,7 +192,7 @@ export default function LandingStory({ selectedMap, levelSelector, selectedCarNa
   const chosen = ROAD_STORIES.find((road) => road.id === selectedMap) ?? ROAD_STORIES[0];
   const [fast, grip] = GAME_CARS;
   return <MotionRoot className={`windway-landing landing-${chosen.id}`} reducedMotion={reducedMotion}>
-    <div className="wl-intro" aria-hidden="true"><div className="wl-intro-inner"><BrandMark /><strong>WINDWAY</strong><span className="wl-intro-bar"><i /></span><small>Loading three worlds</small></div></div>
+    <div className="wl-intro" aria-hidden="true"><div className="wl-intro-inner"><BrandMark /><strong>WINDWAY</strong><span className="wl-intro-bar"><i /></span><small>Loading four worlds</small></div></div>
     <div className="wl-progress" aria-hidden="true"><span data-progress-bar /></div>
     <div className="wl-grain" aria-hidden="true" />
     <a className="wl-skip" href="#the-roads">Skip to the roads</a>
@@ -214,7 +227,7 @@ export default function LandingStory({ selectedMap, levelSelector, selectedCarNa
             <span className="wl-line"><span className="wl-enter" style={delay(2)}>Every road</span></span>
             <span className="wl-line"><span className="wl-enter" style={delay(3)}>has a <em>pulse.</em></span></span>
           </h1>
-          <p className="wl-hero-intro wl-enter" style={delay(5)}>Three hand-built worlds. Two precision machines. One objective: find the line that makes the road yours.</p>
+          <p className="wl-hero-intro wl-enter" style={delay(5)}>Four roads. Five racers. Choose your car and fight for first place.</p>
           <div className="wl-hero-actions wl-enter" style={delay(6)}>
             <button type="button" className="wl-btn wl-btn-primary wl-btn-xl wl-hero-drive" data-magnetic onClick={() => onStartMap(chosen.id)}><span>Start your drive</span><Arrow diagonal /></button>
             <button type="button" className="wl-btn wl-btn-ghost wl-btn-xl" onClick={onGarage} aria-label={`Choose your car. Selected car: ${selectedCarName}`}><span>Configure your car</span><Arrow /></button>
@@ -242,7 +255,7 @@ export default function LandingStory({ selectedMap, levelSelector, selectedCarNa
 
       <section className="wl-route-picker" id="the-roads" aria-labelledby="roads-title">
         <div className="wl-section-heading">
-          <p className="wl-kicker" data-reveal>Select your world <i /> 01—03</p>
+          <p className="wl-kicker" data-reveal>Select your world <i /> 01—04</p>
           <h2 id="roads-title" data-reveal><Words text="Choose your" /><em><Words text="element." offset={2} /></em></h2>
           <p className="wl-lede" data-reveal style={delay(2)}>Every world changes more than the view. Read the surface, learn the rhythm and adapt your driving.</p>
         </div>
@@ -276,7 +289,7 @@ export default function LandingStory({ selectedMap, levelSelector, selectedCarNa
       <div className="wl-worlds">
         <div className="wl-section-heading wl-worlds-heading">
           <p className="wl-kicker" data-reveal>The worlds <i /> Field guide</p>
-          <h2 data-reveal><Words text="Three roads." /><em><Words text="Three tempers." offset={2} /></em></h2>
+          <h2 data-reveal><Words text="Four roads." /><em><Words text="Four tempers." offset={2} /></em></h2>
         </div>
         {ROAD_STORIES.map((story) => <RoadChapter key={story.id} story={story} selected={chosen.id === story.id} reducedMotion={reducedMotion} onStart={() => onStartMap(story.id)} onExplore={() => onExploreMap(story.id)} />)}
       </div>
@@ -327,7 +340,7 @@ export default function LandingStory({ selectedMap, levelSelector, selectedCarNa
         <div className="wl-origin-copy">
           <p className="wl-kicker" data-reveal>The project <i /> Built in the open</p>
           <h2 id="origin-title" data-reveal><Words text="From looking at cars" /><em><Words text="to finding a line." offset={4} /></em></h2>
-          <p className="wl-body" data-reveal>Windway began as a 3D car viewer and became a place to drive. One valley grew into three complete environments, each with its own route, hazards and pace.</p>
+          <p className="wl-body" data-reveal>Windway began as a 3D car viewer and became a place to drive. One valley grew into four complete environments, each with its own route, hazards and pace.</p>
           <p className="wl-body" data-reveal>It remains an independent project: hand-built SVG characters, locally rendered worlds and a fascination with turning “what if?” into something you can play.</p>
           <a className="wl-signature" href="https://github.com/Waqar-743" target="_blank" rel="noreferrer" data-reveal>Waqar Ahmed<span>Creator & developer<Arrow diagonal /></span></a>
         </div>
@@ -354,7 +367,7 @@ export default function LandingStory({ selectedMap, levelSelector, selectedCarNa
 
     <footer className="wl-footer">
       <div className="wl-footer-top">
-        <p>Designed and developed by <a href="https://github.com/Waqar-743" target="_blank" rel="noreferrer">Waqar Ahmed</a>.<br />Three worlds. Two cars. Your next line.</p>
+        <p>Designed and developed by <a href="https://github.com/Waqar-743" target="_blank" rel="noreferrer">Waqar Ahmed</a>.<br />Four worlds. Five racers. Your next line.</p>
         <nav aria-label="Footer">
           <a href="https://github.com/Waqar-743/WindWay" target="_blank" rel="noreferrer">GitHub repository<Arrow diagonal /></a>
           <a href={`${BASE}MODEL_CREDITS.md`} target="_blank" rel="noreferrer">Model credits & licenses<Arrow diagonal /></a>

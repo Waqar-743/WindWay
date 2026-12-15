@@ -4,6 +4,7 @@ import { OrbitControls, useProgress } from '@react-three/drei';
 import { Physics } from '@react-three/rapier';
 import * as THREE from 'three';
 import CarVisual from './CarVisual';
+import OldTown from './OldTown';
 import World from './World';
 import JungleWorld from './JungleWorld';
 import SnowWorld from './SnowWorld';
@@ -200,7 +201,7 @@ export default function GameScene({ attempt }: { attempt: number }) {
       <ContextMonitor /><AdaptiveResolution range={profile.dpr} /><Sunlight shadows={profile.shadows} shadowMapSize={profile.shadowMapSize} />
       <Suspense fallback={null}>
         <Physics gravity={[0, -18, 0]} timeStep={1 / 60} paused={status !== 'running'} interpolate>
-          {map.id === 'snow' ? <SnowWorld low={low} /> : map.id === 'jungle' ? <JungleWorld low={low} /> : <World low={low} />}
+          {map.id === 'town' ? <OldTown low={low} /> : map.id === 'snow' ? <SnowWorld low={low} /> : map.id === 'jungle' ? <JungleWorld low={low} /> : <World low={low} />}
           {racing ? <Vehicle key={runId} /> : <Showcase />}
         </Physics>
         {racing && <><ChaseCamera key={`camera-${runId}`} /><DrivingEffects key={`effects-${runId}`} /><WarmUp key={`warm-${runId}`} /></>}

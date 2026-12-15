@@ -152,14 +152,14 @@ check('Homepage video and poster stay within their transfer budgets', () => {
     assert(bytes > 0 && bytes <= budget, `${file}: ${bytes} bytes exceeds its ${budget}-byte budget`);
   }
 });
-const mapNames = ['The alpine loop', 'Canopy Run', 'Frostbite Ascent'];
-for (const selectedMap of ['alpine', 'jungle', 'snow']) {
+const mapNames = ['The alpine loop', 'Canopy Run', 'Frostbite Ascent', 'Old Town'];
+for (const selectedMap of ['alpine', 'jungle', 'snow', 'town']) {
   const html = render(LandingStory, {
     selectedMap, selectedCarName: 'McLaren MCL38',
     onChooseMap: noop, onExploreMap: noop, onStartMap: noop, onGarage: noop,
   });
-  check(`${selectedMap} landing keeps all three map stories on the same page`, () => {
-    for (const [index, id] of ['alpine', 'jungle', 'snow'].entries()) {
+  check(`${selectedMap} landing keeps all four map stories on the same page`, () => {
+    for (const [index, id] of ['alpine', 'jungle', 'snow', 'town'].entries()) {
       const chapter = [...html.matchAll(/<article\b([^>]*)>([\s\S]*?)<\/article>/g)]
         .find((match) => match[1].includes(`id="road-${id}"`));
       assert(chapter, `Missing always-rendered map chapter: ${id}`);
@@ -187,11 +187,11 @@ for (const selectedMap of ['alpine', 'jungle', 'snow']) {
   check(`${selectedMap} landing has exactly one active map selection when present`, () => {
     const pressed = [...html.matchAll(/aria-pressed="(true|false)"/g)].map((match) => match[1]);
     if (pressed.length) {
-      assert.equal(pressed.length, 3, 'Each map should have its own selection button');
+      assert.equal(pressed.length, 4, 'Each map should have its own selection button');
       assert.equal(pressed.filter((value) => value === 'true').length, 1);
       const active = [...html.matchAll(/<button\b[^>]*aria-pressed="true"[^>]*>([\s\S]*?)<\/button>/g)];
       assert.equal(active.length, 1);
-      const selectedName = mapNames[['alpine', 'jungle', 'snow'].indexOf(selectedMap)];
+      const selectedName = mapNames[['alpine', 'jungle', 'snow', 'town'].indexOf(selectedMap)];
       assert(active[0][1].toLowerCase().includes(selectedName.toLowerCase()), 'Wrong map is marked selected');
     }
   });

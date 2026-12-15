@@ -55,7 +55,7 @@ function prepare(map, page, extra = {}) {
     page, status: page === 'race' ? 'running' : page === 'results' ? 'finished' : 'idle',
     returnPage: 'home', error: null, reaction: null, recovery: null,
     telemetry: { ...useGame.getState().telemetry, elapsed: 12.34, lap: map.laps, checkpoint: 3, speed: 87, boosting: false, airborne: false, drifting: false },
-    bestTimes: { [gameRecordKey('alpine', carId)]: 51.27, [gameRecordKey('jungle', carId)]: 104.36, [gameRecordKey('snow', carId)]: 450.12 },
+    bestTimes: { [gameRecordKey('alpine', carId)]: 51.27, [gameRecordKey('jungle', carId)]: 104.36, [gameRecordKey('snow', carId)]: 450.12, [gameRecordKey('town', carId)]: 62.19 },
     result: { time: 96.52, previousBest: 104.36, newBest: true, resets: 2, mapId: map.id, laps: map.laps },
     ...extra,
   });
@@ -165,11 +165,11 @@ for (const map of GAME_MAPS) {
     }
     if (page === 'race') {
       check(`${map.id} ${page}: record uses the correct map namespace`, () => {
-        assert(html.includes(formatTime(map.id === 'snow' ? 450.12 : map.id === 'jungle' ? 104.36 : 51.27)));
+        assert(html.includes(formatTime(map.id === 'snow' ? 450.12 : map.id === 'jungle' ? 104.36 : map.id === 'town' ? 62.19 : 51.27)));
       });
     }
     if (page === 'home') {
-      check(`${map.id} landing: all three stories, SVG art and creator footer stay together`, () => {
+      check(`${map.id} landing: all four stories, SVG art and creator footer stay together`, () => {
         for (const road of GAME_MAPS) assert(html.includes(`id="road-${road.id}"`));
         assert(html.includes('Waqar Ahmed') && html.includes('https://github.com/Waqar-743/WindWay'));
         assert(html.includes('windway-landing') && !html.includes('scene-shell'));

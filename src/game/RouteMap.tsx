@@ -8,7 +8,7 @@ import { analyzeCurveCorners } from './trackAnalysis';
 import './route-map.css';
 import './live-map.css';
 
-type MapId = 'alpine' | 'jungle' | 'snow';
+type MapId = 'alpine' | 'jungle' | 'snow' | 'town';
 type Point = { x: number; y: number };
 
 export type RouteMapProps = {
@@ -60,6 +60,8 @@ type RouteGeometry = {
 };
 
 const PROFILES: Record<MapId, RouteProfile> = {
+  town: { code: 'OLD–04', environment: 'Foundry Quarter', road: 'Worn asphalt', discipline: 'Street circuit',
+    startName: 'Market Square', finishName: 'Market Square', shortStart: 'S / F', shortFinish: 'S / F' },
   alpine: {
     code: 'ALP–01', environment: 'Alpine valley', road: 'Asphalt circuit', discipline: 'Grand touring circuit',
     startName: 'Village start / finish', finishName: 'Village start / finish', shortStart: 'S / F', shortFinish: 'S / F',
@@ -361,7 +363,7 @@ export function RouteMap({ mapId, className = '', compact = false, showTelemetry
       </g>
       <g className="route-map__contours" aria-hidden="true">{CONTOURS.map((contour, index) => <path d={contour} key={index} />)}</g>
 
-      {id === 'alpine' ? <AlpineTerrain /> : id === 'jungle' ? <JungleTerrain /> : <SnowTerrain />}
+      {id === 'town' ? null : id === 'alpine' ? <AlpineTerrain /> : id === 'jungle' ? <JungleTerrain /> : <SnowTerrain />}
 
       <g className="route-map__road" fill="none" strokeLinejoin="round" strokeLinecap="round" aria-hidden="true">
         <path d={route.path} className="route-map__road-glow" filter={live ? undefined : `url(#${glowId})`} />

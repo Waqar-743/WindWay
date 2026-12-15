@@ -6,7 +6,7 @@ import { rebuildSnowCourse } from './snowCourse';
 import { activateLevel, checkpointCount, currentLevel } from './levels';
 
 export interface GameMap {
-  id: 'alpine' | 'jungle' | 'snow'; name: string; region: string; description: string;
+  id: 'alpine' | 'jungle' | 'snow' | 'town'; name: string; region: string; description: string;
   laps: number; pack: 'cartoon-pack' | 'jungle-pack' | 'snow-pack'; character: string;
   mode?: 'ascent';
   theme: { ink: string; paper: string; accent: string; leaf: string; sky: string; road: string; water: string };
@@ -38,6 +38,12 @@ export const GAME_MAPS: GameMap[] = [
       [-80, 240, -350], [180, 255, -330], [300, 268, -430], [80, 282, -520], [-160, 296, -500],
       [-240, 309, -610], [-40, 322, -690], [160, 337, -660], [220, 350, -760], [0, 365, -840], [-70, 365, -900]]
       .map(([x, y, z]) => new THREE.Vector3(x, y, z)) },
+  { id: 'town', name: 'Old Town', region: 'Foundry Quarter', laps: 1, pack: 'cartoon-pack', character: 'wild-haired-driver',
+    description: 'Follow worn shopfronts, iron lamps and faded cinema signs through a winding street circuit in the Foundry Quarter.',
+    theme: { ink: '#453129', paper: '#eed4b3', accent: '#df8c55', leaf: '#747963', sky: '#e2b596', road: '#514742', water: '#657775' },
+    points: [[0, 421], [118, 423], [196, 368], [175, 278], [236, 207], [188, 104], [73, 94], [8, 164],
+      [-86, 134], [-173, 73], [-247, 160], [-202, 242], [-116, 279], [-150, 372], [-92, 422]]
+      .map(([x, z]) => new THREE.Vector3(x, 1, z)) },
 ];
 
 export const mapById = (id: string): GameMap => GAME_MAPS.find((map) => map.id === id) ?? GAME_MAPS[0];

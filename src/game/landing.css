@@ -251,7 +251,7 @@
 .windway-landing .wl-route-picker fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 
 /* ── Route select cards ──────────────────────────────────────────────── */
-.windway-landing .wl-route-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px); }
+.windway-landing .wl-route-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(14px, 1.6vw, 24px); }
 .windway-landing .wl-route-card { position: relative; display: grid; perspective: 1000px; }
 .windway-landing .wl-route-card > button[aria-pressed] {
   position: relative; display: grid; grid-template-rows: auto 1fr auto; min-height: 520px; padding: 0; overflow: hidden; text-align: left; cursor: pointer;
@@ -491,7 +491,7 @@
 /* ── Responsive ──────────────────────────────────────────────────────── */
 @media (max-width: 1180px) {
   .windway-landing .wl-header nav { display: none; }
-  .windway-landing .wl-route-grid { grid-template-columns: repeat(3, minmax(260px, 1fr)); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 14px; margin: 0 calc(var(--pad) * -1); padding-inline: var(--pad); scrollbar-width: none; }
+  .windway-landing .wl-route-grid { grid-template-columns: repeat(4, minmax(260px, 1fr)); overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 14px; margin: 0 calc(var(--pad) * -1); padding-inline: var(--pad); scrollbar-width: none; }
   .windway-landing .wl-route-card { scroll-snap-align: start; }
 }
 @media (max-width: 960px) {
@@ -522,7 +522,7 @@
   .windway-landing .wl-stats strong { font-size: 58px; }
   .windway-landing .wl-stats > div { padding-right: 12px; }
   .windway-landing .wl-stats > div + div { padding-left: 14px; }
-  .windway-landing .wl-route-grid { grid-template-columns: repeat(3, 84%); }
+  .windway-landing .wl-route-grid { grid-template-columns: repeat(4, 84%); }
   .windway-landing .wl-route-card > button[aria-pressed] { min-height: 460px; }
   .windway-landing .wl-chapter-banner { min-height: 520px; clip-path: polygon(0 2%, 100% 0, 100% 98%, 0 100%); }
   .windway-landing .wl-chapter-facts dd { font-size: 30px; }

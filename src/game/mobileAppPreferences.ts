@@ -10,6 +10,7 @@ export const APP_MAPS = [
   { id: 'alpine', name: 'Alpine Valley', difficulty: 'Easy', laps: 1, art: 'site/route-alpine-800.webp', description: 'Flowing corners, pine forests and a boost ramp. The best place to learn the car.' },
   { id: 'jungle', name: 'Canopy Run', difficulty: 'Medium', laps: 2, art: 'site/route-jungle-800.webp', description: 'Two laps through the jungle with river crossings and a boost jump.' },
   { id: 'snow', name: 'Frostbite Ascent', difficulty: 'Hard', laps: 1, art: 'site/route-snow-800.webp', description: 'A one-way summit climb with switchbacks, black ice and snow hurdles.' },
+  { id: 'town', name: 'Old Town', difficulty: 'Medium', laps: 1, art: 'site/route-town-800.webp', description: 'A street circuit between faded storefronts and vintage lamps.' },
 ] as const;
 
 export const APP_CREW = [
@@ -72,7 +73,7 @@ export function defaultBrowserAppState(): BrowserAppState {
       sensitivity: 1, invertTilt: false, haptics: true, reducedMotion: false,
     },
     savedRun: null,
-    completedLevels: { alpine: [], jungle: [], snow: [] },
+    completedLevels: { alpine: [], jungle: [], snow: [], town: [] },
     bestTimes: {},
   };
 }
