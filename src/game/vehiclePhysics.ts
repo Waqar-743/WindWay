@@ -1,3 +1,4 @@
+import type { inventory } from './items';
 import * as THREE from 'three';
 import type { RapierContext, RapierRigidBody } from '@react-three/rapier';
 import { driveVelocity, type DrivingInput } from './driving';
@@ -78,7 +79,7 @@ export function readHeading(body: RapierRigidBody, tools: ReturnType<typeof crea
 }
 
 /** Stable arcade ground adhesion, shared by the live game and physics tests. */
-export function stepVehicleMotion(body: RapierRigidBody, _world: RapierContext['world'], tools: ReturnType<typeof createMotionTools>, car: GameCar, input: DrivingInput, dt = PHYSICS_STEP) {
+export function stepVehicleMotion(body: RapierRigidBody, _world: RapierContext['world'], tools: ReturnType<typeof createMotionTools>, car: GameCar, input: DrivingInput, dt = PHYSICS_STEP, effects?: ReturnType<typeof inventory>) {
   const position = body.translation(), velocity = body.linvel();
   const yaw = readHeading(body, tools), sin = Math.sin(yaw), cos = Math.cos(yaw);
   const nearest = nearestTrackPoint(position.x, position.z);
@@ -119,11 +120,14 @@ export function stepVehicleMotion(body: RapierRigidBody, _world: RapierContext['
     if (landing) { jump.airborne = false; jump.airTime = 0; grounded = true; }
     else grounded = false;
   }
-  const boosting = jump.boostRemaining > 0;
-  const boostedForward = boostStarted ? Math.min(car.topSpeed * 1.28, Math.max(BOOST_JUMP.minimumBoostSpeed, forward + BOOST_JUMP.speedGain)) : forward;
-  const speedLimit = boosting ? car.topSpeed * 1.28 : Math.max(car.topSpeed * surface.speed, forward - dt * 8);
+  const boosting = jump.boostRemaining > 0 || !!effects?.boost;
+  const boostedForward = effects?.boostKick ? Math.min(car.topSpeed * 1.28, Math.max(0, forward) + 11) : boostStarted ? Math.min(car.topSpeed * 1.28, Math.max(BOOST_JUMP.minimumBoostSpeed, forward + BOOST_JUMP.speedGain)) : forward;
+  if (effects) effects.boostKick = false;
+  const speedLimit = effects?.slow ? Math.max(car.topSpeed * 0.46, forward - 28 * dt) : boosting ? car.topSpeed * 1.28 : Math.max(car.topSpeed * surface.speed, forward - dt * 8);
   const driving = driveVelocity(boostedForward, lateral, input, { ...car, topSpeed: speedLimit,
-    grip: car.grip * surface.grip, braking: car.braking * surface.braking, acceleration: car.acceleration * surface.acceleration, steering: car.steering * surface.steering }, onRoad, grounded, dt);
+    grip: car.grip * surface.grip * (effects?.skid ? 0.07 : 1), braking: car.braking * surface.braking, acceleration: car.acceleration * surface.acceleration * (effects?.boost ? 2.6 : 1), steering: car.steering * surface.steering }, onRoad, grounded, dt);
+  if (effects?.swerve) { driving.lateral += 34 * dt; driving.yawRate += 0.82; }
+  if (effects?.skid) driving.yawRate += Math.sin(effects.skid * 5.4) * 2.8;
   const vx = sin * driving.forward + cos * driving.lateral;
   const vz = cos * driving.forward - sin * driving.lateral;
   let vy = launched ? BOOST_JUMP.launchVelocity : velocity.y;

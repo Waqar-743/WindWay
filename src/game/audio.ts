@@ -113,11 +113,16 @@ class WindwayAudio {
     this.ambienceGain?.gain.setTargetAtTime(running ? settings.sound * (0.08 + Math.min(0.14, Math.abs(speed) * 0.003)) : 0, now, 0.25);
   }
 
-  chime(kind: 'checkpoint' | 'finish' | 'countdown' | 'crash' | 'jump' | 'boost') {
+  chime(kind: import('./items').Cue | 'checkpoint' | 'finish' | 'countdown' | 'crash' | 'jump' | 'boost') {
     if (!this.context) return;
     const sound = useGame.getState().settings.sound;
     if (!sound) return;
-    const notes = kind === 'finish'
+    const tones: Record<string, number[]> = {
+      Ball: [370, 660], Oil: [260, 180, 94], Spikes: [970, 750], Boost: [300, 590, 880],
+      Shield: [440, 660, 880, 1320], Block: [1175, 880, 1175],
+      Pickup: [740, 988], Impact: [112, 48], Skid: [421, 337, 239], Puncture: [940, 120, 72],
+    };
+    const notes = tones[kind] ?? (kind === 'finish'
       ? [392, 494, 587, 784, 988]
       : kind === 'checkpoint'
         ? [523, 784]
@@ -127,7 +132,7 @@ class WindwayAudio {
             ? [86, 48]
             : kind === 'jump'
               ? [294, 440, 587]
-              : [440];
+              : [440]);
     notes.forEach((frequency, index) => {
       const context = this.context!;
       const oscillator = context.createOscillator();

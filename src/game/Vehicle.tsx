@@ -2,6 +2,7 @@ import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, RigidBody, useBeforePhysicsStep, useRapier, type RapierRigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
+import RaceItems from './RaceItems';
 import Rivals from './Rivals';
 import { classify, createRace, saveField, updateField } from './race';
 import CarVisual, { type CarMotion } from './CarVisual';
@@ -12,7 +13,7 @@ import { advanceRaceGate, crossedGate } from './driving';
 import { currentMap } from './maps';
 import { BODY_HALF_EXTENTS, BODY_OFFSET_Y, createMotionTools, getRespawnPose, PHYSICS_STEP, readHeading, recoveryReason, resetVehicleBody, RIDE_HEIGHT, stepVehicleMotion, type RecoveryReason } from './vehiclePhysics';
 import { BOOST_JUMP, jumpSample } from './trackFeatures';
-import { clearInput, drivingInput } from './input';
+import { consumeFire, clearInput, drivingInput } from './input';
 import { useGame } from './store';
 import { renderedVehicle, vehicleFrame } from './runtime';
 import { gameAudio } from './audio';
@@ -91,7 +92,7 @@ export default function Vehicle() {
       const targetSpeed = !TRACK_CLOSED ? (bend > 0.3 || Math.abs(error) > 0.25 ? 7 : surfaceAt(nearest.progress).kind === 'black-ice' ? 11 : 16) : Math.abs(error) > 0.45 ? 22 : 33;
       input = { throttle: forward < targetSpeed, brake: forward > targetSpeed + 2, left: error > 0.025, right: error < -0.025, handbrake: false };
     }
-    const { position, velocity, yaw, nearest, grounded, driving, drifting, boosting, boostStarted, launched, surface } = stepVehicleMotion(rb, world, vectors.current, car, input, dt);
+    const { position, velocity, yaw, nearest, grounded, driving, drifting, boosting, boostStarted, launched, surface } = stepVehicleMotion(rb, world, vectors.current, car, input, dt, race.player);
     race.player.offset = (position.x - nearest.point.x) * nearest.right.x + (position.z - nearest.point.z) * nearest.right.z;
     const local = race.player, before = rb.linvel();
     local.angle = yaw - nearest.yaw;
@@ -99,6 +100,7 @@ export default function Vehicle() {
     const along = local.speed = before.x * nearest.tangent.x + before.z * nearest.tangent.z;
     const across = local.sideSpeed = before.x * nearest.right.x + before.z * nearest.right.z;
     const offset = local.offset;
+    race.fire = consumeFire();
     updateField(race, state.elapsed, state.lap, state.checkpoint, nearest.progress);
     const dz = local.distance - nearest.progress * TRACK_LENGTH, dx = local.offset - offset;
     if (dz || dx) {
@@ -113,7 +115,7 @@ export default function Vehicle() {
       vehicleFrame.shake = 0.42;
     }
     if (local.impact) rb.setAngvel({ x: 0, y: driving.yawRate + local.kick * 5, z: 0 }, true);
-    for (const cue of race.cues) if (cue === 'crash') gameAudio.chime(cue);
+    for (const cue of race.cues) gameAudio.chime(cue);
     race.cues.length = 0;
     state.stuckTime = (input.throttle || input.brake) && !input.handbrake && Math.hypot(velocity.x, velocity.z) < 1.2 ? state.stuckTime + dt : 0;
     // A flat end cap can pin the nose before the car has enough speed to steer.
@@ -202,7 +204,7 @@ export default function Vehicle() {
     }
   });
 
-  return <><Rivals race={race} /><RigidBody
+  return <><RaceItems race={race} /><Rivals race={race} /><RigidBody
     ref={body} name="player" position={initialPosition} rotation={[0, initialPose.yaw, 0]}
     colliders={false} enabledRotations={[false, true, false]} linearDamping={0.02}
     angularDamping={2} canSleep={false} ccd
