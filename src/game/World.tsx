@@ -771,12 +771,28 @@ export const TrackSurface = memo(() => {
   const asphalt = useMemo(() => surfaceTexture('asphalt', gl.capabilities.getMaxAnisotropy()), [gl]);
   const roughnessMap = useMemo(() => roadRoughnessTexture(gl.capabilities.getMaxAnisotropy()), [gl]);
   const road = useMemo(() => worldSurfaceUV(ribbonGeometry(ROAD_WIDTH), 5), []);
-  const shoulder = useMemo(() => ribbonGeometry(ROAD_WIDTH + 3, 0, -0.09), []);
+  const shoulder = useMemo(() => worldSurfaceUV(ribbonGeometry(ROAD_WIDTH + 10, 0, -0.09), 3), []);
   const leftLine = useMemo(() => ribbonGeometry(0.24, -ROAD_WIDTH / 2 + 0.4, 0.035), []);
   const rightLine = useMemo(() => ribbonGeometry(0.24, ROAD_WIDTH / 2 - 0.4, 0.035), []);
   const tireTracks = useMemo(() => [-1, 1].map((side) => ribbonGeometry(0.48, side * 1.85, 0.014)), []);
   const outerStrips = useMemo(() => [-1, 1].map((side) => ribbonGeometry(0.12, side * (ROAD_WIDTH / 2 + 1.28), -0.045)), []);
-  const marks = useMemo(() => TRACK_POINTS.filter((_, i) => i % 4 === 0).map(({ point, yaw }) => ({ position: [point.x, point.y + 0.038, point.z] as [number, number, number], scale: [0.18, 0.025, 2.6] as [number, number, number], rotation: yaw })), []);
+  const marks = useMemo(() => TRACK_POINTS.filter((_, i) => i % 4 === 0).map(({ point, yaw }) => ({ position: [point.x, point.y + 0.038, point.z] as [number, number, number], scale: [0.24, 0.025, 3.1] as [number, number, number], rotation: yaw })), []);
+  const verge = useMemo(() => {
+    const stones: InstancePoint[] = [], foliage: InstancePoint[] = [];
+    const random = seededRandom(snow ? 710 : jungle ? 618 : 405);
+    if (id !== 'town') TRACK_POINTS.forEach(({ point, right, yaw }, index) => {
+      if (index % (snow ? 7 : 5) || (!snow && Math.abs(point.z) < 42)) return;
+      const side = index % 2 ? 1 : -1;
+      const p = point.clone().addScaledVector(right, side * (ROAD_WIDTH / 2 + 4.8 + random() * 0.8));
+      const size = 0.4 + random() * 0.6;
+      stones.push({ position: [p.x, p.y - 0.22, p.z], rotation: yaw, scale: [size, size * (snow ? 1.1 : 0.6), size * 1.6] });
+      if (!snow) for (let n = 0; n < 3; n++) {
+        const h = (jungle ? 1.2 : 0.4) * (0.5 + random());
+        foliage.push({ position: [p.x + random() - 0.5, p.y + h * 0.35, p.z + random() - 0.5], rotation: yaw + n, scale: [0.32, h, 0.32] });
+      }
+    });
+    return { stones, foliage };
+  }, [id, jungle, snow]);
   const delineators = useMemo(() => {
     const posts: InstancePoint[] = [], reflectors: InstancePoint[] = [];
     const stride = id === 'snow' ? 18 : 12;
@@ -815,12 +831,15 @@ export const TrackSurface = memo(() => {
   useEffect(() => () => { asphalt.dispose(); roughnessMap.dispose(); }, [asphalt, roughnessMap]);
   useEffect(() => () => { road.dispose(); shoulder.dispose(); leftLine.dispose(); rightLine.dispose(); tireTracks.forEach((geometry) => geometry.dispose()); outerStrips.forEach((geometry) => geometry.dispose()); kerbs.forEach((geometry) => geometry.dispose()); }, [road, shoulder, leftLine, rightLine, tireTracks, outerStrips, kerbs]);
   return <>
-    <mesh geometry={shoulder} receiveShadow><meshStandardMaterial color={snow ? '#4b5b67' : jungle ? '#46503e' : '#8e8878'} roughness={0.94} metalness={0.04} /></mesh>
-    <RigidBody type="fixed" colliders="trimesh" friction={0.8}><mesh geometry={road} receiveShadow><meshStandardMaterial color={snow ? '#25303a' : jungle ? '#2a3531' : '#323940'} map={asphalt} bumpMap={asphalt} bumpScale={snow ? 0.036 : 0.044} roughnessMap={roughnessMap} roughness={snow ? 0.54 : 0.88} metalness={snow ? 0.08 : 0.05} envMapIntensity={snow ? 0.62 : 0.44} side={THREE.DoubleSide} /></mesh></RigidBody>
+    <mesh geometry={shoulder} receiveShadow><meshStandardMaterial map={asphalt} color={snow ? '#cee6f5' : jungle ? '#617d40' : id === 'town' ? '#817669' : '#baa16e'} roughness={0.94} metalness={0.04} /></mesh>
+    <RigidBody type="fixed" colliders="trimesh" friction={0.8}><mesh geometry={road} receiveShadow><meshStandardMaterial color={snow ? '#25303a' : jungle ? '#2a3531' : id === 'town' ? '#63544b' : '#323940'} map={asphalt} bumpMap={asphalt} bumpScale={snow ? 0.036 : 0.044} roughnessMap={roughnessMap} roughness={snow ? 0.54 : 0.88} metalness={snow ? 0.08 : 0.05} envMapIntensity={snow ? 0.62 : 0.44} side={THREE.DoubleSide} /></mesh></RigidBody>
     {tireTracks.map((geometry, index) => <mesh key={index} geometry={geometry}><meshBasicMaterial color={snow ? '#111a22' : '#0f1615'} transparent opacity={snow ? 0.24 : 0.22} depthWrite={false} /></mesh>)}
     {outerStrips.map((geometry, index) => <mesh key={index} geometry={geometry}><meshBasicMaterial color={snow ? '#f08b5b' : accent} transparent opacity={snow ? 0.78 : 0.62} /></mesh>)}
     <mesh geometry={leftLine}><meshBasicMaterial color="#f5f8f2" /></mesh><mesh geometry={rightLine}><meshBasicMaterial color="#f5f8f2" /></mesh>
     {kerbs.map((geometry, index) => <mesh key={index} geometry={geometry} receiveShadow><meshLambertMaterial vertexColors /></mesh>)}
+    <Instances points={verge.stones} kind="rock" color={snow ? '#c7d7e3' : jungle ? '#526146' : '#998976'} shadows={false} />
+    <Instances points={verge.foliage} kind="cone" color={jungle ? '#337439' : '#b5a45b'} shadows={false} />
+    <Instances points={delineators.reflectors.map(p => ({ ...p, position: [p.position[0], p.position[1] + 0.3, p.position[2]], scale: [0.09, 0.55, 0.09] }))} kind="box" color={theme.ink} shadows={false} />
     <Instances points={marks} kind="box" color={snow ? '#f7c95c' : jungle ? '#d6e8a7' : '#e8ddaf'} />
     <Instances points={delineators.posts} kind="box" color={GRAPHITE} shadows={false} />
     <Instances points={delineators.reflectors} kind="box" color={accent} colors={[accent, LIME]} shadows={false} />

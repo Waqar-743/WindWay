@@ -6,21 +6,23 @@ import { seededRandom } from './track';
 
 const atmospheres = {
   town: { zenith: '#414054', midSky: '#b38878', horizon: '#ffc582', glow: '#ffb764', ridge: '#74554a', ground: '#685448', fog: '#ceab92', near: 70, far: 390 },
-  alpine: { zenith: '#164575', midSky: '#4f97c8', horizon: '#f5dcb4', glow: '#ffdf9e', ridge: '#587882', ground: '#638458', fog: '#dfece6', near: 320, far: 1120 },
-  jungle: { zenith: '#0e374a', midSky: '#357774', horizon: '#b8d4ac', glow: '#ffe19e', ridge: '#1a4531', ground: '#123123', fog: '#89b396', near: 145, far: 570 },
-  snow: { zenith: '#153e6a', midSky: '#4e84b2', horizon: '#d6e7f2', glow: '#ffe1be', ridge: '#607f98', ground: '#708b9e', fog: '#c1d6e3', near: 390, far: 2100 },
+  alpine: { zenith: '#133664', midSky: '#529ed3', horizon: '#ffcd91', glow: '#ffdf9e', ridge: '#587882', ground: '#638458', fog: '#dfece6', near: 320, far: 1120 },
+  jungle: { zenith: '#104662', midSky: '#439992', horizon: '#ffe6af', glow: '#ffe19e', ridge: '#1a4531', ground: '#123123', fog: '#89b396', near: 145, far: 570 },
+  snow: { zenith: '#142f60', midSky: '#6089c0', horizon: '#ffdcd2', glow: '#ffe1be', ridge: '#607f98', ground: '#708b9e', fog: '#c1d6e3', near: 390, far: 2100 },
 };
 
 /** A local panoramic sky doubles as the car's reflection source. No HDR download
  * or per-frame reflection pass is needed, including in the offline Android APK. */
 export default function SceneAtmosphere({ mapId, fogScale = 1 }: { mapId: keyof typeof atmospheres; fogScale?: number }) {
-  const { gl, scene, invalidate } = useThree();
+  const { scene, invalidate } = useThree();
   const palette = atmospheres[mapId];
   const sky = useMemo(() => {
     const canvas = document.createElement('canvas');
-    canvas.width = 1536; canvas.height = 768;
-    const w = canvas.width, h = canvas.height;
+    const w = 1536, h = 768;
+    const resolution = fogScale <= 0.6 ? 0.5 : 1;
+    canvas.width = w * resolution; canvas.height = h * resolution;
     const context = canvas.getContext('2d')!;
+    context.scale(resolution, resolution);
     const gradient = context.createLinearGradient(0, 0, 0, h);
     gradient.addColorStop(0, palette.zenith);
     gradient.addColorStop(0.28, palette.midSky);
@@ -186,18 +188,18 @@ export default function SceneAtmosphere({ mapId, fogScale = 1 }: { mapId: keyof 
     texture.mapping = THREE.EquirectangularReflectionMapping;
     texture.colorSpace = THREE.SRGBColorSpace;
     return texture;
-  }, [mapId, palette]);
+  }, [mapId, palette, fogScale]);
   useEffect(() => {
-    const generator = new THREE.PMREMGenerator(gl);
-    const reflection = generator.fromEquirectangular(sky);
     const oldBackground = scene.background, oldEnvironment = scene.environment;
-    scene.background = sky; scene.environment = reflection.texture;
-    generator.dispose(); invalidate();
+    // Three caches the reflection map for equirectangular environment textures.
+    // Let the renderer create it on first use rather than on every effect mount.
+    scene.background = sky; scene.environment = sky;
+    invalidate();
     return () => {
       scene.background = oldBackground; scene.environment = oldEnvironment;
-      reflection.dispose(); sky.dispose();
+      sky.dispose();
     };
-  }, [gl, scene, sky, invalidate]);
+  }, [scene, sky, invalidate]);
   // Anything beyond the fog's end is pure fog colour, so the scenery cells skip it.
   activeTier.drawDistance = palette.far * fogScale;
   return <fog attach="fog" args={[palette.fog, palette.near * fogScale, palette.far * fogScale]} />;
