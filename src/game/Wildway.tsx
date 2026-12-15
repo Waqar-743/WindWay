@@ -189,40 +189,44 @@ function PauseMenu() {
 }
 
 function Results() {
-  const result = useGame((state) => state.result); const car = carById(useGame((state) => state.selectedCar)); const reducedMotion = useGame((state) => state.settings.reducedMotion);
+  const result = useGame((state) => state.result); const reducedMotion = useGame((state) => state.settings.reducedMotion);
   if (!result) return null;
-  const map = mapById(result.mapId); const jungle = map.id === 'jungle', snow = map.mode === 'ascent';
+  const map = mapById(result.mapId); const snow = map.mode === 'ascent';
   const grade = evaluateRunGrade(result.time, result.resets, result.mapId, result.level ?? 0);
   const nextLevel = LEVELS.find((lvl) => lvl.id === (result.level ?? 0) + 1);
-  return <main className="results-page"><section className="results-card">
-    {!reducedMotion && <div className="confetti" aria-hidden="true">{Array.from({ length: 24 }, (_, i) => <i key={i} style={{ '--i': i, '--color': ['#f2a93b', '#e36d2b', '#f5efe6', '#d9a438'][i % 4] } as CSSProperties} />)}</div>}
-    {grade.tier === 'PLATINUM' || grade.tier === 'GOLD'
-      ? <img src={`${import.meta.env.BASE_URL}branding/medal-gold.svg`} alt={`${grade.tier} medal`} className="results-trophy results-medal" draggable={false} />
-      : <Art name="winner-trophy" className="results-trophy" />}
-    <div className="result-badges">
-      <span className="result-badge">{result.newBest ? 'A FRESH PERSONAL BEST' : snow ? 'SUMMIT CONQUERED' : jungle ? 'CANOPY CONQUERED' : 'VALLEY CONQUERED'}</span>
-      <span className={`result-grade result-grade--${grade.tier.toLowerCase()}`}>{grade.headline}</span>
-    </div>
-    <h1 data-page-title tabIndex={-1}>{snow ? <>You took<br />the <em>high road.</em></> : <>Well, that<br />was <em>wild.</em></>}</h1>
-    <p>{car.name} · {map.name} · {snow ? 'summit climb' : `${result.laps} ${result.laps === 1 ? 'lap' : 'laps'}`} · Level {result.level ?? 0}</p>
-    <strong className="result-time">{formatTime(result.time)}</strong>
-    <div className="result-details">
-      <div><span>PREVIOUS {snow ? 'SUMMIT' : jungle ? 'JUNGLE' : 'ALPINE'} BEST</span><strong>{result.previousBest ? formatTime(result.previousBest) : 'Your very first finish'}</strong></div>
-      <div><span>ROAD RECOVERIES</span><strong>{String(result.resets).padStart(2, '0')}</strong></div>
-      {typeof result.topSpeed === 'number' && result.topSpeed > 0 && <div><span>PEAK SPEED</span><strong>{Math.round(result.topSpeed)} km/h</strong></div>}
-      {typeof result.driftTime === 'number' && result.driftTime > 0.2 && <div><span>DRIFT TIME</span><strong>{result.driftTime.toFixed(1)} s</strong></div>}
-    </div>
+  const rows = result.standings ?? [];
+  return <main className="results-page"><section className="classification">
+    {!reducedMotion && <div className="confetti" aria-hidden="true">{Array.from({ length: 16 }, (_, i) => <i key={i} style={{ '--i': i, '--color': '#f2a93b' } as CSSProperties} />)}</div>}
+    <p className="ww-eyebrow">{map.name} · {snow ? 'summit climb' : result.laps === 1 ? '1 lap' : '2 laps'} · {useGame.getState().difficulty} · Level {result.level}</p>
+    <Art name="winner-trophy" className="classification-trophy" />
+    <h1 data-page-title tabIndex={-1}>Race results</h1>
+    <div className="standings-scroll"><table>
+      <thead><tr><th>Place</th><th>Driver</th><th>Car / color</th>
+        {!snow && Array.from({ length: map.laps }, (_, i) => <th key={i}>Lap {i + 1}</th>)}
+        <th>Total</th><th>Gap</th></tr></thead>
+      <tbody>{rows.map((row, i) => <tr key={row.name} className={row.name === 'You' ? 'your-result' : ''}>
+        <td>{['1st', '2nd', '3rd', '4th', '5th'][i]}</td><th scope="row">{row.name}{!i && ' ★'}</th>
+        <td><i style={{ background: row.color }} />{row.model} · {row.paint}</td>
+        {!snow && Array.from({ length: map.laps }, (_, n) => <td key={n}>{row.splits[n] === undefined ? '—' : formatTime(row.splits[n])}</td>)}
+        <td>{formatTime(row.time)}</td><td>{i ? '+' + formatTime((Math.round(row.time * 100) - Math.round(rows[0].time * 100)) / 100) : 'Winner'}</td>
+      </tr>)}</tbody>
+    </table></div>
+    <p>{useGame.getState().telemetry.points ?? 0} pickup points · {grade.headline} · {result.newBest ? 'Personal best' : 'Best ' + formatTime(result.previousBest ?? result.time)} · {result.resets} recoveries · {Math.round(result.topSpeed ?? 0)} km/h peak</p>
+    <div className="classification-actions">
     {isNativeGame() ? <>
       {nextLevel
         ? <button className="ww-button ww-primary" onClick={() => window.WindwayMobile?.command('nextLevel')}><MobileIcon name="play" />Advance to Level {nextLevel.id} · {nextLevel.name}</button>
-        : <button className="ww-button ww-primary" onClick={() => window.WindwayMobile?.command('restart')}><MobileIcon name="play" />Drive again</button>}
-      {nextLevel && <button className="ww-button result-replay" onClick={() => window.WindwayMobile?.command('restart')}>Replay Level {result.level ?? 0}</button>}
-      <button className="back-link" onClick={() => window.WindwayMobile?.command('menu')}>Back to lobby</button>
+        : <button className="ww-button ww-primary" onClick={() => window.WindwayMobile?.command('restart')}><MobileIcon name="play" />Restart</button>}
+      {nextLevel && <button className="ww-button result-replay" onClick={() => window.WindwayMobile?.command('restart')}>Restart</button>}
+      <button className="back-link" onClick={() => window.WindwayMobile?.command('changeMap')}>Change map</button>
+      <button className="back-link" onClick={() => window.WindwayMobile?.command('menu')}>Main menu</button>
     </> : <>
-      {nextLevel ? <button className="ww-button ww-primary" onClick={() => { void gameAudio.unlock(); const g = useGame.getState(); g.selectLevel(nextLevel.id); g.startRace(); }}>Advance to Level {nextLevel.id} · {nextLevel.name} <span aria-hidden="true">↗</span></button> : <StartButton>One more for the road</StartButton>}
-      {nextLevel && <StartButton className="result-replay">Replay Level {result.level ?? 0}</StartButton>}
-      <button className="back-link" onClick={() => useGame.getState().navigate('garage')}>Try a different attitude →</button>
+      <button className="ww-button ww-primary" onClick={() => useGame.getState().startRace()}>Restart</button>
+      <button className="ww-button" onClick={() => useGame.getState().openPicker()}>Change map</button>
+      <button className="ww-button" onClick={() => useGame.getState().navigate('home')}>Main menu</button>
+      {nextLevel && <button className="back-link" onClick={() => { const g = useGame.getState(); g.selectLevel(nextLevel.id); g.startRace(); }}>Advance to Level {nextLevel.id}</button>}
     </>}
+    </div>
   </section></main>;
 }
 
