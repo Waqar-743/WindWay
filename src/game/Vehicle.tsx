@@ -113,6 +113,8 @@ export default function Vehicle() {
       vehicleFrame.shake = 0.42;
     }
     if (local.impact) rb.setAngvel({ x: 0, y: driving.yawRate + local.kick * 5, z: 0 }, true);
+    for (const cue of race.cues) if (cue === 'crash') gameAudio.chime(cue);
+    race.cues.length = 0;
     state.stuckTime = (input.throttle || input.brake) && !input.handbrake && Math.hypot(velocity.x, velocity.z) < 1.2 ? state.stuckTime + dt : 0;
     // A flat end cap can pin the nose before the car has enough speed to steer.
     // Back away once, towards the lane. Leave normal steering and reverse alone.
