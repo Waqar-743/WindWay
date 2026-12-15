@@ -1,4 +1,5 @@
 import './competition.css';
+import RacePicker from './RacePicker';
 import { lazy, memo, Suspense, useEffect, useReducer, useRef, useState, type CSSProperties } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { useGame, type Page } from './store';
@@ -39,7 +40,7 @@ function Brand({ light = false }: { light?: boolean }) {
   return <button className={`brand ${light ? 'brand-light' : ''}`} onClick={() => useGame.getState().navigate('home')} aria-label="Windway home"><svg className="brand-mark" viewBox="0 0 40 40" aria-hidden="true"><path d="M8 30 16 9h5l-4 11h10l5-11h5l-8 21h-5l4-11H18l-5 11Z" fill="currentColor" /></svg><span>WINDWAY<small>DRIVE BEYOND THE EXPECTED</small></span></button>;
 }
 function StartButton({ children = 'Let’s drive', className = '' }: { children?: React.ReactNode; className?: string }) {
-  return <button className={`ww-button ww-primary ${className}`} onClick={() => { void gameAudio.unlock(); useGame.getState().startRace(); }}>{children}<span aria-hidden="true">↗</span></button>;
+  return <button className={`ww-button ww-primary ${className}`} onClick={() => useGame.getState().openPicker()}>{children}<span aria-hidden="true">↗</span></button>;
 }
 function PageTitle({ children, eyebrow }: { children: React.ReactNode; eyebrow: string }) {
   return <div className="page-title-block"><p className="ww-eyebrow">{eyebrow}</p><h1 className="page-title" data-page-title tabIndex={-1}>{children}</h1></div>;
@@ -69,9 +70,7 @@ function Home() {
   const startMap = (id: string) => {
     const game = useGame.getState();
     if (game.status !== 'idle' && game.status !== 'finished') return;
-    game.selectMap(id);
-    void gameAudio.unlock();
-    useGame.getState().startRace();
+    game.openPicker(id);
   };
   return <LandingStory selectedMap={selectedMap} selectedLevel={selectedLevel} levelSelector={<LevelSelector />} selectedCarName={car.name} reducedMotion={reducedMotion}
     onChooseMap={(id) => useGame.getState().selectMap(id)} onStartMap={startMap}
@@ -340,6 +339,7 @@ export default function Windway() {
   const page = useGame((state) => state.page); const status = useGame((state) => state.status); const countdown = useGame((state) => state.countdown);
   const error = useGame((state) => state.error); const reducedMotion = useGame((state) => state.settings.reducedMotion);
   const map = mapById(useGame((state) => state.selectedMap));
+  const picker = useGame(state => state.picker);
   const [attempt, setAttempt] = useState(0);
   const racing = page === 'race' || page === 'results';
   useEffect(() => () => gameAudio.close(), []);
@@ -370,6 +370,13 @@ export default function Windway() {
     {page !== 'home' && <div className={`scene-shell ${['settings', 'howto', 'map'].includes(page) ? 'scene-muted' : ''}`} aria-label={`Interactive 3D ${map.region}`}><ViewerErrorBoundary resetKey={String(attempt)} onError={(issue) => useGame.getState().setError(issue.message || 'This world could not load. Please try again.')}><Suspense fallback={page === 'race' ? null : <div className="scene-loadscreen"><TrackLoader label={`Opening ${map.name}…`} reducedMotion={reducedMotion} /></div>}><GameScene attempt={attempt} /></Suspense></ViewerErrorBoundary></div>}
     {!racing && page !== 'home' && <Header />}
     {page === 'home' && !isNativeGame() && <Home />}{page === 'garage' && <Garage />}{page === 'map' && <Valley />}{page === 'settings' && <SettingsPage />}{page === 'howto' && <HowTo />}{page === 'race' && <RaceHUD />}{page === 'results' && <Results />}
+    {picker && <RacePicker initial={picker} initialDifficulty={useGame.getState().difficulty}
+      close={() => useGame.getState().openPicker(null)}
+      onStart={(route, difficulty) => {
+        void gameAudio.unlock();
+        const game = useGame.getState();
+        game.selectMap(route); game.setDifficulty(difficulty); game.startRace();
+      }} />}
     {error && <div className="modal-scrim"><section className="error-card" role="alert"><Art name="crying-driver" /><p className="ww-eyebrow">A SMALL BUMP IN THE ROAD</p><h1>This world needs<br />another try.</h1><p>{error}</p><button className="ww-button ww-primary" onClick={() => { useGame.getState().setError(null); useGame.getState().setReady(false); useGame.getState().navigate('home'); setAttempt((value) => value + 1); }}>Try again <span>↗</span></button></section></div>}
   </div>;
 }
