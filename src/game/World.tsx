@@ -885,7 +885,7 @@ export const TrackSurface = memo(() => {
     </RigidBody>
     {CHALLENGE_BARRIERS.length > 0 && <SlalomMarkers />}
     <RigidBody type="fixed" colliders={false} name="barriers">
-      {TRACK_BARRIERS.map(({ id, position, yaw, halfExtents }) => <CuboidCollider key={id} position={position} rotation={[0, yaw, 0]} args={halfExtents} friction={0.2} restitution={0} />)}
+      {TRACK_BARRIERS.map(({ id, kind, position, yaw, halfExtents }) => <CuboidCollider key={id} name={kind} position={position} rotation={[0, yaw, 0]} args={halfExtents} friction={0.2} restitution={0} />)}
     </RigidBody>
     <group position={startFrame.point} rotation={[0, startFrame.yaw, 0]}>
       {[-1, 1].map((row) => Array.from({ length: 16 }, (_, index) => <mesh key={`${row}-${index}`} position={[(index - 7.5) * ROAD_WIDTH / 16, 0.045, row * 0.225]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[ROAD_WIDTH / 16, 0.45]} /><meshBasicMaterial color={(index + (row > 0 ? 1 : 0)) % 2 ? theme.paper : theme.ink} /></mesh>))}
