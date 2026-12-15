@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useLoader } from '@react-three/fiber';
 import { Billboard, useTexture } from '@react-three/drei';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
 import * as THREE from 'three';
@@ -13,7 +13,7 @@ import { CornerApexKit, CurveChevrons, GlowInstances, ProgressMarkers, RailDress
 
 const snowArt = (name: string) => `${import.meta.env.BASE_URL}snow-pack/${name}.svg`;
 const signs = ['snowman', 'snowy-tree', 'arctic-fox', 'mountain-hut', 'summit-flag', 'ice-warning', 'slalom-gate'];
-const texturesToLoad = signs.map(snowArt);
+export const texturesToLoad = signs.map(snowArt);
 
 const terrainHeight = (x: number, z: number) => {
   const nearest = nearestTrackPoint(x, z);
@@ -601,7 +601,8 @@ function IceAndHurdles() {
 }
 
 function WinterSign({ name, progress, side, size = 5 }: { name: string; progress: number; side: number; size?: number }) {
-  const texture = useTexture(snowArt(name)), frame = trackFrame(progress), p = frame.point.clone().addScaledVector(frame.right, side * (ROAD_WIDTH / 2 + size * 0.6 + 2));
+  const texture = useLoader(THREE.TextureLoader, texturesToLoad)[signs.indexOf(name)];
+  const frame = trackFrame(progress), p = frame.point.clone().addScaledVector(frame.right, side * (ROAD_WIDTH / 2 + size * 0.6 + 2));
   return <Billboard position={[p.x, p.y + size / 2, p.z]} follow lockX lockZ><mesh><planeGeometry args={[size, size]} /><meshBasicMaterial map={texture} transparent alphaTest={0.08} side={THREE.DoubleSide} /></mesh></Billboard>;
 }
 
