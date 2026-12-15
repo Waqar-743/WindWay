@@ -7,7 +7,7 @@ import { CHECKPOINTS, ROAD_WIDTH, TRACK_CLOSED, TRACK_POINTS, nearestTrackPoint,
 import { BOOST_JUMP, JUMP_STRIPES, jumpRampGeometry } from './trackFeatures';
 import { art } from './config';
 import { useGame } from './store';
-import { BRIDGE_DECK_SEGMENTS, BRIDGE_SUPPORTS, TRACK_BARRIERS } from './trackBarriers';
+import { CHALLENGE_BARRIERS, BRIDGE_DECK_SEGMENTS, BRIDGE_SUPPORTS, TRACK_BARRIERS } from './trackBarriers';
 import { currentMap } from './maps';
 import { surfaceTexture, roadRoughnessTexture, worldSurfaceUV } from './surfaceDetail';
 import AlpineTown from './AlpineTown';
@@ -763,6 +763,37 @@ const Gate = memo(function Gate({ index, active, passed, lights, label, overhead
     </group>;
 }, (a, b) => a.index === b.index && a.active === b.active && a.passed === b.passed && a.lights === b.lights && a.label === b.label);
 
+// Use the exact same pose and dimensions as the Rapier barrier, at every quality tier.
+function SlalomMarkers() {
+  const stripes = useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 256; canvas.height = 64;
+    const ctx = canvas.getContext('2d')!;
+    ctx.fillStyle = '#ffb120'; ctx.fillRect(0, 0, 256, 64);
+    ctx.fillStyle = '#201e21';
+    for (let x = -64; x < 256; x += 64) {
+      ctx.beginPath(); ctx.moveTo(x, 64); ctx.lineTo(x + 32, 0);
+      ctx.lineTo(x + 62, 0); ctx.lineTo(x + 30, 64); ctx.fill();
+    }
+    ctx.fillStyle = '#fff3cc'; ctx.fillRect(0, 0, 256, 6); ctx.fillRect(0, 58, 256, 6);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    return texture;
+  }, []);
+  useEffect(() => () => stripes.dispose(), [stripes]);
+  return <>{CHALLENGE_BARRIERS.map(({ id, halfExtents: [x, y, z], yaw, position, side }) =>
+    <group key={id} position={position} rotation={[0, yaw, 0]}>
+      <mesh castShadow>
+        <boxGeometry args={[2 * x, 2 * y, 2 * z]} />
+        <meshBasicMaterial map={stripes} toneMapped={false} />
+      </mesh>
+      <mesh position={[-side * (x - 0.19), y + 0.23, 0]}>
+        <cylinderGeometry args={[0.13, 0.17, 0.46, 8]} />
+        <meshBasicMaterial color="#ff5222" toneMapped={false} />
+      </mesh>
+    </group>)}</>;
+}
+
 export const TrackSurface = memo(() => {
   const { theme, id } = currentMap;
   const jungle = id === 'jungle', snow = id === 'snow';
@@ -852,6 +883,7 @@ export const TrackSurface = memo(() => {
     <RigidBody type="fixed" colliders={false} name="bridge-decks">
       {BRIDGE_DECK_SEGMENTS.map(({ id, position, yaw, halfExtents }) => <CuboidCollider key={id} position={position} rotation={[0, yaw, 0]} args={halfExtents} friction={0.8} restitution={0} />)}
     </RigidBody>
+    {CHALLENGE_BARRIERS.length > 0 && <SlalomMarkers />}
     <RigidBody type="fixed" colliders={false} name="barriers">
       {TRACK_BARRIERS.map(({ id, position, yaw, halfExtents }) => <CuboidCollider key={id} position={position} rotation={[0, yaw, 0]} args={halfExtents} friction={0.2} restitution={0} />)}
     </RigidBody>

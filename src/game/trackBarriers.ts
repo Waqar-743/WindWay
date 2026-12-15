@@ -44,7 +44,7 @@ export function isBridgeProgress(progress: number) {
 
 /** The bridge shoulder is a real supported deck all the way to its solid rail. */
 export function getDriveableHalfWidth(progress: number) {
-  return isBridgeProgress(progress) ? BRIDGE_DRIVEABLE_HALF_WIDTH : ROAD_WIDTH / 2 + 0.05;
+  return isBridgeProgress(progress) ? BRIDGE_DRIVEABLE_HALF_WIDTH : roadHalfWidthAt(progress) + 0.05;
 }
 
 function buildBridgeDecks(): BridgeDeckSegment[] { return TRACK_POINTS.flatMap((frame, index) => {
@@ -113,19 +113,20 @@ function buildChallengeBarriers(): TrackBarrier[] {
     for (let attempt = 0; attempt < 6 && Math.abs(frame.point.z) < 48; attempt++) { progress += 0.012; frame = trackFrame(progress); }
     if (Math.abs(frame.point.z) < 48) return [];
     const side = (index % 2 ? 1 : -1) as -1 | 1, halfWidth = roadHalfWidthAt(progress);
-    const width = halfWidth - 0.1;
+    // Keep a 3.4 m clear corridor for the 2 m wide F1 cars, even at a pinch.
+    const width = halfWidth - 1.7;
     const p = frame.point.clone().addScaledVector(frame.right, side * (halfWidth - width / 2));
     return [{ id: 'level-slalom-' + index, kind: 'challenge' as const, side, progress,
       position: [p.x, p.y + 0.65, p.z] as Position, yaw: frame.yaw, halfExtents: [width / 2, 0.65, 0.8] as Position }];
   });
 }
-export let TRACK_BARRIERS = [...buildBarriers(), ...buildChallengeBarriers()];
+export let CHALLENGE_BARRIERS = buildChallengeBarriers();
+export let TRACK_BARRIERS = [...buildBarriers(), ...CHALLENGE_BARRIERS];
 
 /** A continuous safe line for the development driver and route validation. */
 export function challengeDrivingOffset(progress: number) {
   let offset = 0;
-  for (const barrier of TRACK_BARRIERS) {
-    if (barrier.kind !== 'challenge') continue;
+  for (const barrier of CHALLENGE_BARRIERS) {
     const distance = Math.abs((((progress - barrier.progress) % 1) + 1.5) % 1 - 0.5) * TRACK_LENGTH;
     if (distance < 32) {
       const half = roadHalfWidthAt(progress), lane = Math.min((roadHalfWidthAt(barrier.progress) + 0.1) / 2, half - 1.15);
@@ -150,6 +151,7 @@ export let BRIDGE_SUPPORTS = buildSupports();
 export function rebuildTrackBarriers() {
   bridgeSegments = buildBridgeSegments();
   BRIDGE_DECK_SEGMENTS = buildBridgeDecks();
-  TRACK_BARRIERS = [...buildBarriers(), ...buildChallengeBarriers()];
+  CHALLENGE_BARRIERS = buildChallengeBarriers();
+  TRACK_BARRIERS = [...buildBarriers(), ...CHALLENGE_BARRIERS];
   BRIDGE_SUPPORTS = buildSupports();
 }

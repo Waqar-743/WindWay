@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { SNOW_ICE_ZONES } from './snowCourse';
+import { CHALLENGE_BARRIERS } from './trackBarriers';
 import { BOOST_JUMP } from './trackFeatures';
 import { TRACK_CLOSED, TRACK_LENGTH, TRACK_POINTS } from './track';
 
@@ -135,6 +136,14 @@ export function getUpcomingPaceCallout(progress: number, mapId: string, speedMs:
 
   const lookMin = 22;
   const lookMax = Math.min(155, 70 + speedMs * 1.9);
+
+  for (const barrier of CHALLENGE_BARRIERS) {
+    const distance = (barrier.progress - progress) * TRACK_LENGTH;
+    if (distance <= 0 || distance > Math.min(lookMax, 105)) continue;
+    const direction = barrier.side < 0 ? 'left' : 'right';
+    return { label: 'SLALOM', detail: 'KEEP ' + direction.toUpperCase() + ' · ' + Math.round(distance) + ' M',
+      kind: direction, distanceMetres: Math.round(distance) };
+  }
 
   // 1. Check for upcoming ice zone on Snow
   if (mapId === 'snow') {
