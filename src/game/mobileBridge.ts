@@ -65,6 +65,7 @@ export function installMobileBridge() {
     if (!started || !['loading', 'countdown', 'running', 'paused', 'recovering'].includes(state.status)) return;
     const { checkpoint, lap, elapsed, resets } = state.telemetry;
     const candidate: Record<string, unknown> = { version: 1, mapId: state.selectedMap, carId: state.selectedCar, checkpoint, lap, elapsed, resets };
+    if (state.telemetry.field) candidate.field = state.telemetry.field;
     if (state.selectedLevel > 0) candidate.level = state.selectedLevel;
     const run = validateSavedRun(candidate);
     if (!run) return;
@@ -97,6 +98,7 @@ export function installMobileBridge() {
       // Only the native host can select the bundled configuration before a run.
       state.navigate('home');
       if (resume) {
+        if (resume.field) state.setDifficulty(resume.field.difficulty);
         state.selectMap(resume.mapId);
         state.selectLevel(resume.level ?? 0);
         state.selectCar(resume.carId);
@@ -104,7 +106,7 @@ export function installMobileBridge() {
       started = true; lastSave = ''; savedAt = -Infinity;
       suspended = null; pauseWhenReady = false; previousError = null;
       lastCheckpoint = resume?.checkpoint ?? 0; lastBoosting = false;
-      state.startRace(resume ? { checkpoint: resume.checkpoint, lap: resume.lap, elapsed: resume.elapsed, resets: resume.resets } : undefined);
+      state.startRace(resume ? { field: resume.field, checkpoint: resume.checkpoint, lap: resume.lap, elapsed: resume.elapsed, resets: resume.resets } : undefined);
       useGame.setState({ cameraMode: config.cameraMode });
       void gameAudio.unlock();
     },
