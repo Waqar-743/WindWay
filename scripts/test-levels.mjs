@@ -29,6 +29,18 @@ for (const map of g.GAME_MAPS) for (const level of g.LEVELS) check(map.id + ' le
     const width = g.roadHalfWidthAt(wall.progress) * 2, gap = width - wall.halfExtents[0] * 2;
     assert(gap > g.BODY_HALF_EXTENTS[0] * 2 + 0.6, 'Slalom passage is too narrow for the car');
     assert(Math.abs(wall.position[2]) > 40);
+    // Sweep the complete player footprint through the middle of the road,
+    // projecting onto the wall's local axes even on curved approaches.
+    const right = new THREE.Vector3(Math.cos(wall.yaw), 0, -Math.sin(wall.yaw));
+    const forward = new THREE.Vector3(Math.sin(wall.yaw), 0, Math.cos(wall.yaw));
+    for (let m = -4; m <= 4; m += 0.25) {
+      const pose = g.trackFrame(wall.progress + m / g.TRACK_LENGTH);
+      const delta = pose.point.sub(new THREE.Vector3(...wall.position));
+      const extent = axis => Math.abs(pose.right.dot(axis)) * g.BODY_HALF_EXTENTS[0] + Math.abs(pose.tangent.dot(axis)) * g.BODY_HALF_EXTENTS[2];
+      assert(Math.abs(delta.dot(forward)) > wall.halfExtents[2] + extent(forward) ||
+        Math.abs(delta.dot(right)) > wall.halfExtents[0] + extent(right) + 0.25,
+        map.id + ' level ' + level.id + ' centerline blocked by ' + wall.id);
+    }
   }
   let checkpoint = 0, lap = 1, finished = false, crossings = 0;
   const target = map.mode === 'ascent' ? g.CHECKPOINTS.length - 1 : g.CHECKPOINTS.length * map.laps;
@@ -48,7 +60,7 @@ check('changing levels rebuilds the course and preserves separate best times and
 });
 
 const rapierRequire = createRequire(require.resolve('@react-three/rapier')), RAPIER = rapierRequire('@dimforge/rapier3d-compat'); await RAPIER.init();
-for (const mapId of ['alpine', 'jungle'].filter(id => !process.env.WINDWAY_TEST_MAP || process.env.WINDWAY_TEST_MAP === id)) {
+for (const mapId of ['alpine', 'jungle', 'town'].filter(id => !process.env.WINDWAY_TEST_MAP || process.env.WINDWAY_TEST_MAP === id)) {
   g.activateMap(mapId, 5);
   for (const car of g.GAME_CARS) {
     const world = new RAPIER.World({ x: 0, y: -18, z: 0 }); world.timestep = 1 / 60;
@@ -57,6 +69,23 @@ for (const mapId of ['alpine', 'jungle'].filter(id => !process.env.WINDWAY_TEST_
     for (const box of [...g.TRACK_BARRIERS, ...g.BRIDGE_DECK_SEGMENTS]) world.createCollider(RAPIER.ColliderDesc.cuboid(...box.halfExtents).setTranslation(...box.position).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), box.yaw)).setFriction(0.2));
     const pose = g.getRespawnPose(0, true), body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pose.position.x, pose.position.y, pose.position.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),pose.yaw)).enabledRotations(false,true,false).setCcdEnabled(true));
     world.createCollider(RAPIER.ColliderDesc.cuboid(...g.BODY_HALF_EXTENTS).setTranslation(0,g.BODY_OFFSET_Y,0).setMass(1), body);
+    // Drive through each previously blocked centerline at race speed, without steering assistance.
+    for (const wall of g.CHALLENGE_BARRIERS) {
+      const start = g.trackFrame(wall.progress - 5 / g.TRACK_LENGTH);
+      body.setTranslation(start.point.clone().add(new THREE.Vector3(0, g.RIDE_HEIGHT, 0)), true);
+      body.setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), wall.yaw), true);
+      body.setLinvel(g.trackFrame(wall.progress).tangent.multiplyScalar(30), true);
+      const controls = g.createMotionTools(RAPIER);
+      for (let step = 0; step < 20; step++) {
+        g.stepVehicleMotion(body, world, controls, car, { ...g.neutralInput(), throttle: true }, 1 / 60);
+        world.step();
+      }
+      assert(g.nearestTrackPoint(body.translation().x, body.translation().z).progress > wall.progress + 3 / g.TRACK_LENGTH,
+        mapId + ' ' + car.name + ' blocked at ' + wall.id);
+    }
+    body.setTranslation(pose.position, true);
+    body.setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), pose.yaw), true);
+    body.setLinvel(new THREE.Vector3(), true); body.setAngvel(new THREE.Vector3(), true);
     const tools = g.createMotionTools(RAPIER); let checkpoint = 0, previous = {...pose.position}, finished = false, maximumDeviation = 0, offRoadTime = 0;
     for (let step = 0; step < 24000; step++) {
       const p = body.translation(), near = g.nearestTrackPoint(p.x,p.z), yaw = g.readHeading(body,tools);

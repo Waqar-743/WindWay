@@ -184,6 +184,7 @@ export default function GameScene({ attempt }: { attempt: number }) {
   const returnPage = useGame((state) => state.returnPage); const runId = useGame((state) => state.runId);
   const quality = useGame((state) => state.settings.quality);
   const selectedMap = useGame((state) => state.selectedMap); const map = mapById(selectedMap);
+  const selectedLevel = useGame(state => state.selectedLevel);
   const device = useMemo(getRenderQuality, []);
   const profile = useMemo(() => tierProfile(quality, device), [quality, device]);
   activeTier.richMaterials = profile.richMaterials; activeTier.ambient = profile.ambient;
@@ -200,7 +201,7 @@ export default function GameScene({ attempt }: { attempt: number }) {
       <SceneAtmosphere mapId={map.id} fogScale={profile.fogScale} />
       <ContextMonitor /><AdaptiveResolution range={profile.dpr} /><Sunlight shadows={profile.shadows} shadowMapSize={profile.shadowMapSize} />
       <Suspense fallback={null}>
-        <Physics gravity={[0, -18, 0]} timeStep={1 / 60} paused={status !== 'running'} interpolate>
+        <Physics key={selectedLevel} gravity={[0, -18, 0]} timeStep={1 / 60} paused={status !== 'running'} interpolate>
           {map.id === 'town' ? <OldTown low={low} /> : map.id === 'snow' ? <SnowWorld low={low} /> : map.id === 'jungle' ? <JungleWorld low={low} /> : <World low={low} />}
           {racing ? <Vehicle key={runId} /> : <Showcase />}
         </Physics>
