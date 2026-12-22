@@ -114,7 +114,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href)
     await p.keyboard.press('f');
     assert.equal(await p.evaluate(() => consumeFire()), true);
     await p.evaluate(() => useGame.getState().beginRecovery('water', 1));
-    await p.waitForSelector('output');
+    assert.equal(await p.$('output'), null, 'Recovery needs no message');
     await p.waitForFunction(() => useGame.getState().status === 'running', { timeout: 3000 });
     await p.evaluate(() =>
       useGame.getState().finish(80, 1, [{ name: 'Waqar', model: 'Runner', color: 'red', time: 80, splits: [80] }]),
