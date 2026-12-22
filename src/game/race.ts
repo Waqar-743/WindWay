@@ -61,6 +61,8 @@ export function stepRace(race: Race, dt: number) {
     const bend = TRACK_POINTS[index].tangent.angleTo(TRACK_POINTS[TRACK_CLOSED ? ahead % TRACK_SEGMENTS : Math.min(TRACK_SEGMENTS, ahead)].tangent);
     driver.mistake = Math.max(0, driver.mistake - dt);
     if (!driver.mistake && Math.random() < config.mistakeRate * dt) driver.mistake = 1.45;
+    // Rivals use the same launch boost, on straights only.
+    if (bend < 0.16 && !driver.boost && !driver.skid && !driver.slow && !driver.swerve && driver.speed > 14 && Math.random() < config.launchRate * dt) driver.boost = 1.7;
     if (driver.boostKick) { driver.speed += 10; driver.boostKick = false; }
     const pace = TRACK_CLOSED ? config.speed : config.snowSpeed;
     const modifier = driver.impact ? 0.76 : driver.slow ? 0.51 : driver.skid || driver.swerve ? 0.38 : driver.boost ? 1.24 : 1;
