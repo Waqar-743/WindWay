@@ -29,7 +29,8 @@
     "test:levels": "node --max-semi-space-size=4 scripts/test-levels.mjs",
     "test:colors": "node --max-semi-space-size=4 scripts/test-color-policy.mjs",
     "test:audio": "node scripts/test-audio.mjs",
-    "test:scenery": "node scripts/test-scenery.mjs"
+    "test:scenery": "node scripts/test-scenery.mjs",
+    "test:offline": "node scripts/test-offline.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.92.7",
