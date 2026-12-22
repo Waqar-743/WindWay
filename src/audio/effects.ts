@@ -41,13 +41,15 @@ export class Effects {
 
   world(map: string, active: boolean) {
     const s=this.s, t=s.c.currentTime, gust=1+.22*Math.sin(t*1.85);
-    target(this.crowd.gain,(t<this.until?.22:active?.038:0)*gust,t,.32);
+    target(this.crowd.gain,(t<this.until?.22:active?map==='circuit'?.085:.038:0)*gust,t,.32);
     const snow=map==='snow', town=map==='town';
     target(this.weather.gain,active?gust*(snow?.34:town?.18:.057):0,t,.4);
     target(this.breeze.frequency,snow?230*gust:town?158:620,t,.3);
     if (!active || t<this.next) return;
     this.next=t+3+Math.random()*4;
-    if (snow) s.burst(355,650,3,.14,t,3,.88);
+    if (map==='circuit') { // Air horns from the grandstands.
+      if (Math.random()<.4) for (const f of [311,392]) s.tone(f,f*.985,.7,.02,t,'sawtooth',.03);
+    } else if (snow) s.burst(355,650,3,.14,t,3,.88);
     else if (town || (map==='alpine' && Math.random()<.35)) {
       const n=town?329:694;
       for (let i=0;i<2;i++) {
