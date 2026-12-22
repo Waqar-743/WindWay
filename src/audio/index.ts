@@ -1,5 +1,6 @@
 import { useGame } from '../game/store';
 import type { GameMap } from '../game/maps';
+import { GRID_SIZE, PLAYER } from '../game/grid';
 import { onCinemaCue } from '../cinema/cues';
 import { Drive } from './drive';
 import { Effects, type EventSound } from './effects';
@@ -15,7 +16,7 @@ const LIVE = ['intro', 'countdown', 'running', 'recovering'];
 
 /** Which line sums up the finish, from the final table. */
 export function finishCall(times: { name: string; time: number }[]) {
-  const place = times.findIndex(row => row.name === 'You');
+  const place = times.findIndex(row => row.name === PLAYER);
   if (place < 0) return null;
   const rival = times[place === 0 ? 1 : place - 1];
   if (place < 2 && rival && Math.abs(rival.time - times[place].time) < 0.35) return 'close';
@@ -27,7 +28,7 @@ class WindwayAudio {
   private rig: { fx: GainNode; music: GainNode; voice: GainNode; duck: GainNode; drive: Drive; effects: Effects; score: Score; announcer: Announcer } | null = null;
   private timer = 0;
   private cleanup: (() => void)[] = [];
-  private place = 5; private placeSince = 0; private calledPlace = 5; private impactAt = 0;
+  private place = GRID_SIZE; private placeSince = 0; private calledPlace = GRID_SIZE; private impactAt = 0;
 
   async unlock() {
     if (!this.context) {
@@ -85,7 +86,7 @@ class WindwayAudio {
   /** A place counts once it has been held for a moment, so side-by-side racing is not a stream of calls. */
   private callPlaces(now: number) {
     const { status, telemetry } = useGame.getState();
-    if (status !== 'running' || telemetry.elapsed < 5 || !telemetry.position) { this.placeSince = now; this.place = this.calledPlace = telemetry.position ?? 5; return; }
+    if (status !== 'running' || telemetry.elapsed < 5 || !telemetry.position) { this.placeSince = now; this.place = this.calledPlace = telemetry.position ?? GRID_SIZE; return; }
     if (telemetry.position !== this.place) { this.place = telemetry.position; this.placeSince = now; }
     if (this.place !== this.calledPlace && now - this.placeSince > 0.9) {
       const gained = this.place < this.calledPlace; this.calledPlace = this.place;

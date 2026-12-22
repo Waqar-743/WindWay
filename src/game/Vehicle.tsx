@@ -13,6 +13,7 @@ import { snowDrivingOffset, surfaceAt } from './snowCourse';
 import { advanceRaceGate, crossedGate } from './driving';
 import { currentMap } from './maps';
 import { BODY_HALF_EXTENTS, BODY_OFFSET_Y, createMotionTools, getRespawnPose, PHYSICS_STEP, readHeading, recoveryReason, resetVehicleBody, RIDE_HEIGHT, stepVehicleMotion, type RecoveryReason } from './vehiclePhysics';
+import { PLAYER } from './grid';
 import { BOOST_JUMP, jumpSample } from './trackFeatures';
 import { addEnergy, cancelCharge, createLaunch, LAUNCH, stepLaunch } from './launch';
 import { consumeFire, clearInput, drivingInput } from './input';
@@ -169,7 +170,7 @@ export default function Vehicle() {
       state.checkpoint = next.checkpoint; state.lap = next.lap;
       if (next.finished) {
         game.updateTelemetry({ position: race.position, points: race.player.points, speed: kmh, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: nearest.progress, x: position.x, z: position.z, yaw, drifting, airborne: false, boosting, resets: state.resets, altitude: nearest.point.y, surface, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: null });
-        const standings = classify(race, { name: 'You', model: car.name, color: paint, paint: PAINTS.find(p => p.hex === paint)?.name ?? paint, time: state.elapsed });
+        const standings = classify(race, { name: PLAYER, model: car.name, color: paint, paint: PAINTS.find(p => p.hex === paint)?.name ?? paint, time: state.elapsed });
         game.finish(state.elapsed, state.resets, standings); gameAudio.chime('finish'); gameAudio.stop();
       } else {
         vehicleFrame.checkpointFlash = 1; addEnergy(launch.current, LAUNCH.gain.gate);

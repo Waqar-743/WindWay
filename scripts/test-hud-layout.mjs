@@ -41,7 +41,7 @@ await browserTest(async (p) => {
               : ['hit', 'miss', 'error', 'grid', 'launch', 'wrong'].includes(state)
                 ? 'running'
                 : state;
-        const standings = ['Viper', 'You', 'Echo', 'Blaze', 'Atlas'].map((name, i) => ({
+        const standings = ['Ahmed', 'Waqar', 'Ali', 'Akram', 'Tahir'].map((name, i) => ({
           name,
           model: 'Mountain arrow',
           color: 'red',

@@ -4,7 +4,7 @@
 
 ## Rules
 
-- Five cars start: you and four rivals. Difficulty changes rival pace, grip and how well they use boosts (`difficulty.ts`).
+- Eight cars start: Waqar (you) and seven rivals (`grid.ts`). Difficulty changes rival pace, grip and how well they use boosts (`difficulty.ts`).
 - Gates must be crossed in order and driving forwards. A missed gate, a fall or the water puts you back at the last gate you earned while the clock keeps running.
 - Item boxes give a weapon or defence. Coins and hits earn points (`items.ts`, `race.ts`).
 - The boost meter fills from drifting, following closely and pickups. Hold Shift to charge and let go in the green zone for a perfect boost (`launch.ts`).

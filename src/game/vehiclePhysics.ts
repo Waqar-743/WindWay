@@ -4,6 +4,7 @@ import type { RapierContext, RapierRigidBody } from '@react-three/rapier';
 import { driveVelocity, type DrivingInput } from './driving';
 import type { GameCar } from './config';
 import { CHECKPOINT_PROGRESS, nearestTrackPoint, ROAD_WIDTH, TRACK_CLOSED, TRACK_LENGTH, trackFrame } from './track';
+import { gridSlot, PLAYER_SLOT } from './grid';
 import { surfaceAt, SNOW_HURDLES } from './snowCourse';
 import { getDriveableHalfWidth, isBridgeProgress, TRACK_BARRIERS } from './trackBarriers';
 import { BOOST_JUMP, jumpSample } from './trackFeatures';
@@ -18,9 +19,9 @@ type Point = { x: number; y: number; z: number };
 
 export function getRespawnPose(checkpoint: number, initial = false, nearest?: number) {
   const earned = Math.max(0, Math.min(CHECKPOINT_PROGRESS.length - 1, Math.floor(checkpoint)));
-  // Start seven metres behind the line; recover four metres after an earned
+  // Start from the last grid slot; recover four metres after an earned
   // gate so the player cannot accidentally earn that gate twice.
-  let progress = initial || earned === 0 ? (TRACK_CLOSED ? -7 : 8) / TRACK_LENGTH : CHECKPOINT_PROGRESS[earned] + 4 / TRACK_LENGTH;
+  let progress = initial || earned === 0 ? (initial ? gridSlot(PLAYER_SLOT).distance : TRACK_CLOSED ? -7 : 8) / TRACK_LENGTH : CHECKPOINT_PROGRESS[earned] + 4 / TRACK_LENGTH;
   // Avoid spawning inside a new slalom block when checkpoint positions change.
   const nextGate = CHECKPOINT_PROGRESS[earned + 1] ?? 1;
   if (nearest !== undefined && Number.isFinite(nearest)) {
@@ -39,6 +40,7 @@ export function getRespawnPose(checkpoint: number, initial = false, nearest?: nu
     progress = progress + 6 / TRACK_LENGTH < nextGate - 4 / TRACK_LENGTH ? progress + 6 / TRACK_LENGTH : CHECKPOINT_PROGRESS[earned] + 4 / TRACK_LENGTH;
   }
   const frame = trackFrame(progress);
+  if (initial) frame.point.addScaledVector(frame.right, gridSlot(PLAYER_SLOT).offset);
   return { ...frame, progress: TRACK_CLOSED ? ((progress % 1) + 1) % 1 : Math.min(1, progress), position: { x: frame.point.x, y: frame.point.y + RIDE_HEIGHT, z: frame.point.z } };
 }
 

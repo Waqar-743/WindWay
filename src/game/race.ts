@@ -6,13 +6,8 @@ import { createItems, inventory, stepItems } from './items';
 import { rampHeight, resolveContacts } from './contacts';
 import { currentLevel } from './levels';
 import { currentMap } from './maps';
+import { entrants, gridSlot, GRID_SIZE, PLAYER_SLOT } from './grid';
 
-export const entrants = [
-  { name: 'Viper', model: 'Firecracker Aero', color: '#197aff', paint: 'Blue' },
-  { name: 'Blaze', model: 'Arrow Sprint', color: '#ff36af', paint: 'Pink' },
-  { name: 'Echo', model: 'Firecracker Pro', color: '#91ee24', paint: 'Lime' },
-  { name: 'Atlas', model: 'Arrow Max', color: '#00e3cb', paint: 'Mint' },
-];
 
 export interface Standing {
   name: string; model: string; paint: string; color: string; time: number; splits: number[];
@@ -30,10 +25,11 @@ export function saveField(race: Race, difficulty: Difficulty): FieldSave {
 }
 
 export function createRace(elapsed: number, lap: number, checkpoint: number, difficulty: Difficulty, saved?: FieldSave) {
-  const start = elapsed ? CHECKPOINT_PROGRESS[checkpoint] * TRACK_LENGTH : TRACK_CLOSED ? -7 : 8;
+  // A resumed run without saved rivals lines them up ahead of the player's last gate.
+  const base = elapsed ? CHECKPOINT_PROGRESS[checkpoint] * TRACK_LENGTH - gridSlot(PLAYER_SLOT).distance : 0;
   const rivals = entrants.map((entry, i) => ({
-    ...entry, ...inventory(), lane: (i % 2 ? 1 : -1) * 2.3, offset: (i % 2 ? 1 : -1) * 2.3,
-    distance: start + (i < 2 ? 14 : 7), speed: 0, mistake: 0, splits: [] as number[], lastLap: 0, lap, finish: 0,
+    ...entry, ...inventory(), lane: gridSlot(i).offset, offset: gridSlot(i).offset,
+    distance: base + gridSlot(i).distance, speed: 0, mistake: 0, splits: [] as number[], lastLap: 0, lap, finish: 0,
   }));
   if (saved) rivals.forEach((r, i) => {
     const previous = saved.rivals[i];
@@ -43,8 +39,9 @@ export function createRace(elapsed: number, lap: number, checkpoint: number, dif
   });
   const splits = saved ? [...saved.splits] : [];
   const pickups = createItems();
+  pickups.player.offset = elapsed ? 0 : gridSlot(PLAYER_SLOT).offset;
   pickups.player.points = saved?.points ?? 0;
-  return { ...pickups, field: [pickups.player, ...rivals], splits, lastLap: splits.reduce((a, b) => a + b, 0), config: DIFFICULTY[difficulty], rivals, elapsed, position: 5 };
+  return { ...pickups, field: [pickups.player, ...rivals], splits, lastLap: splits.reduce((a, b) => a + b, 0), config: DIFFICULTY[difficulty], rivals, elapsed, position: GRID_SIZE };
 }
 
 export type Race = ReturnType<typeof createRace>;
@@ -55,8 +52,9 @@ export function stepRace(race: Race, dt: number) {
   stepItems(race, dt);
   race.rivals.forEach((driver, i) => {
     if (driver.finish) return;
-    const t = driver.distance / TRACK_LENGTH;
-    const index = Math.min(TRACK_SEGMENTS - 1, Math.floor(t * TRACK_SEGMENTS));
+    // Cars on the grid are still behind the line.
+    const t = TRACK_CLOSED ? (driver.distance / TRACK_LENGTH + 1) % 1 : driver.distance / TRACK_LENGTH;
+    const index = Math.max(0, Math.min(TRACK_SEGMENTS - 1, Math.floor(t * TRACK_SEGMENTS)));
     const ahead = index + Math.ceil(26 * TRACK_SEGMENTS / TRACK_LENGTH);
     const bend = TRACK_POINTS[index].tangent.angleTo(TRACK_POINTS[TRACK_CLOSED ? ahead % TRACK_SEGMENTS : Math.min(TRACK_SEGMENTS, ahead)].tangent);
     driver.mistake = Math.max(0, driver.mistake - dt);
@@ -93,7 +91,7 @@ export function stepRace(race: Race, dt: number) {
   resolveContacts(race, dt);
   race.rivals.forEach(driver => {
     if (driver.finish) return;
-    driver.distance = Math.max(0, driver.distance);
+    driver.distance = Math.max(gridSlot(GRID_SIZE).distance, driver.distance);
     driver.speed = Math.max(0, Math.min(driver.speed, config.speed * 1.3));
     if (driver.distance >= end) {
       if (driver.splits.length === driver.lap - 1) driver.splits.push(race.elapsed - driver.lastLap);

@@ -4,7 +4,7 @@ import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { getRespawnPose, RIDE_HEIGHT } from '../game/vehiclePhysics';
 import { TRACK_CLOSED, CHECKPOINT_PROGRESS, TRACK_LENGTH, trackFrame } from '../game/track';
-import { entrants } from '../game/race';
+import { entrants, gridSlot } from '../game/grid';
 import { activeTier } from '../game/renderTier';
 import { useGame } from '../game/store';
 import { driver, ease } from './driver';
@@ -58,7 +58,7 @@ function sequence(paint:string){
   origin.add(hero.root);
   const grid=entrants.map(({color},i)=>{
     const rival=driver(color,color,false);
-    const place=trackFrame(start.progress+(i<2?14:7)/TRACK_LENGTH);
+    const place=trackFrame(gridSlot(i).distance/TRACK_LENGTH);
     const side=i%2?1:-1;
     rival.root.position.copy(place.point).addScaledVector(place.right,side*3.96);
     rival.root.rotation.y=place.yaw-side*1.35;

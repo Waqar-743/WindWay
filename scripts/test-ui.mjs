@@ -117,7 +117,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href)
     await p.waitForSelector('output');
     await p.waitForFunction(() => useGame.getState().status === 'running', { timeout: 3000 });
     await p.evaluate(() =>
-      useGame.getState().finish(80, 1, [{ name: 'You', model: 'Runner', color: 'red', time: 80, splits: [80] }]),
+      useGame.getState().finish(80, 1, [{ name: 'Waqar', model: 'Runner', color: 'red', time: 80, splits: [80] }]),
     );
     await p.waitForSelector('.results .player');
     assert.match(await p.$eval('.results', (e) => e.innerText), /New best/);

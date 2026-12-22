@@ -4,7 +4,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as T from 'three';
 import { activeTier } from './renderTier';
 import { carById, rivalPath } from './config';
-import { entrants } from './race';
+import { entrants } from './grid';
 import { lacquer, teamTrim, tyres } from '../vehicle/livery';
 
 export interface CarMotion { speed: number; steer: number; lean: number; bounce: number; brake?: boolean }
@@ -18,8 +18,9 @@ export default function CarVisual({ carId, paint, motion, onReady, rival = false
   const {scene} = useGLTF(import.meta.env.BASE_URL + path,false,true);
   const invalidate = useThree(s=>s.invalidate);
   const car = useMemo(()=>{
-    const team = entrants.findIndex(d=>d.color===paint)+1;
-    const trim = teamTrim(team,paint,team ? ['','17','24','63','89'][team] : config.number);
+    const entry = entrants.findIndex(d=>d.color===paint);
+    const team = entry<0 ? 0 : entry%4+1; // four trim designs
+    const trim = teamTrim(team,paint,entrants[entry]?.number ?? config.number);
     const body = scene.clone();
     const coating = lacquer(paint,team,!rival && activeTier.richMaterials);
     const rubber = rival ? sharedTyres : tyres();

@@ -1,5 +1,6 @@
 ﻿import { computeTransmission } from '../game/trackAnalysis';
 import { TRACK_CLOSED, TRACK_LENGTH, TRACK_POINTS, TRACK_SEGMENTS, roadHalfWidthAt } from '../game/track';
+import { entrants } from '../game/grid';
 import type { Telemetry } from '../game/store';
 import { Synth, bus, filter, oscillator, pan, target, wave } from './synth';
 
@@ -27,7 +28,7 @@ export class Drive {
   private ribs = oscillator(this.kerb,this.inlet,15);
   private charge = bus(this.s.fx);
   private coil = oscillator(this.charge,this.s.bell,220);
-  private rivals = Array.from({length:4},() => {
+  private rivals = Array.from({length:entrants.length},() => {
     const side = pan(this.s.fx,0);
     const g = bus(side);
     const o = oscillator(filter(g,'lowpass',1170,.6),this.exhaust,23);

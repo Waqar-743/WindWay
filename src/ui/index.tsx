@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { useGame } from '../game/store';
 import { GAME_CARS, PAINTS, carById, formatTime } from '../game/config';
 import { GAME_MAPS, mapById } from '../game/maps';
+import { PLAYER } from '../game/grid';
 import { LEVELS } from '../game/levels';
 import { clearInput, installDrivingInput } from '../game/input';
 import { gameAudio } from '../audio';
@@ -312,7 +313,7 @@ function Results() {
     ? result.standings
     : [
         {
-          name: 'You',
+          name: PLAYER,
           model: carById(game().selectedCar).nickname,
           paint: game().paint,
           color: game().paint,
@@ -338,7 +339,7 @@ function Results() {
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={r.name} className={r.name === 'You' ? 'player' : ''}>
+              <tr key={r.name} className={r.name === PLAYER ? 'player' : ''}>
                 <td>{i + 1}</td>
                 <td>{r.name}</td>
                 <td>

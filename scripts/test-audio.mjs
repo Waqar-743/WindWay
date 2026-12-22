@@ -23,12 +23,12 @@ for (const map of ['alpine', 'jungle', 'snow', 'town']) assert(lines[map], `No w
 const bundle = await build({ entryPoints: ['src/audio/index.ts'], bundle: true, write: false, format: 'esm', platform: 'neutral', mainFields: ['module', 'main'], conditions: ['import'], loader: { '.mp3': 'empty' }, define: { 'import.meta.env.BASE_URL': '"/"', 'import.meta.env.DEV': 'false' } });
 const { finishCall, gameAudio } = await import(`data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].contents).toString('base64')}`);
 const table = (...times) => times.map(([name, time]) => ({ name, time }));
-assert.equal(finishCall(table(['You', 80], ['Viper', 82])), 'win');
-assert.equal(finishCall(table(['You', 80], ['Viper', 80.2])), 'close');
-assert.equal(finishCall(table(['Viper', 80], ['You', 80.1])), 'close');
-assert.equal(finishCall(table(['Viper', 80], ['Echo', 81], ['You', 81.1])), 'podium');
-assert.equal(finishCall(table(['A', 1], ['B', 2], ['C', 3], ['You', 4], ['D', 5])), 'finish');
-assert.equal(finishCall(table(['A', 1], ['B', 2], ['C', 3], ['D', 4], ['You', 5])), 'last');
+assert.equal(finishCall(table(['Waqar', 80], ['Ahmed', 82])), 'win');
+assert.equal(finishCall(table(['Waqar', 80], ['Ahmed', 80.2])), 'close');
+assert.equal(finishCall(table(['Ahmed', 80], ['Waqar', 80.1])), 'close');
+assert.equal(finishCall(table(['Ahmed', 80], ['Ali', 81], ['Waqar', 81.1])), 'podium');
+assert.equal(finishCall(table(['A', 1], ['B', 2], ['C', 3], ['Waqar', 4], ['D', 5])), 'finish');
+assert.equal(finishCall(table(['A', 1], ['B', 2], ['C', 3], ['D', 4], ['Waqar', 5])), 'last');
 for (const call of ['win', 'close', 'podium', 'finish', 'last']) assert(lines[call]);
 console.log('PASS the finish call matches the final table');
 globalThis.window = globalThis;

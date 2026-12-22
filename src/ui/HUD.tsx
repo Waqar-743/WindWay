@@ -3,6 +3,7 @@ import { getCaption, subscribeCaption } from '../audio';
 import { useGame, type Telemetry } from '../game/store';
 import { carById, formatTime } from '../game/config';
 import { mapById } from '../game/maps';
+import { GRID_SIZE } from '../game/grid';
 import {
   CHECKPOINT_PROGRESS,
   MAP_PATH,
@@ -17,6 +18,7 @@ import { drivingInput, requestFire } from '../game/input';
 import { isNativeGame } from '../game/mobileBridge';
 import MobileTouchControls from '../game/MobileTouchControls';
 import { Icon, type SymbolName } from './Icon';
+
 
 // Match updateField at the starting grid, where the last metres of the loop
 // are still behind the start line.
@@ -40,8 +42,8 @@ function Rank() {
   return (
     <div className="rank">
       <strong>
-        {pos ?? 5}
-        <small>/5</small>
+        {pos ?? GRID_SIZE}
+        <small>/{GRID_SIZE}</small>
       </strong>
       <div>
         Lap {lap}/{laps}
