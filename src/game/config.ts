@@ -1,5 +1,3 @@
-export const art = (name: string) => `${import.meta.env.BASE_URL}cartoon-pack/${name}.svg`;
-
 export const GAME_CARS = [
   {
     id: 'mclaren-mcl38', name: 'Firecracker', nickname: 'The firecracker', number: '01',
