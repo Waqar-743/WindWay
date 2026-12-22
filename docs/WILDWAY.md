@@ -20,7 +20,7 @@
 | `src/world` | Scenery, sky and light for the four maps. Start with its README to add a map |
 | `src/cinema` | The opening walk to the car and the podium |
 | `src/ui` | Menus, race display and results |
-| `src/audio` | Synthesised engine, effects and music, plus the announcer |
+| `src/audio` | Synthesised engine, effects and music, plus an announcer who only calls the start, the final lap and a podium |
 | `src/offline.ts`, `tools/offline.ts`, `tools/sw.template.js` | Storing the game for offline play |
 | `scripts` | Tests, model optimising and Android packing |
 

@@ -5,28 +5,10 @@ from kokoro_onnx import Kokoro
 import numpy as np
 
 lines = {
-'alpine':['Welcome to the Alpine Loop!'],
-'jungle':['The rain has cleared for Canopy Run!'],
-'snow':['Next stop, Frostbite Ascent!'],
-'town':['Good evening from Old Town!'],
-'grid':['All five cars are on the grid.', 'Engines up. Watch the lights!'],
 'three':['Three!'], 'two':['Two!'], 'one':['One!'], 'go':['Go!'],
-'lead':['Into the lead!', 'Out in front!', 'First place is yours!'],
-'pass':['Beautiful pass!', 'Up a place!', 'Slips right through!'],
-'lost':['Down a place.', 'They found a gap!', 'One slips by.'],
 'final':['Final lap!', 'One lap to go!'],
-'hit':['That one connected!', 'Oh, a direct hit!', 'Right on target!'],
-'block':['The shield holds!', 'Turned it away!'],
-'perfect':['Perfect launch!', 'What a launch!', 'Timed to perfection!'],
-'jump':['Look at that air!', 'Flying over the crest!'],
-'recover':['Back on track!', 'Back in the fight!'],
 'win':['And you take the win!', 'First across the line!'],
-'podium':['A place on the podium!', 'A top three finish!'],
-'close':['What a finish! Just inches in it!'],
-'last':['Fifth today. Come back swinging!', 'Fifth across the line.'],
-'finish':['Across the line in fourth!'],
-'flat':['A puncture!'],
-'skid':['Hang on to it!']
+'podium':['A place on the podium!', 'A top three finish!']
 }
 tts=Kokoro(*sys.argv[1:3])
 voice=tts.get_voice_style('am_michael')*.6+tts.get_voice_style('am_fenrir')*.4

@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
 import { getCaption, subscribeCaption } from '../audio';
 import { useGame, type Telemetry } from '../game/store';
 import { carById, formatTime } from '../game/config';
@@ -102,20 +102,9 @@ function warning(t: Telemetry) {
     return 'Wrong way';
   return '';
 }
+/** Only what the player must act on. Effects, pick-ups and boosts are seen and heard instead. */
 function Notice() {
-  const recover = useGame((s) => s.recovery),
-    notice = useGame((s) => warning(s.telemetry) || s.telemetry.effect || s.telemetry.reward);
-  const launch = useGame((s) => s.telemetry.launch);
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    setShow(!!launch);
-    const id = setTimeout(() => setShow(false), 1300);
-    return () => clearTimeout(id);
-  }, [launch]);
-  const message = recover
-    ? 'Returning to gate ' + recover.checkpoint
-    : notice ||
-      (show && launch ? { good: 'Good boost', perfect: 'Perfect boost', miss: 'Boost missed' }[launch] : '');
+  const message = useGame((s) => (s.recovery ? '' : warning(s.telemetry)));
   return message ? <output>{message}</output> : null;
 }
 /** What the announcer is saying, for players with the sound off. */

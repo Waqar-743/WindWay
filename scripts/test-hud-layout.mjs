@@ -75,9 +75,8 @@ await browserTest(async (p) => {
         const errors = [];
         if (state === 'intro' && q('.hud')) errors.push('intro HUD');
         if (state === 'countdown' && q('.lights')?.children.length !== 3) errors.push('lights');
-        if (state === 'hit' && q('output')?.textContent !== 'Contact!') errors.push('hit');
+        if (['hit', 'launch', 'recovering'].includes(state) && q('output')) errors.push('extra message');
         if (state === 'grid' && (q('output') || q('.rank').innerText.includes('-'))) errors.push('grid gap');
-        if (state === 'launch' && q('output')?.textContent !== 'Perfect boost') errors.push('launch');
         if (state === 'wrong' && q('output')?.textContent !== 'Wrong way') errors.push('direction');
         if (state === 'miss' && !q('output')?.textContent.includes('Missed')) errors.push('gate');
         if (q('.results')) {

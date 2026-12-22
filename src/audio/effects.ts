@@ -1,7 +1,6 @@
 ﻿import type { Cue } from '../game/items';
 import type { CinemaCue } from '../cinema/cues';
 import { Synth, bus, pan, target } from './synth';
-import type { Announcer } from './voice';
 
 export type EventSound = Cue | 'checkpoint' | 'finish' | 'countdown' | 'jump' | 'boost' |
   'perfect' | 'good' | 'miss' | 'go' | 'click' | 'lap';
@@ -16,7 +15,7 @@ export class Effects {
   private previousBoost = -1;
   private previousJump = -1;
 
-  constructor(private s: Synth, private voice: Announcer) {
+  constructor(private s: Synth) {
     s.hiss(this.rumble,69,1.12);
     // Independent sections, with a dense cluster of shifting vowels behind the applause.
     for (const side of [-.68,.68]) {
@@ -77,12 +76,12 @@ export class Effects {
         s.burst(4100,1300,.084,.42,t+.058);
         break;
       case 'whoosh': s.burst(2740,92,.96,.46,t,.71,.23); break;
-      case 'grid': this.voice.say('grid',3); this.cheer(); break;
+      case 'grid': this.cheer(); break;
     }
   }
 
   event(kind: EventSound) {
-    const s=this.s,t=s.c.currentTime,v=this.voice;
+    const s=this.s,t=s.c.currentTime;
     switch(kind) {
       case 'click': s.burst(3100,735,.061,.19); s.tone(614,356,.081,.083); break;
       case 'Ball': s.burst(410,1800,.29,.34); s.tone(530,122,.32,.19); break;
@@ -94,7 +93,7 @@ export class Effects {
         s.flourish([1360,990,764],.07);
         break;
       case 'Shield': s.flourish([392,587,784,988]); s.burst(340,2850,.71,.18,t,2,.12); break;
-      case 'Block': s.burst(3740,417,.23,.42); s.flourish([1175,880,1175]); v.say('block'); break;
+      case 'Block': s.burst(3740,417,.23,.42); s.flourish([1175,880,1175]); break;
       case 'Pickup': s.flourish([659,988],.12); break;
       case 'Impact': s.burst(870,90,.42,.58); s.tone(165,48,.39,.27); break;
       case 'Skid': s.burst(1255,412,.63,.67,t,13,.053); break;
@@ -103,12 +102,12 @@ export class Effects {
       case 'jump':
         if(t-this.previousJump<1.7) return;
         this.previousJump=t;
-        s.burst(312,1890,.92,.35,t,1,.21); v.say('jump'); break;
+        s.burst(312,1890,.92,.35,t,1,.21); break;
       case 'Boost': case 'boost':
         if(t-this.previousBoost<.4) return;
         this.previousBoost=t;
         s.burst(2350,150,1.3,.46,t,.71,.14); s.tone(85,342,.58,.17); break;
-      case 'perfect': s.flourish([494,740,988,1480]); v.say('perfect',3); break;
+      case 'perfect': s.flourish([494,740,988,1480]); break;
       case 'good': s.flourish([392,587]); s.burst(850,205,.62,.29); break;
       case 'miss': s.tone(273,67,.57,.16,t,'triangle'); s.burst(2180,316,.59,.31); break;
       case 'checkpoint': s.flourish([523,784],.084); break;
