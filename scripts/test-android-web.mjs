@@ -60,8 +60,8 @@ for (const pack of ['cartoon-pack', 'jungle-pack', 'snow-pack', 'branding']) {
 }
 
 const modelFiles = manifest.files.filter(item => item.path.endsWith('.glb'));
-check(modelFiles.length === 2 && manifest.models.length === 2, 'Exactly two delivery car models are bundled');
-check(modelFiles.every(item => manifest.models.includes(item.path) && item.bytes < 8 * 1024 * 1024), 'Car models are the optimized delivery variants');
+check(modelFiles.length === 4 && manifest.models.length === 4, 'Both cars are bundled, each with its lighter rival version');
+check(modelFiles.every(item => manifest.models.includes(item.path) && item.bytes < 600 * 1024), 'Car models are the optimized delivery variants');
 check(!manifest.files.some(item => /(?:^|\/)(?:img|3d-Model|mclaren-mcl36)(?:\/|$)|\.gltf$|\.map$/.test(item.path)), 'No legacy authoring models or source maps enter APK assets');
 check((await readFile(join(game, 'MODEL_CREDITS.md'), 'utf8')) === (await readFile(join(root, 'public/MODEL_CREDITS.md'), 'utf8')), 'Offline model attribution and noncommercial license preserved');
 check(manifest.totalBytes === manifest.files.reduce((sum, item) => sum + item.bytes, 0), 'Offline bundle size inventory matches files');
