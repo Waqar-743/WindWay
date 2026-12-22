@@ -333,7 +333,7 @@ function Results() {
         <table>
           <thead>
             <tr>
-              {['#', 'Driver', 'Car', 'Time', 'Gap', 'Laps'].map((h) => (
+              {['#', 'Driver', 'Car', 'Time', 'Gap', 'Best lap'].map((h) => (
                 <th key={h}>{h}</th>
               ))}
             </tr>
@@ -349,11 +349,7 @@ function Results() {
                 </td>
                 <td>{formatTime(r.time)}</td>
                 <td>{i ? '+' + (r.time - rows[0].time).toFixed(2) : '—'}</td>
-                <td>
-                  {r.splits.map((t, j) => (
-                    <div key={j}>{formatTime(t)}</div>
-                  ))}
-                </td>
+                <td>{r.splits.length ? formatTime(Math.min(...r.splits)) : '—'}</td>
               </tr>
             ))}
           </tbody>
