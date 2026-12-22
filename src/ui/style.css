@@ -527,13 +527,14 @@
   right: 0;
 }
 .ww .touch button {
-  width: clamp(48px, 8vw, 80px);
-  height: clamp(54px, 10vh, 78px);
+  --key: clamp(60px, 17vh, 84px);
+  width: clamp(56px, 9vw, 84px);
+  height: var(--key);
   flex-direction: column;
 }
 .ww .touch .boost {
   right: 0;
-  bottom: 86px;
+  bottom: calc(var(--key) + 8px);
   background: var(--sun);
 }
 .ww .touch .throttle,
@@ -649,9 +650,6 @@
   .ww .results footer svg {
     display: none;
   }
-  .ww .touch .boost {
-    bottom: 64px;
-  }
   .ww .garage {
     gap: 7px;
   }
@@ -753,11 +751,8 @@
     padding: 10px;
   }
   .ww .touch button {
-    width: 52px;
-    height: 62px;
-  }
-  .ww .touch .boost {
-    bottom: 73px;
+    --key: clamp(62px, 9vh, 88px);
+    width: clamp(52px, 16vw, 84px);
   }
   .hud .mini {
     width: 94px;
