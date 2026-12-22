@@ -81,11 +81,16 @@ export function townscape(k: Kit, dense: boolean) {
       k.at(f.point, f.yaw);
       const x = s * 11.2;
       if (i % 2 === 0) {
-        k.box(x, 3.12, 0, 0.16, 6.4, 0.16, iron);
+        k.box(x, 2.52, 0, 0.16, 5.2, 0.16, iron);
         k.box(x, 0.59, 0, 0.36, 1.14, 0.36, iron);
         k.box(x - s * 0.61, 4.89, 0, 1.28, 0.09, 0.1, iron);
         k.box(x - s * 1.2, 4.57, 0, 0.42, 0.67, 0.42, '#ffcf70');
-        k.box(x - s * 1.2, 4.98, 0, 0.72, 0.16, 0.72, iron);
+        const head=x-s*1.2;
+        k.box(head,5.05,0,.9,.32,.9,iron,0,0,0,0,'trunk');
+        k.box(head,5.26,0,.13,.23,.13,iron);
+        k.box(head,4.21,0,.56,.09,.56,iron);
+        for(const dx of [-.216,.216])for(const dz of [-.216,.216])k.box(head+dx,4.57,dz,.042,.71,.042,iron);
+        k.box(x-s*.39,4.57,0,.08,.91,.08,iron,0,0,0,s*.94);
         k.card(x - s * 1.2, 4.57, 0, 3, 3, 23);
         k.card(x - s * 1.2, 4.57, 0, 3, 3, 23, half);
       }

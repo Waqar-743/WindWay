@@ -7,7 +7,7 @@ type Item = { matrix: T.Matrix4; color: string; tile: number };
 export const white = '#ffffff';
 export class Kit extends T.Group {
   readonly shade = document.createElement('canvas').getContext('2d')!;
-  constructor() {
+  constructor(readonly biome: "snow"|"jungle"|"valley"="valley") {
     super();
     this.shade.canvas.width = this.shade.canvas.height = 1024;
     this.shade.fillStyle = '#fff';
@@ -17,7 +17,7 @@ export class Kit extends T.Group {
   private anchor = new T.Vector3();
   private yaw = 0;
   private dummy = new T.Object3D();
-  private breeze = { value: 0 };
+  readonly breeze = { value: 0 };
   private textures = new Set<T.Texture>();
   at(point: T.Vector3, yaw = 0) {
     this.anchor.copy(point);
@@ -48,7 +48,8 @@ export class Kit extends T.Group {
     m.rotation.set(pitch, this.yaw + turn, roll, 'YXZ');
     m.scale.set(w, h, d);
     m.updateMatrix();
-    const key = shape + ':' + Math.floor(m.position.x / 100) + ':' + Math.floor(m.position.z / 100);
+    const cell=this.biome==="snow"?205:135;
+    const key = shape + ':' + Math.floor(m.position.x / cell) + ':' + Math.floor(m.position.z / cell);
     let bin = this.bins.get(key);
     if (!bin) {
       bin = { shape, items: [] };
@@ -71,6 +72,13 @@ export class Kit extends T.Group {
     this.shade.fillStyle = g;
     this.shade.fillRect(a - r, b - r, 2 * r, 2 * r);
     this.box(x, y + h * 0.29, z, h * 0.035, h * 0.6, h * 0.035, '#644832', 25, 0, 0, 0, 'trunk');
+    if(dense){
+      for(const side of [-1,1]){
+        const size=pine?.33:.54;
+        this.box(x+side*h*.116,y+h*(pine?.39:.62),z,h*size,h*size,1,side===1?'#dce6cf':white,pine?16:17,side*.68,.25,-side*.44,'card');
+        this.box(x+side*h*.063,y+h*(pine?.34:.48),z,h*.018,h*.19,h*.018,'#584739',25,0,0,-side*.83,'trunk')
+      }
+    }
     const n = dense ? 3 : 2;
     for (let i = 0; i < n; i++)
       this.card(
@@ -89,7 +97,7 @@ export class Kit extends T.Group {
     this.at(p, Math.atan2(v.x, v.z)).box(0, 0, 0, w, w, v.length(), color, 0, 0, -Math.asin(v.y / v.length()));
   }
   finish() {
-    const map = atlas();
+    const map = atlas(this.biome);
     this.textures.add(map);
     const rock = new T.IcosahedronGeometry(0.5, 1);
     const pos = rock.attributes.position;
@@ -147,7 +155,7 @@ export class Kit extends T.Group {
               .replace(
                 '#include <begin_vertex>',
                 '#include <begin_vertex>\n' +
-                  (leaf ? 'transformed.x += uv.y*.018*sin(wind*2.+instanceMatrix[3].x);' : ''),
+                  (leaf ? 'float phase=wind*3.+instanceMatrix[3].x+instanceMatrix[3].z; transformed.x += uv.y*.018*sin(phase); if(patchUV==vec2(3.,1.)){transformed.y+=uv.y*.053*sin(phase*1.9); transformed.x+=uv.y*.04*cos(phase);}' : ''),
               );
           if (leaf)
             s.fragmentShader = s.fragmentShader.replace(
@@ -175,7 +183,8 @@ export class Kit extends T.Group {
       g.setAttribute('patchUV', new T.InstancedBufferAttribute(uv, 2));
       if (leaf) mesh.customDepthMaterial = depth;
       mesh.castShadow = shape === 'box' || leaf || shape === 'trunk';
-      mesh.receiveShadow = !lamp;
+      mesh.receiveShadow = !lamp && !leaf;
+      mesh.renderOrder = leaf ? 1 : 0; // Solids first, so foliage hidden behind them is never shaded.
       mesh.computeBoundingSphere();
       mesh.userData.cell = mesh.boundingSphere;
       this.add(mesh);
@@ -194,7 +203,7 @@ export class Kit extends T.Group {
   dispose() {
     const mats = new Set<T.Material>();
     this.traverse((m) => {
-      if (m instanceof T.Mesh) {
+      if (m instanceof T.Mesh || m instanceof T.Points) {
         m.geometry.dispose();
         mats.add(m.material);
         if (m.customDepthMaterial) mats.add(m.customDepthMaterial);
@@ -203,7 +212,7 @@ export class Kit extends T.Group {
     });
     for (const mat of mats) {
       if (
-        mat instanceof T.MeshStandardMaterial ||
+        mat instanceof T.PointsMaterial || mat instanceof T.MeshStandardMaterial ||
         mat instanceof T.MeshBasicMaterial ||
         mat instanceof T.MeshLambertMaterial
       ) {

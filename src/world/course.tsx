@@ -1,3 +1,4 @@
+import {SNOW_ICE_ZONES} from '../game/snowCourse';
 ﻿import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { CuboidCollider, RigidBody } from '@react-three/rapier';
@@ -18,8 +19,8 @@ import { useGame } from '../game/store';
 import { Kit, white } from './kit';
 import { pavement } from './surface';
 
-export function roadside(k: Kit, town: boolean) {
-  const wood = '#935333';
+export function roadside(k: Kit, town: boolean, jungle=false) {
+  const wood = jungle?'#765337':'#935333';
   for (const {
     position,
     yaw,
@@ -38,8 +39,8 @@ export function roadside(k: Kit, town: boolean) {
         k.box(0, 0, s * d * 0.81, w * 2, h * 2, 0.24, bridge ? wood : '#544e47', 25);
         k.box(-side * w * 0.61, s * h * 0.53, 0, w * 0.76, h * 0.46, d * 2, color, bridge ? 25 : 0);
       }
-      if (!bridge) k.box(0, -0.23, 0, w * 1.8, 0.83, d * 1.99, town ? '#c3aa92' : '#908a7d', 2);
-      k.box(-side * w * 0.66, h * 0.79, 0, w * 0.7, 0.105, d * 2, bridge ? '#daa16d' : '#f4e6cc');
+      if (!bridge) k.box(0, -0.23, 0, w * 1.8, 0.83, d * 1.99, town ? '#c3aa92' : TRACK_CLOSED?'#908a7d':'#72859d', 2);
+      k.box(-side * w * 0.66, h * 0.79, 0, w * 0.7, 0.105, d * 2, bridge ? jungle?'#779338':'#daa16d' : TRACK_CLOSED?'#f4e6cc':'#f7fcff');
     }
   }
   for (const {
@@ -155,14 +156,32 @@ function Signals() {
     </>
   );
 }
+function frost(s:{fragmentShader:string}){
+  const tiles=Math.round(TRACK_LENGTH/14);
+  const mask=SNOW_ICE_ZONES.map(([a,b])=>'step('+a.toFixed(4)+',t)*step(t,'+b.toFixed(4)+')').join('+');
+  s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
+    float t=vMapUv.y/${tiles}.;
+    float ice=${mask};
+    float roughnessFactor=mix(.86,.085,ice);
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.15,.55,.86),ice);
+  `)
+}
+function rain(s:{fragmentShader:string}){
+  s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
+    vec2 p=vMapUv*vec2(18.,27.);
+    float water=smoothstep(1.13,1.5,sin(p.x*.68+p.y*.15)+cos(p.y)+.31*sin(3.*p.x+p.y*2.)+.17*sin(p.y*6.));
+    float roughnessFactor=mix(.47,.055,water);
+    diffuseColor.rgb*=.8+.18*cos(p.y*.27)-.34*water;
+  `)
+}
 function asphaltFinish(shader: { fragmentShader: string }) {
   shader.fragmentShader = shader.fragmentShader.replace(
     '#include <roughnessmap_fragment>',
     '#include <roughnessmap_fragment>\nroughnessFactor=.62+.32*roughnessFactor;',
   );
 }
-export function Course({ town = false, alpine = false }: { town?: boolean; alpine?: boolean }) {
-  const { road, tex } = useMemo(() => pavement(town), [town]);
+export function Course({ town = false, alpine = false, snow=false, wet=false }: { town?: boolean; alpine?: boolean; snow?:boolean; wet?:boolean }) {
+  const { road, tex } = useMemo(() => pavement(town,snow,wet), [town,snow,wet]);
   const ramp = useMemo(jumpRampGeometry, []);
   useEffect(
     () => () => {
@@ -180,8 +199,8 @@ export function Course({ town = false, alpine = false }: { town?: boolean; alpin
             map={tex}
             roughnessMap={tex}
             roughness={1}
-            onBeforeCompile={asphaltFinish}
-            envMapIntensity={0.25}
+            onBeforeCompile={snow?frost:wet?rain:asphaltFinish}
+            envMapIntensity={wet?.83:snow?.55:.25}
             side={T.DoubleSide}
           />
         </mesh>

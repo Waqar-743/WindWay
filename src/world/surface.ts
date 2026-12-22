@@ -12,10 +12,10 @@ import {
 import { grain, masonry, paint } from './paint';
 import { Kit } from './kit';
 
-export function pavement(town: boolean) {
+export function pavement(town: boolean, snow=false, wet=false) {
   const r = seededRandom(56);
   const tex = paint(1024, 1024, (c) => {
-    c.fillStyle = town ? '#625e58' : '#565a60';
+    c.fillStyle = snow?'#dae5f0':wet?'#384344':town ? '#625e58' : '#565a60';
     c.fillRect(0, 0, 1024, 1024);
     for (let x = 0; x < 1024; x++) {
       const v = Math.abs(x - 512);
@@ -24,6 +24,14 @@ export function pavement(town: boolean) {
         (r() * 0.055 + 0.15 * Math.exp(-(((v - 92) / 48) ** 2)) + 0.09 * Math.exp(-(((v - 272) / 57) ** 2))) +
         ')';
       c.fillRect(x, 0, 1, 1024);
+    }
+    if(snow){
+    for(const x of [128,299,725,896]) for(let i=-27;i<=27;i++){
+      c.fillStyle=Math.abs(i)>23?'#ffffffb0':'rgba(93,130,172,'+(.16+r()*.2)+')';
+      c.fillRect(x+i,0,1,1024);
+      if(i%6===0)for(let y=0;y<1024;y+=16)c.fillRect(x+i,y+Math.abs(i)*.28,6,5)
+    }
+    grain(c,36);return;
     }
     for (let i = 0; i < 14; i++) {
       let x = r() * 1024,
@@ -61,7 +69,7 @@ export function height(x: number, z: number, town: boolean, n = nearestTrackPoin
   const hill = T.MathUtils.lerp(n.point.y - 0.14, 5 + rolling, blend);
   return T.MathUtils.lerp(-4, hill, T.MathUtils.smoothstep(Math.abs(z), 18, 34));
 }
-function grid(cols: number, rows: number, sample: (i: number, j: number) => number[]) {
+export function grid(cols: number, rows: number, sample: (i: number, j: number) => number[]) {
   const p = [],
     uv = [],
     indices = [],
@@ -83,7 +91,7 @@ function grid(cols: number, rows: number, sample: (i: number, j: number) => numb
   g.computeVertexNormals();
   return g;
 }
-export function terrain(k: Kit, town: boolean) {
+export function terrain(k: Kit, town: boolean, jungle=false) {
   const map = paint(512, 512, (c) => {
     if (town) masonry(c, 512, 32, 16);
     else {
@@ -130,10 +138,10 @@ export function terrain(k: Kit, town: boolean) {
     soil.dispose();
     shade.dispose();
   });
-  const size = town ? 48 : 142;
+  const size = town ? 48 : jungle?100:142;
   const ground = grid(size, size, (i, j) => {
-    const x = (i / size - 0.5) * 970,
-      z = (j / size - 0.5) * 970 + (town ? 230 : 0),
+    const x = (i / size - 0.5) * (jungle?540:970),
+      z = (j / size - 0.5) * (jungle?540:970) + (town ? 230 : 0),
       n = nearestTrackPoint(x, z);
     const y = height(x, z, town, n);
     const f = T.MathUtils.smoothstep(n.distance, 9, 26);
@@ -143,7 +151,7 @@ export function terrain(k: Kit, town: boolean) {
       z,
       x / 5,
       z / 5,
-      ...(town ? [0.49, 0.41, 0.35] : [0.29 + y * 0.009, 0.47 + y * 0.013, 0.09 + 0.17 * (1 - f)]),
+      ...(town ? [0.49, 0.41, 0.35] : jungle?[0.052,0.21+y*.005,.079]:[0.29 + y * 0.009, 0.47 + y * 0.013, 0.09 + 0.17 * (1 - f)]),
     ];
   });
   const add = (g: T.BufferGeometry, material: T.Material) => {
@@ -155,7 +163,7 @@ export function terrain(k: Kit, town: boolean) {
   const kerb = paint(512, 512, (c) => {
     c.fillStyle = town ? '#af9e86' : '#f7efdc';
     c.fillRect(0, 0, 512, 512);
-    c.fillStyle = town ? '#968572' : '#d14230';
+    c.fillStyle = town ? '#968572' : jungle?'#e1961d':'#d14230';
     c.fillRect(0, 0, 512, 256);
     for (let j = 0; j < 512; j += 64) {
       c.fillStyle = '#24212c55';
@@ -189,14 +197,14 @@ export function terrain(k: Kit, town: boolean) {
           d = [0.46, 1, 3, 7][j];
         const p = point.clone().addScaledVector(right, side * (roadHalfWidthAt(t) + d));
         const y = j === 3 ? height(p.x, p.z, town) - 0.25 : point.y - (town ? 0.045 : 0.055 + j * 0.021);
-        return [p.x, y, p.z, p.x / 5, p.z / 5, ...(town ? [0.63, 0.55, 0.47] : [0.38, 0.49, 0.65 / (1 + j)])];
+        return [p.x, y, p.z, p.x / 5, p.z / 5, ...(town ? [0.63, 0.55, 0.47] : jungle?[.08,.26,.17]:[0.38, 0.49, 0.65 / (1 + j)])];
       }),
       mat,
     );
   }
   if (town) return;
   const water = paint(256, 256, (c) => {
-    c.fillStyle = '#54aeb3';
+    c.fillStyle = jungle?'#289283':'#54aeb3';
     c.fillRect(0, 0, 256, 256);
     const r = seededRandom(1);
     for (let i = 0; i < 390; i++) {
@@ -209,9 +217,9 @@ export function terrain(k: Kit, town: boolean) {
     grid(1, 1, (i, j) => [(i - 0.5) * 960, -0.65, (j - 0.5) * 52, i * 78, j * 5]),
     new T.MeshStandardMaterial({ map: water, roughness: 0.23 }),
   );
-  mountains(k);
+  if(!jungle) mountains(k);
 }
-function mountains(k: Kit) {
+export function mountains(k: Kit, winter=false) {
   const peaks = grid(390, 30, (i, j) => {
     const a = (i / 390) * Math.PI * 2,
       f = j / 30,
@@ -230,12 +238,28 @@ function mountains(k: Kit) {
     const col = new T.Color('#617581').lerp(new T.Color('#f7f9ff'), snow);
     return [r * Math.cos(a), y, r * Math.sin(a), i / 8, j / 8, col.r, col.g, col.b];
   });
-  const m = new T.MeshLambertMaterial({ side: T.DoubleSide, vertexColors: true, fog: false });
+  const strata=paint(512,512,c=>{
+    c.fillStyle='#dedade';c.fillRect(0,0,512,512);
+    const r=seededRandom(119);
+    for(let i=0;i<1300;i++){
+      c.fillStyle=i%4?'#4a48502b':'#ffffff88';
+      c.setTransform(1,-.32,.27,1,r()*512,r()*512);
+      c.fillRect(-16,-8,r()*47,1+r()*9)
+    }
+    grain(c,71)
+  });
+  const m = new T.MeshLambertMaterial({map:strata,side: T.DoubleSide, vertexColors: true, fog: false });
   m.onBeforeCompile = (s) => {
-    s.fragmentShader = s.fragmentShader.replace(
+    s.fragmentShader = s.fragmentShader.replace('#include <map_fragment>', `
+    #include <map_fragment>
+    float deposit=smoothstep(.5,1.,abs((vec4(normalize(vNormal),0.)*viewMatrix).y)+vColor.r*.85+diffuseColor.r*.32);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.97,.98,1.),deposit);
+    `).replace(
       '#include <opaque_fragment>',
-      'outgoingLight=mix(outgoingLight,vec3(.50,.70,.87),smoothstep(150.,890.,gl_FragCoord.z/gl_FragCoord.w)*.58+.27);\n#include <opaque_fragment>',
+      'outgoingLight=mix(outgoingLight,vec3(.50,.70,.87),smoothstep(150.,890.,gl_FragCoord.z/gl_FragCoord.w)*.4+.19);\n#include <opaque_fragment>',
     );
   };
-  k.add(new T.Mesh(peaks, m));
+  const mesh=new T.Mesh(peaks,m);
+  if(winter){mesh.scale.set(2.6,3.6,2.6);mesh.position.set(0,-80,-110)}
+  k.add(mesh);
 }
