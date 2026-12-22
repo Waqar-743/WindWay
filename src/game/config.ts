@@ -17,6 +17,9 @@ export const GAME_CARS = [
   },
 ] as const;
 
+/** Lighter version of the same car, used for rivals. */
+export const rivalPath = (path: string) => path.replace(/[^/]+$/, 'race.glb');
+
 export const PAINTS = [
   { name: 'Papaya flame', hex: '#e36d2b' },
   { name: 'Solar gold', hex: '#ebb53b' },
