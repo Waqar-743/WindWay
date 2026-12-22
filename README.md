@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Take the long way.</strong><br />
-  Open-wheel racing in your browser. Eight cars, five tracks, no download.
+  Open-wheel racing in your browser. Eight cars, five tracks, no download. Plays on computers, tablets and phones.
 </p>
 
 <p align="center">
@@ -40,7 +40,11 @@ Pick the lively **Firecracker** or the grippier **Mountain Arrow** and choose it
 | Use your item | F |
 | Camera, recover, pause | C, R, Escape |
 
-Drifting and following closely fill the boost meter. Let go of Shift in the green zone for a perfect boost. Touch controls appear on phones. Sound, music, announcer, graphics and calmer motion are in Settings.
+Drifting and following closely fill the boost meter. Let go of Shift in the green zone for a perfect boost. Sound, music, announcer, graphics and calmer motion are in Settings.
+
+### On a phone or tablet
+
+Open the same link in your phone browser. Steer with the arrows on the left, use Go, Brake and Drift on the right, and hold Boost and let go in the green zone. Tap your item to fire it. It works upright or sideways; sideways gives the best view of the road.
 
 ## Plays offline
 
