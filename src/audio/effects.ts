@@ -79,6 +79,15 @@ export class Effects {
         break;
       case 'whoosh': s.burst(2740,92,.96,.46,t,.71,.23); break;
       case 'grid': this.cheer(); break;
+      case 'seat': // Boots and belts settling into the tub.
+        s.burst(330,70,.3,.5); s.tone(96,52,.24,.2);
+        s.burst(5200,1700,.07,.3,t+.21); s.burst(3900,1200,.06,.34,t+.33);
+        break;
+      case 'engine': // Starter whine, then the engine catches and settles.
+        s.tone(170,640,.62,.07,t,'sawtooth',.08);
+        s.burst(900,130,.5,.5,t+.55); s.burst(210,95,1.5,.42,t+.6,1,.05);
+        s.tone(62,148,.42,.24,t+.56,'sawtooth',.03); s.tone(148,74,1.35,.2,t+.95,'sawtooth',.05); s.tone(297,149,1.2,.08,t+.95,'square',.05);
+        break;
     }
   }
 
