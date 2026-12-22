@@ -1,4 +1,4 @@
-export type CinemaCue = 'step' | 'visor' | 'whoosh' | 'grid' | 'end';
+export type CinemaCue = 'step' | 'visor' | 'whoosh' | 'grid' | 'seat' | 'engine' | 'end';
 type Listener = (cue:CinemaCue, slowMotion:boolean)=>void;
 const listeners=new Set<Listener>();
 export function onCinemaCue(listener:Listener){

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export function teamTrim(team: number, paint: string, number: string) {
+export function teamTrim(team: number, paint: string, number: string, headZ: number) {
   const canvas = document.createElement('canvas');
   canvas.width = 1024; canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
@@ -32,12 +32,29 @@ export function teamTrim(team: number, paint: string, number: string) {
     uv.setY(i,0.5+uv.getY(i)*0.5);
   }
   foil.computeVertexNormals();
-  const head = new T.SphereGeometry(0.157,16,12).scale(1,1.05,1.13).translate(0,0.84,0.19);
+  const lamp = new T.PlaneGeometry(.14,.21).translate(0,.45,-2.94);
+  for(let i=0;i<4;i++) lamp.attributes.uv.setX(i,2+lamp.attributes.uv.getX(i));
+  const head = new T.SphereGeometry(.14,24,16).scale(1,1.05,1.13).translate(0,.84,headZ);
   const coords = head.attributes.uv;
   for(let i=0;i<coords.count;i++) coords.setY(i,coords.getY(i)*0.48);
-  const geometry = mergeGeometries([foil,head]);
+  // Keep the helmet last so the driver can take its place during the film.
+  const emptyCount = foil.index!.count + lamp.index!.count;
+  const geometry = mergeGeometries([foil,lamp,head]);
+  foil.dispose(); lamp.dispose(); head.dispose();
   const material = new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false});
-  return new T.Mesh(geometry, material);
+  const pulse = {value:0};
+  material.onBeforeCompile = shader => {
+    shader.uniforms.pulse = pulse;
+    shader.fragmentShader = 'uniform float pulse;\n'+shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      if (vMapUv.x>1.5) {
+        if (pulse<0.) discard;
+        vec2 led = fract(vMapUv*vec2(3.,5.))-.5;
+        diffuseColor.rgb = vec3(.2,.003,.001) + vec3(1.,.14,.05)*pulse*(1.-smoothstep(.28,.5,length(led)));
+      }
+    `);
+  };
+  return { mesh:new T.Mesh(geometry, material), emptyCount, pulse };
 }
 
 // Both shaders use the quantized, normalized local coordinates of the GLB.

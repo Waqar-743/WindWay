@@ -10,6 +10,32 @@ export function ease(t:number) {
 // Profiles are measured in mm above the sole. The final two fields are the
 // fore/aft displacement and the blend into the adjacent joint.
 type Ring = [number,number,number,string?,number?,number?];
+
+// Seconds from the cut to the sidepod, then car-local coordinates in metres.
+// Repeated positions give us a stationary contact while the pelvis moves.
+type Keys = [number,number,number,number][];
+function sample(keys:Keys,t:number,out:T.Vector3) {
+  let i=1;
+  while(i<keys.length-1 && t>keys[i][0])i++;
+  const a=keys[i-1], b=keys[i], u=ease((t-a[0])/(b[0]-a[0]));
+  return out.set(a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u,a[3]+(b[3]-a[3])*u);
+}
+const pelvis:Keys=[
+  [0,-1.15,.93,.05],[.5,-.99,.86,.035],[1.22,-.58,1.31,.02],
+  [1.69,-.26,1.39,-.045],[2.16,-.035,1.16,-.07],[2.8,0,.19,.19],
+  [2.94,0,.155,.19],[3.12,0,.17,.19],
+];
+const leading:Keys=[
+  [0,-1.12,.09,.18],[.19,-1.12,.09,.18],[.58,-.85,.82,.18],
+  [.83,-.52,.77,.12],[1.29,-.52,.77,.12],[1.55,-.36,1.19,.08],
+  [1.81,-.07,1.14,-.045],[2.15,-.065,.42,-.02],[2.6,-.065,.28,.47],
+];
+const trailing:Keys=[
+  [0,-1.19,.09,-.12],[.8,-1.19,.09,-.12],[1.16,-1,.54,-.12],
+  [1.47,-.66,.79,-.11],[1.68,-.61,.79,-.11],[1.95,-.35,1.14,-.08],
+  [2.17,.062,1.05,.02],[2.48,.065,.35,.12],[2.8,.065,.26,.5],
+];
+
 export function driver(suit:string, helmet:string, detail:boolean) {
   const root = new T.Group(), bones:T.Bone[]=[];
   function joint(parent:T.Bone|null,x:number,y:number) {
@@ -65,8 +91,12 @@ export function driver(suit:string, helmet:string, detail:boolean) {
   const limbs=[-1,1].map(s=>{
     const leg=joint(hip,s*.092,0), shin=joint(leg,0,-.435), boot=joint(shin,0,-.425);
     const arm=joint(chest,s*.219,.307), elbow=joint(arm,0,-.316), hand=joint(elbow,0,-.267);
+    const legStart=faces.length;
     loft(shin,s*92,[[134,52,57,ink],[197,57,61],[225,55,59,suit],[245,60,65],[338,75,83,suit,-9],[390,75,79],[451,67,70,ink],[505,74,79,ink,5,.5],[556,78,83,suit,5,1],[640,88,94,suit,4,1],[804,99,109,suit,0,1],[918,93,114,suit,0,1],[960,78,98,suit,0,1]],leg,16,true);
     loft(boot,s*92,[[1,1,2,rubber,54],[2,59,140,rubber,54],[20,62,145,rubber,54],[23,62,145,ivory,54],[30,62,144,ivory,54],[32,62,143,ink,54],[62,61,139,ink,53],[78,60,123,ink,41],[114,58,81,ink,3],[150,60,67,suit],[178,60,66,suit],[180,60,65,ink],[194,58,64]]);
+    // Retain the thigh above the cockpit rim when the boot and calf disappear.
+    const thigh=faces.splice(legStart+7*16*6);
+    const legFaces=faces.splice(legStart);
     loft(elbow,s*219,[[817,39,42,ink],[867,46,48],[932,61,64,suit],[995,64,65],[1054,57,60],[1089,59,62,ink,0,.5],[1133,64,65,suit,0,1],[1210,73,77,suit,0,1],[1304,73,77,suit,0,1],[1306,73,77,ivory,0,1],[1323,73,77,ivory,0,1],[1325,74,78,ink,0,1],[1398,80,84,ink,0,1],[1440,69,73,suit,0,1],[1461,47,55,suit,0,1],[1474,2,2,suit,0,1]],arm,16,true);
     loft(hand,s*219,[[719,26,43,rubber],[740,37,52,ink],[786,39,50,ink],[811,43,48,suit],[828,45,49],[830,48,50,ivory],[840,49,51],[843,50,52,ink],[884,59,61],[886,59,61,ivory],[894,60,62],[896,49,53,ink]]);
     for(let i=0;i<4;i++){
@@ -74,7 +104,7 @@ export function driver(suit:string, helmet:string, detail:boolean) {
       loft(hand,s*219,[[y,2,3,rubber,z],[y+6,14,11,rubber,z],[y+28,17,12,ink,z],[715,18,12,ink,z],[721,18,12,suit,z],[730,17,12,suit,z],[750,14,11,ink,z]],hand,8);
     }
     loft(hand,s*202,[[693,3,4,ink,61],[706,15,16,ink,60],[753,21,20,suit,45],[781,12,10,ink,34]],hand,10);
-    return {s,leg,shin,boot,arm,elbow,hand};
+    return {s,leg,shin,boot,arm,elbow,hand,legFaces,thigh};
   });
   loft(head,0,[[1516,78,94,rubber,15],[1523,119,142,rubber,21],[1534,126,151,helmet,23],
     [1559,130,155,helmet,23],[1561,130,155,ivory,23],[1573,131,156,ivory,22],
@@ -92,6 +122,10 @@ export function driver(suit:string, helmet:string, detail:boolean) {
   geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
   geo.setAttribute('skinIndex',new T.Uint16BufferAttribute(indices,4));
   geo.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4));
+  const torsoCount=faces.length;
+  faces.push(...limbs[0].thigh,...limbs[1].thigh);
+  const thighCount=faces.length;
+  faces.push(...limbs[1].legFaces,...limbs[0].legFaces);
   geo.setIndex(faces);geo.computeVertexNormals();
   const skin=new T.SkinnedMesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:.57}));
   // Fixed animation envelope avoids per-frame skinned bounds computation.
@@ -134,7 +168,83 @@ export function driver(suit:string, helmet:string, detail:boolean) {
       hand.rotation.set(-.1-.13*action,s*(.15+action*.89),s*.04);
     }
   }
-  return {root,pose,visor,dispose(){
+  // Solve a two-link chain in car space. The pole chooses the side of the
+  // elbow/knee. Convert the resulting orientations back into bone space.
+  const down=new T.Vector3(0,-1,0), goal=new T.Vector3(), pole=new T.Vector3();
+  const axis=new T.Vector3(), upper=new T.Vector3(), lower=new T.Vector3();
+  const qa=new T.Quaternion(), qb=new T.Quaternion(), inv=new T.Quaternion();
+  const shoulder=new T.Vector3(), chestQ=new T.Quaternion(), rest=new T.Vector3();
+  const orientation=new T.Euler(0,0,0,'YXZ');
+  function solve(a:T.Bone,b:T.Bone,end:T.Bone,parent:T.Quaternion,base:T.Vector3){
+    const l1=-b.position.y,l2=-end.position.y;
+    axis.copy(a.position).applyQuaternion(parent).add(base).sub(goal).negate();
+    const d=Math.min(axis.length(),l1+l2-.0001);
+    axis.normalize();
+    const along=(d*d+l1*l1-l2*l2)/(2*d);
+    pole.addScaledVector(axis,-axis.dot(pole)).normalize();
+    upper.copy(axis).multiplyScalar(along).addScaledVector(pole,Math.sqrt(Math.max(0,l1*l1-along*along)));
+    lower.copy(axis).multiplyScalar(d).sub(upper);
+    qa.setFromUnitVectors(down,upper.normalize());
+    qb.setFromUnitVectors(down,lower.normalize());
+    a.quaternion.copy(inv.copy(parent).invert()).multiply(qa);
+    b.quaternion.copy(qa.invert()).multiply(qb);
+    end.quaternion.copy(qb.invert()).multiply(inv.setFromEuler(orientation));
+  }
+  function climb(t:number,arrow:boolean,shake:number){
+    const dz=arrow?.13:0, turn=ease((t-1.1)/1.17), sit=ease((t-2.15)/.72);
+    const face=1.57*(1-turn), lean=.22+.85*ease(t/.5)-.42*ease((t-.78)/.53)-1.06*sit;
+    root.rotation.y=0;root.position.set(0,shake,0);
+    shadow.visible=t<1.16;
+    shadow.position.set(-1.14,.025,0);
+    shadow.material.opacity=.38*(1-ease((t-.73)/.43));
+    sample(pelvis,t,hip.position);
+    hip.position.z+=dz*(.45+.55*turn);
+    hip.rotation.set(0,face,0);
+    chest.position.y=.16;
+    chest.rotation.set(lean,0,0);
+    chestQ.copy(hip.quaternion).multiply(chest.quaternion);
+    shoulder.copy(chest.position).applyQuaternion(hip.quaternion).add(hip.position);
+    const glance=ease((t-2.89)/.45)-ease((t-3.5)/.6);
+    head.rotation.set(.39*(1-sit)-lean+.085*sin(8*t)*glance,-.58*glance-.22*turn*(1-sit),.06*glance);
+    visor.rotation.x=0;
+    geo.setDrawRange(0,t<2.14?Infinity:t<2.38?thighCount+limbs[1].legFaces.length:t<2.55?thighCount:torsoCount);
+    for(let i=0;i<2;i++){
+      const {s,leg,shin,boot,arm,elbow,hand}=limbs[i];
+      if(t<2.55){
+        sample(i?trailing:leading,t,goal);
+        goal.z+=dz*(.45+.55*turn);
+        pole.set(sin(face)+s*.37*cos(face),.21,cos(face)-s*.37*sin(face));
+        orientation.set(0,face*(1-ease((t-(i?1.62:1.25))/.48)),0);
+        solve(leg,shin,boot,hip.quaternion,hip.position);
+        const fold=ease((t-(i?2.28:2.03))/.18);
+        leg.quaternion.slerp(inv.setFromEuler(orientation.set(-.19,0,0)),fold);
+        shin.quaternion.slerp(inv.identity(),fold);
+      }
+      const grip=ease((t-(i?.06:0))/.51), wheel=ease((t-(i?2.29:2.21))/.49);
+      const tuck=ease((t-2.22)/.25);
+      arm.position.x=s*(.219-.07*tuck);
+      goal.set(-.94,.86,-s*.25).lerp(rest.set(i?-.31:-.225,1.035,i?-.08:.15),grip);
+      goal.x+=(i?.56:-.025)*turn*grip;
+      if(i)goal.z+=.21*turn;
+      goal.y+=.14*sin(PI*turn)+.09*sin(PI*wheel);
+      // Clear the raised knee, then fold the arms forward inside the halo.
+      const release=ease((t-1.07)/.32)-ease((t-1.81)/.36);
+      if(!i){
+        goal.z+=.27*release;
+        goal.x-=.15*release;
+        goal.y+=.38*release;
+      }
+      goal.x-=s*.105*sin(PI*wheel);
+      goal.z-=.065*sin(PI*wheel);
+      const steer=t>3.1?.25*sin((t-3.1)*4.2):0;
+      goal.lerp(rest.set(s*.13*cos(steer),.66+s*.13*sin(steer),.235),wheel);
+      goal.z+=dz;
+      pole.set(s*cos(face)*(1.2-1.23*tuck),-.45-tuck,-sin(face)*s-.16);
+      orientation.set(-.65-wheel*.7+.85*sin(PI*wheel),face,s*.28);
+      solve(arm,elbow,hand,chestQ,shoulder);
+    }
+  }
+  return {root,pose,climb,visor,dispose(){
     skin.skeleton.dispose();
     for(const mesh of [skin,visor,shadow]){mesh.geometry.dispose();mesh.material.dispose();}
   }};
