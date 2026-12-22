@@ -1,6 +1,6 @@
 # WindWay interface
 
-The hero and five course posters were generated for WindWay and encoded locally as WebP with sharp. The portrait image is cropped from the landscape painting.
+The hero and five course posters were generated for WindWay with an image generator and encoded locally as WebP with sharp. The portrait image is cropped from the landscape painting.
 
 The route shield, wordmark and interface icons are original vector drawings for this game. The PNG app icons are exports of the shield.
 
