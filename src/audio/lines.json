@@ -1,0 +1,267 @@
+{
+  "alpine": [
+    [
+      "Welcome to the Alpine Loop!",
+      0.1,
+      1.558
+    ]
+  ],
+  "jungle": [
+    [
+      "The rain has cleared for Canopy Run!",
+      1.758,
+      1.78817
+    ]
+  ],
+  "snow": [
+    [
+      "Next stop, Frostbite Ascent!",
+      3.64617,
+      1.60608
+    ]
+  ],
+  "town": [
+    [
+      "Good evening from Old Town!",
+      5.35225,
+      1.41392
+    ]
+  ],
+  "grid": [
+    [
+      "All five cars are on the grid.",
+      6.86617,
+      1.63567
+    ],
+    [
+      "Engines up. Watch the lights!",
+      8.60183,
+      1.65521
+    ]
+  ],
+  "three": [
+    [
+      "Three!",
+      10.35704,
+      0.55788
+    ]
+  ],
+  "two": [
+    [
+      "Two!",
+      11.01492,
+      0.49721
+    ]
+  ],
+  "one": [
+    [
+      "One!",
+      11.61213,
+      0.4815
+    ]
+  ],
+  "go": [
+    [
+      "Go!",
+      12.19363,
+      0.51379
+    ]
+  ],
+  "lead": [
+    [
+      "Into the lead!",
+      12.80742,
+      0.86787
+    ],
+    [
+      "Out in front!",
+      13.77529,
+      0.86096
+    ],
+    [
+      "First place is yours!",
+      14.73625,
+      1.26054
+    ]
+  ],
+  "pass": [
+    [
+      "Beautiful pass!",
+      16.09679,
+      0.93733
+    ],
+    [
+      "Up a place!",
+      17.13413,
+      0.72996
+    ],
+    [
+      "Slips right through!",
+      17.96408,
+      1.07204
+    ]
+  ],
+  "lost": [
+    [
+      "Down a place.",
+      19.13612,
+      0.81488
+    ],
+    [
+      "They found a gap!",
+      20.051,
+      0.93725
+    ],
+    [
+      "One slips by.",
+      21.08825,
+      0.99375
+    ]
+  ],
+  "final": [
+    [
+      "Final lap!",
+      22.182,
+      0.84662
+    ],
+    [
+      "One lap to go!",
+      23.12862,
+      1.02337
+    ]
+  ],
+  "hit": [
+    [
+      "That one connected!",
+      24.252,
+      1.06296
+    ],
+    [
+      "Oh, a direct hit!",
+      25.41496,
+      0.99617
+    ],
+    [
+      "Right on target!",
+      26.51112,
+      0.94258
+    ]
+  ],
+  "block": [
+    [
+      "The shield holds!",
+      27.55371,
+      0.97671
+    ],
+    [
+      "Turned it away!",
+      28.63042,
+      0.82617
+    ]
+  ],
+  "perfect": [
+    [
+      "Perfect launch!",
+      29.55658,
+      0.92863
+    ],
+    [
+      "What a launch!",
+      30.58521,
+      0.78771
+    ],
+    [
+      "Timed to perfection!",
+      31.47292,
+      1.05679
+    ]
+  ],
+  "jump": [
+    [
+      "Look at that air!",
+      32.62971,
+      0.85288
+    ],
+    [
+      "Flying over the crest!",
+      33.58258,
+      1.14142
+    ]
+  ],
+  "recover": [
+    [
+      "Back on track!",
+      34.824,
+      0.86921
+    ],
+    [
+      "Back in the fight!",
+      35.79321,
+      0.918
+    ]
+  ],
+  "win": [
+    [
+      "And you take the win!",
+      36.81121,
+      1.05879
+    ],
+    [
+      "First across the line!",
+      37.97,
+      1.18583
+    ]
+  ],
+  "podium": [
+    [
+      "A place on the podium!",
+      39.25583,
+      1.18946
+    ],
+    [
+      "A top three finish!",
+      40.54529,
+      1.11579
+    ]
+  ],
+  "close": [
+    [
+      "What a finish! Just inches in it!",
+      41.76108,
+      1.68
+    ]
+  ],
+  "last": [
+    [
+      "Fifth today. Come back swinging!",
+      43.54108,
+      1.59942
+    ],
+    [
+      "Fifth across the line.",
+      45.2405,
+      1.15246
+    ]
+  ],
+  "finish": [
+    [
+      "Across the line in fourth!",
+      46.49296,
+      1.41704
+    ]
+  ],
+  "flat": [
+    [
+      "A puncture!",
+      48.01,
+      0.78446
+    ]
+  ],
+  "skid": [
+    [
+      "Hang on to it!",
+      48.89446,
+      0.90438
+    ]
+  ]
+}
