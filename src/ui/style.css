@@ -587,7 +587,7 @@
 /* The panel scrolls on small screens; its main button never leaves the bottom edge. */
 .ww :is(.setup, .garage) > .primary {
   position: sticky;
-  bottom: 0;
+  bottom: calc(6px - var(--pad));
   z-index: 1;
   flex-shrink: 0;
 }
