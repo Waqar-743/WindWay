@@ -58,7 +58,7 @@ const emptyRun = (): Telemetry => ({ ...emptyTelemetry, x: START.point.x, z: STA
 
 interface GameState extends Preferences {
   /** Map whose opening has played, so Restart goes straight to the lights. */
-  introSeen: string | null; beginIntro: () => void; finishIntro: () => void;
+  skipIntro: boolean; beginIntro: () => void; finishIntro: () => void;
   picker: string | null;
   openPicker: (map?: string | null) => void;
   difficulty: Difficulty;
@@ -94,14 +94,14 @@ if (typeof window !== 'undefined') {
 activateMap(preferences.selectedMap, preferences.selectedLevel);
 
 export const useGame = create<GameState>((set, get) => ({
-  introSeen: null,
+  skipIntro: false,
   beginIntro: () => {
     const state = get(); if (state.status !== 'loading') return;
     const native = typeof window !== 'undefined' && Boolean(window.WindwayNative);
-    if (native || state.settings.reducedMotion || state.telemetry.elapsed > 0 || state.introSeen === state.selectedMap) state.startCountdown();
+    if (native || state.settings.reducedMotion || state.telemetry.elapsed > 0 || state.skipIntro) state.startCountdown();
     else set({ status: 'intro' });
   },
-  finishIntro: () => { if (get().status === 'intro') set(state => ({ introSeen: state.selectedMap, status: 'countdown', countdown: 3 })); },
+  finishIntro: () => { if (get().status === 'intro') set({ status: 'countdown', countdown: 3 }); },
   picker: null, openPicker: (map = get().selectedMap) => set({ picker: map }),
   difficulty: 'Medium', setDifficulty: difficulty => set({ difficulty }),
   ...preferences, page: 'home', returnPage: 'home', status: 'idle', countdown: 3,
