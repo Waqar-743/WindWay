@@ -31,7 +31,7 @@ await browserTest(async (p) => {
   await p.click('header button');
   await p.click('nav button');
   await p.evaluate(() => Promise.all([...document.images].map((i) => i.decode())));
-  assert.equal((await p.$$('.posters img')).length, 4);
+  assert.equal((await p.$$('.posters img')).length, 5);
   await p.keyboard.press('Escape');
   await p.waitForSelector('.titleScreen');
 });
