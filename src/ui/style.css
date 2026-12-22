@@ -257,10 +257,10 @@
 }
 .ww .paint {
   gap: 4px;
-  flex-wrap: wrap;
 }
 .ww .paint button {
   flex: 1;
+  min-width: 0;
   height: 45px;
   color: white;
 }
@@ -659,9 +659,6 @@
   }
   .ww .garage {
     gap: 7px;
-  }
-  .ww .garage .paint {
-    flex-wrap: nowrap;
   }
   .ww .garage .paint button {
     height: 44px;
