@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "preview:mobile": "npm run android:prepare:web && vite preview --base / --outDir android/app/src/main/assets/game --port 4186 --strictPort",
     "test:race": "node scripts/test-race.mjs && node scripts/test-launch.mjs",
-    "test:game": "npm run test:race && node --max-semi-space-size=4 scripts/test-game.mjs && node --max-semi-space-size=4 scripts/test-barriers.mjs && node --max-semi-space-size=4 scripts/test-barriers.mjs --map=jungle && node --max-semi-space-size=4 scripts/test-maps.mjs && node --max-semi-space-size=4 scripts/test-snow.mjs && node --max-semi-space-size=4 scripts/test-ui.mjs && node --max-semi-space-size=4 scripts/test-hud-layout.mjs && npm run test:levels",
+    "test:game": "npm run test:race && node --max-semi-space-size=4 scripts/test-game.mjs && node --max-semi-space-size=4 scripts/test-barriers.mjs && node --max-semi-space-size=4 scripts/test-barriers.mjs --map=jungle && node --max-semi-space-size=4 scripts/test-maps.mjs && node --max-semi-space-size=4 scripts/test-snow.mjs && node --max-semi-space-size=4 scripts/test-ui.mjs && node --max-semi-space-size=4 scripts/test-hud-layout.mjs && npm run test:levels && npm run test:audio",
     "test:barriers": "node --max-semi-space-size=4 scripts/test-barriers.mjs",
     "test:maps": "node --max-semi-space-size=4 scripts/test-maps.mjs",
     "test:ui": "node --max-semi-space-size=4 scripts/test-ui.mjs",
@@ -27,7 +27,8 @@
     "test:android:bridge": "node --max-semi-space-size=4 scripts/test-mobile-bridge.mjs && node --max-semi-space-size=4 scripts/test-native-hud.mjs",
     "test:mobile:app": "node --max-semi-space-size=4 scripts/test-mobile-app.mjs",
     "test:levels": "node --max-semi-space-size=4 scripts/test-levels.mjs",
-    "test:colors": "node --max-semi-space-size=4 scripts/test-color-policy.mjs"
+    "test:colors": "node --max-semi-space-size=4 scripts/test-color-policy.mjs",
+    "test:audio": "node scripts/test-audio.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^9.92.7",
