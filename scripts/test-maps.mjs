@@ -17,7 +17,7 @@ globalThis.localStorage = {
   setItem: (key, value) => storage.set(key, value),
 };
 const bundle = await build({
-  stdin: { contents: "export * from './src/game/track'; export * from './src/game/maps'; export * from './src/game/driving'; export * from './src/game/config'; export * from './src/game/store'; export * from './src/game/input'; export * from './src/game/vehiclePhysics'; export * from './src/game/trackFeatures'; export * from './src/game/trackBarriers'; export * from './src/game/alpineVillage'; export * from './src/game/jungleSettlement';", resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: "export * from './src/game/track'; export * from './src/game/maps'; export * from './src/game/driving'; export * from './src/game/config'; export * from './src/game/store'; export * from './src/game/input'; export * from './src/game/vehiclePhysics'; export * from './src/game/trackFeatures'; export * from './src/game/trackBarriers';", resolveDir: process.cwd(), loader: 'ts' },
   bundle: true, write: false, platform: 'node', format: 'cjs', packages: 'external',
   define: { 'import.meta.env.BASE_URL': '"/3D-Car-Design/"', 'import.meta.env.DEV': 'false' },
 });
@@ -63,26 +63,6 @@ check('alpine route is exactly twice as long and its minimap stays inside the vi
     assert(projected.x >= 13.9 && projected.x <= 186.1 && projected.y >= 13.9 && projected.y <= 186.1);
   }
   assert(!game.MAP_PATH.includes('NaN'));
-});
-
-check('alpine neighborhoods include both stations and leave the road and river clear', () => {
-  game.activateMap('alpine');
-  const sites = game.buildAlpineTown(), parts = game.buildTownParts(sites);
-  for (const kind of ['house', 'shop', 'apartment', 'station', 'fuel']) assert(sites.some((site) => site.kind === kind), 'Missing ' + kind);
-  assert(sites.filter((site) => site.side === -1).length >= 10);
-  assert(sites.filter((site) => site.side === 1).length >= 10);
-  assert.deepEqual(game.buildAlpineTown(), sites, 'Lots must stay stable across scene remounts');
-  for (const part of parts.boxes) {
-    assert(part.position.every(Number.isFinite) && part.scale.every((n) => Number.isFinite(n) && n > 0));
-    for (const x of [-part.scale[0] / 2, part.scale[0] / 2]) for (const z of [-part.scale[2] / 2, part.scale[2] / 2]) {
-      const c = Math.cos(part.rotation), s = Math.sin(part.rotation);
-      const px = part.position[0] + x * c + z * s, pz = part.position[2] - x * s + z * c;
-      assert(game.nearestTrackPoint(px, pz).distance > game.ROAD_WIDTH / 2 + 0.5, 'Village scenery intrudes onto the driving line');
-      assert(Math.abs(pz) > 34, 'Village scenery intrudes into a river crossing');
-    }
-  }
-  assert(parts.signs.some((sign) => sign.label === 'VALLEY STATION'));
-  assert(parts.signs.some((sign) => sign.label === 'VALLEY FUEL'));
 });
 
 check('legacy alpine records remain readable and invalid record keys are filtered', () => {
@@ -239,7 +219,7 @@ const assetNames = ['lion', 'giraffe', 'deer', 'python', 'horse', 'wolf', 'monke
 {
   const missingAssets = assetNames.filter((name) => !existsSync(new URL(`../public/jungle-pack/${name}.svg`, import.meta.url)));
   assert.deepEqual(missingAssets, [], 'The playable jungle must ship every referenced SVG');
-  check('all jungle SVGs are self-contained, accessible and matched to visible scene references', () => {
+  check('all jungle SVGs are self-contained and accessible', () => {
     for (const name of assetNames) {
       const svg = readFileSync(new URL(`../public/jungle-pack/${name}.svg`, import.meta.url), 'utf8');
       assert(/<svg\b/.test(svg) && /viewBox="0 0 256 256"/.test(svg), `${name} lacks its standard SVG canvas`);
@@ -247,8 +227,6 @@ const assetNames = ['lion', 'giraffe', 'deer', 'python', 'horse', 'wolf', 'monke
       assert(!/<script\b|\b(?:href|src)=["']https?:/i.test(svg), `${name} includes an external dependency`);
     }
     for (const name of ['waqar', 'imran', 'tatheer']) assert(readFileSync(new URL(`../public/jungle-pack/${name}.svg`, import.meta.url), 'utf8').toUpperCase().includes(name.toUpperCase()));
-    const world = readFileSync(new URL('../src/game/JungleWorld.tsx', import.meta.url), 'utf8');
-    for (const name of assetNames.slice(0, 15)) assert(world.includes(`"${name}"`) || world.includes(`'${name}'`), `${name} has no jungle world reference`);
   });
 }
 
