@@ -9,6 +9,11 @@ await browserTest(async (p) => {
     [800, 450],
     [390, 844],
     [844, 390],
+    [320, 568],
+    [568, 320],
+    [667, 375],
+    [768, 1024],
+    [1024, 768],
   ]) {
     await p.setViewport({ width, height });
     for (const state of [
