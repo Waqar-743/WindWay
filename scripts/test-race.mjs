@@ -19,7 +19,7 @@ for (const map of g.GAME_MAPS) {
   for (const difficulty of Object.keys(g.DIFFICULTY)) {
     Math.random = g.seededRandom(823);
     const race = g.createRace(0, 1, 0, difficulty);
-    assert(race.rivals.every(r => r.model.startsWith('F1 ')));
+    assert(race.rivals.every(r => /^(Firecracker|Arrow) /.test(r.model)));
     const rows = g.classify(race, { name: 'You', model: 'F1', paint: 'Gold', color: '#ebb53b', time: 1 });
     assert.equal(new Set(rows.map(row => row.color)).size, 5);
     assert.equal(new Set(rows.map(row => row.model)).size, 5);

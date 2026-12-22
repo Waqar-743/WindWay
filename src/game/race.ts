@@ -8,10 +8,10 @@ import { currentLevel } from './levels';
 import { currentMap } from './maps';
 
 export const entrants = [
-  { name: 'Viper', model: 'F1 MCL38 · Aero', color: '#197aff', paint: 'Blue' },
-  { name: 'Blaze', model: 'F1 W14 · Sprint', color: '#ff36af', paint: 'Pink' },
-  { name: 'Echo', model: 'F1 MCL38 · Pro', color: '#91ee24', paint: 'Lime' },
-  { name: 'Atlas', model: 'F1 W14 · Max', color: '#00e3cb', paint: 'Mint' },
+  { name: 'Viper', model: 'Firecracker Aero', color: '#197aff', paint: 'Blue' },
+  { name: 'Blaze', model: 'Arrow Sprint', color: '#ff36af', paint: 'Pink' },
+  { name: 'Echo', model: 'Firecracker Pro', color: '#91ee24', paint: 'Lime' },
+  { name: 'Atlas', model: 'Arrow Max', color: '#00e3cb', paint: 'Mint' },
 ];
 
 export interface Standing {
