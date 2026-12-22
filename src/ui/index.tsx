@@ -345,7 +345,7 @@ function Results() {
                 <td>{r.name}</td>
                 <td>
                   <i title={r.paint} style={{ background: r.color }} />
-                  {r.model}
+                  <span>{r.model}</span>
                 </td>
                 <td>{formatTime(r.time)}</td>
                 <td>{i ? '+' + (r.time - rows[0].time).toFixed(2) : '—'}</td>

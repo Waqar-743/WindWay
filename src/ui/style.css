@@ -776,6 +776,12 @@
     animation: none;
   }
 }
+/* The colour dot is enough to know the car when space is short. */
+@media (max-width: 700px), (max-height: 460px) {
+  .ww .results td:nth-child(3) span {
+    display: none;
+  }
+}
 /* Announcer caption: text only, in the empty strip under the car. */
 .hud .caption {
   position: absolute;
