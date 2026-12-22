@@ -13,6 +13,7 @@ import { advanceRaceGate, crossedGate } from './driving';
 import { currentMap } from './maps';
 import { BODY_HALF_EXTENTS, BODY_OFFSET_Y, createMotionTools, getRespawnPose, PHYSICS_STEP, readHeading, recoveryReason, resetVehicleBody, RIDE_HEIGHT, stepVehicleMotion, type RecoveryReason } from './vehiclePhysics';
 import { BOOST_JUMP, jumpSample } from './trackFeatures';
+import { addEnergy, cancelCharge, createLaunch, LAUNCH, stepLaunch } from './launch';
 import { consumeFire, clearInput, drivingInput } from './input';
 import { useGame } from './store';
 import { renderedVehicle, vehicleFrame } from './runtime';
@@ -36,6 +37,9 @@ export default function Vehicle() {
   const tailLight = useRef<THREE.MeshBasicMaterial>(null);
   const simulation = useRef({ elapsed: initialRun.elapsed, lap: initialRun.lap, checkpoint: initialRun.checkpoint, resets: initialRun.resets, publish: 0, previous: { x: spawn.x, z: spawn.z }, airTime: 0, stuckTime: 0, wasGrounded: true, lastRail: -10, lastCrash: -10, topSpeed: 0, driftTime: 0 });
   const vectors = useRef(createMotionTools(rapier));
+  const launch = useRef(createLaunch());
+  const status = useGame((state) => state.status);
+  useEffect(() => { if (status !== 'running') cancelCharge(launch.current); }, [status]);
   const ready = useCallback(() => {
     const game = useGame.getState();
     game.updateTelemetry({ ...game.telemetry, x: initialPose.position.x, z: initialPose.position.z, yaw: initialPose.yaw, progress: initialPose.progress, altitude: initialPose.point.y, surface: surfaceAt(initialPose.progress).kind });
@@ -101,7 +105,16 @@ export default function Vehicle() {
     const across = local.sideSpeed = before.x * nearest.right.x + before.z * nearest.right.z;
     const offset = local.offset;
     race.fire = consumeFire();
+    const pointsBefore = local.points;
     updateField(race, state.elapsed, state.lap, state.checkpoint, nearest.progress);
+    if (local.points > pointsBefore) addEnergy(launch.current, LAUNCH.gain.pickup);
+    const slipstream = along > 18 && race.rivals.some(rival => {
+      const ahead = rival.distance - local.distance;
+      return !rival.finish && ahead > 5 && ahead < 18 && Math.abs(rival.offset - offset) < 1.7;
+    });
+    const release = stepLaunch(launch.current, Boolean(input.boost), drifting, slipstream, dt);
+    if (release === 'perfect') { local.boost = Math.max(local.boost, LAUNCH.perfect); local.boostKick = true; gameAudio.chime('boost'); }
+    else if (release === 'good') local.boost = Math.max(local.boost, LAUNCH.good);
     const dz = local.distance - nearest.progress * TRACK_LENGTH, dx = local.offset - offset;
     if (dz || dx) {
       position.x += nearest.tangent.x * dz + nearest.right.x * dx;
@@ -158,7 +171,7 @@ export default function Vehicle() {
         const standings = classify(race, { name: 'You', model: car.name, color: paint, paint: PAINTS.find(p => p.hex === paint)?.name ?? paint, time: state.elapsed });
         game.finish(state.elapsed, state.resets, standings); gameAudio.chime('finish'); gameAudio.stop();
       } else {
-        vehicleFrame.checkpointFlash = 1;
+        vehicleFrame.checkpointFlash = 1; addEnergy(launch.current, LAUNCH.gain.gate);
         gameAudio.chime('checkpoint');
         if (newLap) { race.splits.push(state.elapsed - race.lastLap); race.lastLap = state.elapsed; state.publish = 1; game.react(`Lap ${state.lap} of ${currentMap.laps}. Bring it home!`, 'tatheer'); }
         else if (!TRACK_CLOSED) game.react(state.checkpoint === CHECKPOINTS.length - 2 ? 'The summit is right there. Keep it tidy.' : `Gate ${state.checkpoint}. Higher, colder, a little wilder.`, 'snowman');
@@ -167,14 +180,14 @@ export default function Vehicle() {
     }
     state.previous.x = position.x; state.previous.z = position.z;
     state.publish += dt;
-    if (state.publish > 0.1) {
+    if (state.publish > (launch.current.charge ? 0.03 : 0.1)) {
       state.publish = 0;
       const pace = getUpcomingPaceCallout(nearest.progress, currentMap.id, driving.forward);
       const { held, skid, swerve, slow, boost } = race.player;
       const effect = local.impact ? 'Contact!' : skid ? 'Skidding' : swerve ? 'Ball hit' : slow ? 'Puncture' :
         local.shield ? 'Shield ' + Math.ceil(local.shield) + 's' : boost ? 'Boost' : '';
       const reward = local.notice ? (local.reward === 'Blocked' ? 'Blocked!' : '+100 · ' + local.reward) : '';
-      game.updateTelemetry({ position: race.position, field: saveField(race, game.difficulty), held: held ?? '', points: local.points, reward, effect, speed: kmh, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: nearest.progress, x: position.x, z: position.z, yaw, drifting, airborne: !grounded && state.airTime > 0.1, boosting, resets: state.resets, altitude: nearest.point.y, surface, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: pace ? { label: pace.label, detail: pace.detail, kind: pace.kind } : null });
+      game.updateTelemetry({ energy: launch.current.energy, charge: launch.current.charge, launch: launch.current.result, position: race.position, field: saveField(race, game.difficulty), held: held ?? '', points: local.points, reward, effect, speed: kmh, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: nearest.progress, x: position.x, z: position.z, yaw, drifting, airborne: !grounded && state.airTime > 0.1, boosting, resets: state.resets, altitude: nearest.point.y, surface, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: pace ? { label: pace.label, detail: pace.detail, kind: pace.kind } : null });
       gameAudio.update(driving.forward, input.throttle, drifting, true, car.topSpeed, boosting);
     }
   });

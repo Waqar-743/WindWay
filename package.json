@@ -9,7 +9,7 @@
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "preview:mobile": "npm run android:prepare:web && vite preview --base / --outDir android/app/src/main/assets/game --port 4186 --strictPort",
-    "test:race": "node scripts/test-race.mjs",
+    "test:race": "node scripts/test-race.mjs && node scripts/test-launch.mjs",
     "test:game": "npm run test:race && node --max-semi-space-size=4 scripts/test-game.mjs && node --max-semi-space-size=4 scripts/test-barriers.mjs && node --max-semi-space-size=4 scripts/test-barriers.mjs --map=jungle && node --max-semi-space-size=4 scripts/test-maps.mjs && node --max-semi-space-size=4 scripts/test-snow.mjs && node --max-semi-space-size=4 scripts/test-ui.mjs && node --max-semi-space-size=4 scripts/test-hud-layout.mjs && npm run test:levels",
     "test:barriers": "node --max-semi-space-size=4 scripts/test-barriers.mjs",
     "test:maps": "node --max-semi-space-size=4 scripts/test-maps.mjs",
