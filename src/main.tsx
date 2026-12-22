@@ -12,3 +12,5 @@ ReactDOM.createRoot(document.getElementById("root")!).render(
     <App />
   </React.StrictMode>
 );
+
+if (import.meta.env.DEV) void import('./dev');
