@@ -19,7 +19,8 @@ function activate(racer: ReturnType<typeof inventory>, prize: 'Boost' | 'Shield'
 export function createItems() {
   const rows = Math.floor(TRACK_LENGTH / 145);
   const boxes = Array.from({ length: rows }, (_, i) => {
-    const distance = (i + 0.68) * TRACK_LENGTH / rows;
+    // Keep the last row of a lap behind the starting grid and its camera.
+    const distance = (i + 0.68) * TRACK_LENGTH / rows - (TRACK_CLOSED && i === rows - 1 ? 30 : 0);
     const lane = Math.min(3, roadHalfWidthAt(distance / TRACK_LENGTH) - 1);
     return [-lane, 0, lane].map(offset => ({ distance, offset, ready: new Float64Array(GRID_SIZE) }));
   }).flat();

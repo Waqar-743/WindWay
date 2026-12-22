@@ -12,6 +12,7 @@ const g = compiled.exports;
 const dt = 1 / 60;
 for (const map of g.GAME_MAPS) {
   g.activateMap(map.id);
+  if (g.TRACK_CLOSED) assert(g.createItems().boxes.every(box => g.TRACK_LENGTH - box.distance > 70), 'A pickup row stands on the starting grid');
   const sector = 2, progress = g.CHECKPOINT_PROGRESS[sector] + 0.012;
   const pose = g.getRespawnPose(sector, false, progress);
   assert(Math.abs(pose.progress - progress) < 0.001);
