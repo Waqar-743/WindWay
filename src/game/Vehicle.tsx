@@ -16,7 +16,7 @@ import { BOOST_JUMP, jumpSample } from './trackFeatures';
 import { consumeFire, clearInput, drivingInput } from './input';
 import { useGame } from './store';
 import { renderedVehicle, vehicleFrame } from './runtime';
-import { gameAudio } from './audio';
+import { gameAudio } from '../audio';
 import { getUpcomingPaceCallout } from './trackAnalysis';
 
 const testDrive = import.meta.env.DEV && new URLSearchParams(window.location.search).has('testDrive');
@@ -39,7 +39,7 @@ export default function Vehicle() {
   const ready = useCallback(() => {
     const game = useGame.getState();
     game.updateTelemetry({ ...game.telemetry, x: initialPose.position.x, z: initialPose.position.z, yaw: initialPose.yaw, progress: initialPose.progress, altitude: initialPose.point.y, surface: surfaceAt(initialPose.progress).kind });
-    game.setReady(true); game.startCountdown();
+    game.setReady(true); game.beginIntro();
   }, [initialPose]);
 
   const resetToRoad = useCallback((reason: RecoveryReason = 'manual') => {
@@ -234,7 +234,8 @@ export function ChaseCamera() {
   const lastRecovery = useRef(0);
   useEffect(() => { initialized.current = false; }, []);
   useFrame((_, delta) => {
-    const { settings, cameraMode, status } = useGame.getState();
+    const { settings, cameraMode, status, page } = useGame.getState();
+    if (status === 'intro' || page === 'results') { initialized.current = false; return; }
     if (vehicleFrame.position.lengthSq() < 1) { const pose = getRespawnPose(0, true); vehicleFrame.position.set(pose.position.x, pose.position.y, pose.position.z); vehicleFrame.yaw = pose.yaw; }
     const { position: p, yaw } = renderedVehicle(follow.current);
     const sin = Math.sin(yaw), cos = Math.cos(yaw);

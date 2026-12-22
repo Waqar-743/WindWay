@@ -9,7 +9,7 @@ import { GAME_MAPS, gameRecordKey, mapById } from './maps';
 import { CHECKPOINTS, START, TRACK_LENGTH } from './track';
 import { SNOW_HURDLES, SNOW_ICE_ZONES } from './snowCourse';
 import { requestFire, clearInput, drivingInput, installDrivingInput } from './input';
-import { gameAudio } from './audio';
+import { gameAudio } from '../audio';
 import type { DrivingInput } from './driving';
 import ViewerErrorBoundary from '../components/PanoramicViewer/ViewerErrorBoundary';
 import TrackLoader from './TrackLoader';
