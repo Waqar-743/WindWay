@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Take the long way.</strong><br />
-  Two cars. Three roads. A little escape in your browser.
+  Open-wheel racing in your browser. Eight cars, five tracks, no download. Plays on computers, tablets and phones.
 </p>
 
 <p align="center">
@@ -14,27 +14,41 @@
   <a href="https://github.com/Waqar-743/WindWay">Explore the source</a>
 </p>
 
-## From the showroom to the open road
+![The maps: Alpine Loop, Old Town, Canopy Run, Frostbite Ascent and Windway Grand Prix](docs/maps.webp)
 
-Windway started as a 3D car viewer: you could look around a car, change its paint, and admire it. But I kept coming back to one question: **where would I drive it?**
+## The race
 
-So I gave it a road. Then a jungle. Then a snowy mountain that makes you earn the view.
+Windway started as a 3D car viewer. I kept coming back to one question: **where would I drive it?** So I gave it a road, then a jungle, then a mountain, then a town, then a proper Grand Prix circuit, and then seven rivals to race.
 
-This isn't a serious racing simulator. It's my ongoing experiment in making a small, playful world you can jump into for a drive. The cartoon animals, familiar names, and occasional bad landing are part of its personality.
+A short slow-motion film shows the track, the grid and Waqar climbing in (press Skip to go straight to the lights). Then the lights go out, and it's Waqar against Ahmed, Ali, Akram, Tahir, Imran, Hamza and Bilal. Choose Easy, Medium or Hard. Rivals use the same boosts and weapons you do.
 
-## Choose your next story
+- **Alpine Loop**: a fast open valley with river bridges and a boost ramp. One lap.
+- **Old Town**: a street circuit at dusk between shopfronts and old lamps.
+- **Canopy Run**: two laps through wet jungle, past a ruin and a waterfall.
+- **Frostbite Ascent**: a 6.44 km climb over snow and black ice to the summit.
+- **Windway Grand Prix**: a purpose-built circuit with a pit straight, fast sweepers, hairpins and gravel run-off. Two laps.
 
-- **The alpine loop** — an open valley, river bridges, goats and eagles. One lap to find your rhythm, with an on-road boost jump.
-- **Canopy Run** — two laps through dense jungle, with wildlife, a ranger station, and the cartoon road crew: WAQAR, IMRAN and TATHEER.
-- **Frostbite Ascent** — the hardest road: a 6.44 km mountain climb with slippery ice, snow-block obstacles, and a finish at the summit.
+Pick the lively **Firecracker** or the grippier **Mountain Arrow** and choose its paint. Your best time is kept on your device for each map and car.
 
-All three live on one landing page. Use the hero's **Explore** button to visit the selected map's details before starting, or head to the garage to choose a car.
+## Controls
 
-## Your car, your pace
+| Action | Keys |
+| --- | --- |
+| Drive, brake, steer | W S A D or the arrow keys |
+| Drift | Space |
+| Charge a boost, then let go | Shift |
+| Use your item | F |
+| Camera, recover, pause | C, R, Escape |
 
-Pick the lively **McLaren MCL38** or the grippier **Mercedes-AMG W14**, choose a paint colour, and chase your own best time. This is a **single-player time trial**, not multiplayer; records stay on your device, separately for each map and car.
+Drifting and following closely fill the boost meter. Let go of Shift in the green zone for a perfect boost. Sound, music, announcer, graphics and calmer motion are in Settings.
 
-During a drive, the live roadmap sits at the bottom-left and speed at the bottom-right, above the touch controls when needed. Time, laps and gates stay at the top-right. Miss an unprotected edge? You'll return to your last checkpoint without losing your progress.
+### On a phone or tablet
+
+Open the same link in your phone browser. Steer with the arrows on the left, use Go, Brake and Drift on the right, and hold Boost and let go in the green zone. Tap your item to fire it. It works upright or sideways; sideways gives the best view of the road.
+
+## Plays offline
+
+The whole site is about 6 MB. After your first visit the game is stored on your device and opens without a connection, and you can install it from the browser menu.
 
 ## Run it locally
 
@@ -49,8 +63,6 @@ npm run dev
 
 Open [the local game](http://127.0.0.1:4175/WindWay/).
 
-**Controls:** W / arrows to drive, S to brake or reverse, A/D to steer, Space to drift, R to recover, C to switch camera, and Escape / P to pause. Touch steering and pedals are available on smaller screens and touch devices. Sound, graphics and calmer motion can be adjusted in Settings.
-
 ## A peek under the bonnet
 
 ### Windway for Android
@@ -59,24 +71,21 @@ Windway's Android edition lives in [`android/`](android/) as a **native Kotlin A
 
 ### The browser game
 
-Built with React, TypeScript, Three.js, React Three Fiber, Rapier and Zustand. The game loads the selected car on demand, and lighter graphics reduce scenery and shadows.
-
-The characters and roadside details are editable SVGs: [alpine gallery](https://waqar-743.github.io/WindWay/cartoon-pack/), [jungle gallery](https://waqar-743.github.io/WindWay/jungle-pack/), [snow gallery](https://waqar-743.github.io/WindWay/snow-pack/).
+Built with React, TypeScript, Three.js, React Three Fiber, Rapier and Zustand. Scenery, music, engines and effects are made in code, so there is little to download. The [game guide](docs/WILDWAY.md) explains how the parts fit together, and the [performance notes](docs/PERFORMANCE.md) list measured frame rates.
 
 ```sh
 npm run test:game
 npm run test:site
 npm run build
 npm run test:build
+npm run test:offline
 ```
 
-These automated checks cover game state, track rules, UI and build assets; they don't replace real browser and device testing. GitHub Actions publishes the main branch to GitHub Pages.
-
-For the longer version, see the [driver's guide](docs/WILDWAY.md), [performance notes](docs/PERFORMANCE.md), or [original viewer documentation](docs/LEGACY_VIEWER.md).
+GitHub Actions publishes the main branch to GitHub Pages.
 
 ## Credit where it's due
 
-Car models are by [MattsActuallyUsefulModels](https://sketchfab.com/MattsActuallyUsefulModels), under **CC BY-NC-SA 4.0**: non-commercial use only, with modified model assets retaining the same license. Full sources, changes and notices are in [MODEL_CREDITS.md](public/MODEL_CREDITS.md).
+Car models are by [MattsActuallyUsefulModels](https://sketchfab.com/MattsActuallyUsefulModels), under **CC BY-NC-SA 4.0**: non-commercial use only, with modified model assets retaining the same license. Full sources, changes and notices are in [MODEL_CREDITS.md](public/MODEL_CREDITS.md). Credits for the [interface](src/ui/CREDITS.md), [opening film](src/cinema/CREDITS.md), [scenery](src/world/CREDITS.md) and [sound](src/audio/CREDITS.md) sit beside their code.
 
 Windway is an independent learning/demo project, not affiliated with Formula 1, McLaren, Mercedes-AMG or the model artist. Their names and marks belong to their owners. The named cartoon crew are fictional designs, not portraits of real people.
 

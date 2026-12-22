@@ -1,6 +1,7 @@
 import type { FieldSave } from './race';
 import type { Difficulty } from './difficulty';
 import { GAME_CARS, PAINTS } from './config';
+import { entrants } from './grid';
 import { checkpointCount, LEVELS } from './levels';
 import type {} from './mobileBridge';
 
@@ -13,6 +14,7 @@ export const APP_MAPS = [
   { id: 'jungle', name: 'Canopy Run', difficulty: 'Medium', laps: 2, art: 'site/route-jungle-800.webp', description: 'Two laps through the jungle with river crossings and a boost jump.' },
   { id: 'snow', name: 'Frostbite Ascent', difficulty: 'Hard', laps: 1, art: 'site/route-snow-800.webp', description: 'A one-way summit climb with switchbacks, black ice and snow hurdles.' },
   { id: 'town', name: 'Old Town', difficulty: 'Medium', laps: 1, art: 'site/route-town-800.webp', description: 'A street circuit between faded storefronts and vintage lamps.' },
+  { id: 'circuit', name: 'Windway Grand Prix', difficulty: 'Medium', laps: 2, art: 'site/route-circuit-800.webp', description: 'A purpose-built circuit with a long pit straight, fast sweepers and three hairpins.' },
 ] as const;
 
 export const APP_CREW = [
@@ -76,7 +78,7 @@ export function defaultBrowserAppState(): BrowserAppState {
       sensitivity: 1, invertTilt: false, haptics: true, reducedMotion: false,
     },
     savedRun: null,
-    completedLevels: { alpine: [], jungle: [], snow: [], town: [] },
+    completedLevels: { alpine: [], jungle: [], snow: [], town: [], circuit: [] },
     bestTimes: {},
   };
 }
@@ -94,10 +96,10 @@ export function validateBrowserSavedRun(value: unknown): BrowserSavedRun | null 
   const field = record(data.field);
   const validSplits = (value: unknown, count: number) => Array.isArray(value) && value.length === count
     && value.every(t => isTime(t) && t <= run.elapsed) && value.reduce((a, b) => a + b, 0) <= run.elapsed + 0.001;
-  if (validSplits(field.splits, run.lap - 1) && Array.isArray(field.rivals) && field.rivals.length === 4
+  if (validSplits(field.splits, run.lap - 1) && Array.isArray(field.rivals) && field.rivals.length === entrants.length
       && field.rivals.every(value => {
         const r = record(value);
-        return typeof r.progress === 'number' && r.progress >= 0 && r.progress <= 1 && isInt(r.lap, 1, map.laps)
+        return typeof r.progress === 'number' && r.progress >= -0.5 && r.progress <= 1 && isInt(r.lap, 1, map.laps)
           && typeof r.finish === 'number' && r.finish >= 0 && r.finish <= run.elapsed
           && validSplits(r.splits, r.finish ? map.laps : r.lap - 1);
       })) {

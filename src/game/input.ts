@@ -1,13 +1,13 @@
 import { neutralInput, type DrivingInput } from './driving';
 export const drivingInput = neutralInput();
-const map: Record<string, Exclude<keyof DrivingInput, 'steering'>> = { KeyW: 'throttle', ArrowUp: 'throttle', KeyS: 'brake', ArrowDown: 'brake', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'handbrake' };
+const map: Record<string, Exclude<keyof DrivingInput, 'steering'>> = { KeyW: 'throttle', ArrowUp: 'throttle', KeyS: 'brake', ArrowDown: 'brake', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'handbrake', ShiftLeft: 'boost', ShiftRight: 'boost' };
 let fire = false;
 export function requestFire() { fire = true; }
 export function consumeFire() { const requested = fire; fire = false; return requested; }
 const held = new Set<string>();
-export function clearInput() { fire = false; held.clear(); Object.assign(drivingInput, neutralInput()); delete drivingInput.steering; }
+export function clearInput() { fire = false; held.clear(); Object.assign(drivingInput, neutralInput()); delete drivingInput.boost; delete drivingInput.steering; }
 export function installDrivingInput(onPause: () => void, onReset: () => void, onCamera: () => void, enabled: () => boolean = () => true) {
-  const sync = () => { Object.assign(drivingInput, neutralInput()); delete drivingInput.steering; held.forEach((code) => { if (map[code]) drivingInput[map[code]] = true; }); };
+  const sync = () => { Object.assign(drivingInput, neutralInput()); delete drivingInput.boost; delete drivingInput.steering; held.forEach((code) => { if (map[code]) drivingInput[map[code]] = true; }); };
   const down = (event: KeyboardEvent) => {
     if ((event.target as HTMLElement)?.matches('input,select,textarea,[contenteditable="true"]')) return;
     if (!enabled()) { release(); if (event.code === 'Escape' || event.code === 'KeyP') onPause(); return; }

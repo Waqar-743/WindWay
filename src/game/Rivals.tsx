@@ -1,62 +1,62 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
-import { TRACK_LENGTH, trackFrame } from './track';
+import * as T from 'three';
 import type { Race } from './race';
-
 import CarVisual from './CarVisual';
 import { GAME_CARS } from './config';
+import { placeOnRoad } from '../vehicle/road';
 
-function Rival({ driver, index }: { driver: Race['rivals'][number]; index: number }) {
-  const group = useRef<THREE.Group>(null);
-  const motion = useRef({ speed: 0, steer: 0, lean: 0, bounce: 0 });
-  const nameplate = useRef<THREE.Sprite>(null);
-  const label = useMemo(() => {
-    const canvas = document.createElement('canvas'); canvas.width = 256; canvas.height = 72;
-    const ctx = canvas.getContext('2d')!;
-    ctx.fillStyle = '#111b29'; ctx.fillRect(0, 0, 256, 72);
-    ctx.fillStyle = driver.color; ctx.fillRect(0, 64, 256, 8);
-    ctx.fillStyle = 'white'; ctx.textAlign = 'center'; ctx.font = 'bold 46px sans-serif';
-    ctx.fillText(driver.name, 128, 49);
-    const map = new THREE.CanvasTexture(canvas); map.colorSpace = THREE.SRGBColorSpace;
-    return map;
-  }, [driver]);
-  useEffect(() => () => { label.dispose(); }, [label]);
-  useFrame(({ camera }) => {
-    const car = group.current!;
-    car.visible = !driver.finish;
-    if (!car.visible) return;
-    const t = driver.distance / TRACK_LENGTH, frame = trackFrame(t);
-    car.position.copy(frame.point).addScaledVector(frame.right, driver.offset);
-    car.position.y += driver.height;
-    car.rotation.set(-Math.asin(frame.tangent.y), frame.yaw + driver.angle, driver.kick * 0.22, 'YXZ');
-    const distance = camera.position.distanceTo(car.position);
-    car.visible = distance < 130;
-    motion.current.speed = driver.speed;
-    const scale = THREE.MathUtils.clamp(distance * 0.09, 2.5, 9);
-    nameplate.current!.visible = distance > 9;
-    nameplate.current!.scale.set(scale, scale * 0.28, 1);
+function nameplate(name:string,color:string) {
+  const canvas=document.createElement('canvas'); canvas.width=256; canvas.height=80;
+  const ctx=canvas.getContext('2d')!;
+  ctx.fillStyle='#fff7df';ctx.beginPath();ctx.roundRect(0,0,256,80,18);ctx.fill();
+  ctx.fillStyle='#123351';ctx.beginPath();ctx.roundRect(4,4,248,72,14);ctx.fill();
+  ctx.fillStyle=color;ctx.beginPath();ctx.arc(32,40,15,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#fff7df';ctx.font='900 53px Arial';ctx.textAlign='center';ctx.fillText(name,144,59);
+  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
+  return map;
+}
+
+function Rival({race,index,labels}:{race:Race;index:number;labels:T.Vector3[]}) {
+  const driver=race.rivals[index];
+  const group=useRef<T.Group>(null),plate=useRef<T.Sprite>(null);
+  const motion=useRef({speed:0,steer:0,lean:0,bounce:0});
+  const map=useMemo(()=>nameplate(driver.name,driver.color),[driver]);
+  useEffect(()=>()=>map.dispose(),[map]);
+  useFrame(({camera,size})=>{
+    const car=group.current!, tag=plate.current!, projected=labels[index];
+    projected.setScalar(999);
+    car.visible=!driver.finish;
+    if(!car.visible)return;
+    placeOnRoad(car,driver.distance,driver.offset);
+    car.position.y+=driver.height;
+    car.rotation.y+=driver.angle;car.rotation.z=driver.kick*0.22;
+    const d=camera.position.distanceTo(car.position);
+    car.visible=d<130;
+    motion.current.speed=driver.speed;motion.current.steer=driver.angle*2;
+    tag.visible=d>7 && d<82;
+    if(!tag.visible)return;
+    projected.copy(car.position);projected.y+=1.85;projected.project(camera);
+    if(projected.z>1 || projected.z<0){projected.setScalar(999);tag.visible=false;return;}
+    const width=Math.min(78,size.width*0.13);
+    for(let i=0;i<index;i++){
+      if(Math.abs(labels[i].x-projected.x)*size.width<2.1*width && Math.abs(labels[i].y-projected.y)*size.height<0.75*width){
+        projected.setScalar(999);tag.visible=false;return;
+      }
+    }
+    const scale=width/size.height;
+    tag.scale.set(scale,scale*0.3125,1);
+    tag.material.opacity=Math.min(1,(82-d)/36,(d-7)/5);
   });
   return <group ref={group} name="race-rival">
-    <mesh position={[0, 0.053, 0]} rotation={[-Math.PI / 2, 0, 0]} scale={[1.2, 2.85, 1]}>
-      <circleGeometry args={[1, 18]} /><meshBasicMaterial color="#171319" transparent opacity={0.45} depthWrite={false} />
-    </mesh>
-    <CarVisual carId={GAME_CARS[index % 2].id} paint={driver.color} motion={motion} rival />
-    {/* Each team has its own rear aero profile and contrasting wing stripe. */}
-    <group position={[0, 0.98, -2.38]}>
-      <mesh rotation={[0.06 + index * 0.055, 0, 0]}>
-        <boxGeometry args={[1.52 + 0.09 * index, 0.12, 0.38]} />
-        <meshStandardMaterial color={driver.color} emissive={driver.color} emissiveIntensity={0.34} />
-      </mesh>
-      {[-1, 1].map(side => <mesh key={side} position={[side * (0.72 + index * 0.045), -0.11, 0]}>
-        <boxGeometry args={[0.07, 0.29 + index * 0.06, 0.46]} />
-        <meshStandardMaterial color={index < 2 ? '#171925' : '#f8f5e9'} />
-      </mesh>)}
-    </group>
-    <sprite ref={nameplate} position={[0, 2.5, 0]}><spriteMaterial map={label} toneMapped={false} /></sprite>
+    <CarVisual carId={GAME_CARS[index%2].id} paint={driver.color} motion={motion} rival/>
+    <sprite ref={plate} position={[0,1.85,0]}>
+      <spriteMaterial map={map} sizeAttenuation={false} transparent depthWrite={false} toneMapped={false}/>
+    </sprite>
   </group>;
 }
 
-export default function Rivals({ race }: { race: Race }) {
-  return <>{race.rivals.map((driver, i) => <Rival key={driver.name} driver={driver} index={i} />)}</>;
+export default function Rivals({race}:{race:Race}) {
+  const labels=useMemo(()=>race.rivals.map(()=>new T.Vector3()),[race]);
+  return <>{race.rivals.map((d,i)=><Rival key={d.name} race={race} labels={labels} index={i}/>)}</>;
 }

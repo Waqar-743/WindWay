@@ -85,8 +85,10 @@ for (const file of (await readdir(fontsSource)).filter(path => /\.(?:ttf|woff2|t
   await copyFile(join(fontsSource, file), join(destination, 'fonts', file));
 }
 
-const routeArt = ['alpine', 'jungle', 'snow', 'town'].map(map => `site/route-${map}-800.webp`);
-for (const path of [...models, ...routeArt, 'MODEL_CREDITS.md']) {
+const routeArt = ['alpine', 'jungle', 'snow', 'town', 'circuit'].map(map => `site/route-${map}-800.webp`);
+const rivalModels = models.map(path => path.replace(/[^/]+$/, 'race.glb')); // Same rule as rivalPath() in config.ts.
+const icons = (await readdir(join(root, 'public/app'))).filter(path => path !== 'social.jpg').map(path => `app/${path}`);
+for (const path of [...models, ...rivalModels, ...routeArt, ...icons, 'MODEL_CREDITS.md']) {
   const target = join(destination, path);
   await mkdir(dirname(target), { recursive: true });
   await copyFile(join(root, 'public', path), target);
@@ -102,10 +104,10 @@ await writeFile(join(destination, 'asset-manifest.json'), `${JSON.stringify({
   formatVersion: 2,
   base: './',
   engine: 'Bundled React / Three.js / Rapier unified game hosted by the Native Kotlin Android shell',
-  models,
+  models: [...models, ...rivalModels],
   totalBytes: files.reduce((sum, item) => sum + item.bytes, 0),
   files,
 }, null, 2)}\n`);
 
 const size = (files.reduce((sum, item) => sum + item.bytes, 0) / 1024 / 1024).toFixed(2);
-console.log(`Prepared offline Android game: ${files.length} files, ${models.length} optimized cars, ${size} MiB. No legacy full-resolution models copied.`);
+console.log(`Prepared offline Android game: ${files.length} files, ${models.length} cars, ${size} MiB. No legacy full-resolution models copied.`);

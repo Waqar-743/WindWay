@@ -8,13 +8,13 @@ import { START } from './track';
 import { LEVELS, levelById } from './levels';
 
 export type Page = 'home' | 'garage' | 'map' | 'settings' | 'howto' | 'race' | 'results';
-export type RaceStatus = 'idle' | 'loading' | 'countdown' | 'running' | 'recovering' | 'paused' | 'finished';
+export type RaceStatus = 'idle' | 'loading' | 'intro' | 'countdown' | 'running' | 'recovering' | 'paused' | 'finished';
 export interface Settings {
-  sound: number; music: number; quality: 'auto' | 'low' | 'high'; sensitivity: number;
+  sound: number; music: number; voice: number; quality: 'auto' | 'low' | 'high'; sensitivity: number;
   effects: boolean; reducedMotion: boolean;
 }
 interface Preferences { selectedCar: string; selectedMap: string; selectedLevel: number; completedLevels: Record<string, number[]>; paint: string; settings: Settings; bestTimes: Record<string, number> }
-const defaults: Settings = { sound: 0.55, music: 0.2, quality: 'auto', sensitivity: 1, effects: true, reducedMotion: false };
+const defaults: Settings = { sound: 0.55, music: 0.2, voice: 0.8, quality: 'auto', sensitivity: 1, effects: true, reducedMotion: false };
 
 function loadPreferences(): Preferences {
   try {
@@ -22,6 +22,7 @@ function loadPreferences(): Preferences {
     const settings = { ...defaults, ...saved.settings };
     settings.sound = Math.max(0, Math.min(1, Number(settings.sound) || 0));
     settings.music = Math.max(0, Math.min(1, Number(settings.music) || 0));
+    settings.voice = Number.isFinite(Number(settings.voice)) ? Math.max(0, Math.min(1, Number(settings.voice))) : defaults.voice;
     settings.sensitivity = Math.max(0.5, Math.min(1.5, Number(settings.sensitivity) || 1));
     if (!['auto', 'low', 'high'].includes(settings.quality)) settings.quality = 'auto';
     settings.effects = typeof settings.effects === 'boolean' ? settings.effects : true;
@@ -43,6 +44,8 @@ function persistPreferences(state: Preferences) {
 
 export interface Telemetry {
   field?: FieldSave; position?: number; points?: number; reward?: string; held?: string; effect?: string;
+  /** Launch boost: stored energy, live hold amount (0 when idle, above 1 is overheated) and the last release. */
+  energy?: number; charge?: number; launch?: 'perfect' | 'good' | 'miss' | '';
   speed: number; elapsed: number; lap: number; checkpoint: number; progress: number; x: number; z: number;
   drifting: boolean; airborne: boolean; boosting: boolean; resets: number;
   altitude?: number; surface?: 'dry' | 'packed-snow' | 'black-ice';
@@ -54,6 +57,8 @@ const emptyTelemetry: Telemetry = { speed: 0, elapsed: 0, lap: 1, checkpoint: 0,
 const emptyRun = (): Telemetry => ({ ...emptyTelemetry, x: START.point.x, z: START.point.z, yaw: START.yaw, altitude: START.point.y, surface: mapById(preferences.selectedMap).mode === 'ascent' ? 'packed-snow' : 'dry' });
 
 interface GameState extends Preferences {
+  /** Map whose opening has played, so Restart goes straight to the lights. */
+  skipIntro: boolean; beginIntro: () => void; finishIntro: () => void;
   picker: string | null;
   openPicker: (map?: string | null) => void;
   difficulty: Difficulty;
@@ -89,6 +94,14 @@ if (typeof window !== 'undefined') {
 activateMap(preferences.selectedMap, preferences.selectedLevel);
 
 export const useGame = create<GameState>((set, get) => ({
+  skipIntro: false,
+  beginIntro: () => {
+    const state = get(); if (state.status !== 'loading') return;
+    const native = typeof window !== 'undefined' && Boolean(window.WindwayNative);
+    if (native || state.settings.reducedMotion || state.telemetry.elapsed > 0 || state.skipIntro) state.startCountdown();
+    else set({ status: 'intro' });
+  },
+  finishIntro: () => { if (get().status === 'intro') set({ status: 'countdown', countdown: 3 }); },
   picker: null, openPicker: (map = get().selectedMap) => set({ picker: map }),
   difficulty: 'Medium', setDifficulty: difficulty => set({ difficulty }),
   ...preferences, page: 'home', returnPage: 'home', status: 'idle', countdown: 3,
@@ -105,7 +118,7 @@ export const useGame = create<GameState>((set, get) => ({
   selectCar: (id) => { const car = carById(id); if (car.id === get().selectedCar) return; set({ selectedCar: car.id, ready: false, paint: car.color, error: null }); persistPreferences(get()); },
   selectMap: (id) => {
     const state = get(), map = mapById(id);
-    if (map.id === state.selectedMap || ['loading', 'countdown', 'running', 'recovering', 'paused'].includes(state.status)) return;
+    if (map.id === state.selectedMap || ['loading', 'intro', 'countdown', 'running', 'recovering', 'paused'].includes(state.status)) return;
     activateMap(map.id, state.selectedLevel);
     set({ selectedMap: map.id, ready: false, status: 'idle', page: state.page === 'results' ? 'map' : state.page,
       runId: state.runId + 1, telemetry: { ...emptyRun(), surface: map.mode === 'ascent' ? 'packed-snow' : 'dry' }, result: null, reaction: null, recovery: null, error: null });
@@ -113,7 +126,7 @@ export const useGame = create<GameState>((set, get) => ({
   },
   selectLevel: (id) => {
     const state = get(), level = levelById(id);
-    if (level.id === state.selectedLevel || ['loading', 'countdown', 'running', 'recovering', 'paused'].includes(state.status)) return;
+    if (level.id === state.selectedLevel || ['loading', 'intro', 'countdown', 'running', 'recovering', 'paused'].includes(state.status)) return;
     activateMap(state.selectedMap, level.id);
     set({ selectedLevel: level.id, ready: false, status: 'idle', runId: state.runId + 1,
       page: state.page === 'results' ? 'map' : state.page, result: null, telemetry: emptyRun(), reaction: null, recovery: null, error: null });

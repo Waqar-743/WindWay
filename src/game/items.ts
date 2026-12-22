@@ -1,5 +1,6 @@
 import { TRACK_CLOSED, TRACK_LENGTH, roadHalfWidthAt } from './track';
 import { contactState } from './contacts';
+import { GRID_SIZE, PLAYER } from './grid';
 import type { Race } from './race';
 
 export const items = ['Ball', 'Oil', 'Spikes', 'Boost', 'Shield'] as const;
@@ -18,12 +19,13 @@ function activate(racer: ReturnType<typeof inventory>, prize: 'Boost' | 'Shield'
 export function createItems() {
   const rows = Math.floor(TRACK_LENGTH / 145);
   const boxes = Array.from({ length: rows }, (_, i) => {
-    const distance = (i + 0.68) * TRACK_LENGTH / rows;
+    // Keep the last row of a lap behind the starting grid and its camera.
+    const distance = (i + 0.68) * TRACK_LENGTH / rows - (TRACK_CLOSED && i === rows - 1 ? 30 : 0);
     const lane = Math.min(3, roadHalfWidthAt(distance / TRACK_LENGTH) - 1);
-    return [-lane, 0, lane].map(offset => ({ distance, offset, ready: new Float64Array(5) }));
+    return [-lane, 0, lane].map(offset => ({ distance, offset, ready: new Float64Array(GRID_SIZE) }));
   }).flat();
   return { boxes, effects: [] as Effect[], cues: [] as Cue[], fire: false,
-    player: { ...inventory(), name: 'You', distance: 0, offset: 0, finish: 0 } };
+    player: { ...inventory(), name: PLAYER, distance: 0, offset: 0, finish: 0 } };
 }
 
 function gap(a: number, b: number) {

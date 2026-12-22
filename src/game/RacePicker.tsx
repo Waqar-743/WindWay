@@ -16,7 +16,7 @@ export default function RacePicker({ initial, initialDifficulty, close, onStart 
   }, []);
   return <dialog className="race-picker" ref={dialog} aria-labelledby="picker-title" onCancel={close}>
     <button className="picker-close" aria-label="Close" onClick={close}>×</button>
-    <p className="ww-eyebrow">Windway / Five-car race</p>
+    <p className="ww-eyebrow">Windway / Eight-car race</p>
     <h2 id="picker-title">Choose your road</h2>
     <div className="picker-maps">{GAME_MAPS.map(map =>
       <button key={map.id} aria-pressed={map.id === route} onClick={() => setRoute(map.id)}>

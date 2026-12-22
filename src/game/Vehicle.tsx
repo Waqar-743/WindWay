@@ -1,3 +1,4 @@
+import { chasePose } from '../vehicle/camera';
 import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, RigidBody, useBeforePhysicsStep, useRapier, type RapierRigidBody } from '@react-three/rapier';
@@ -7,16 +8,18 @@ import Rivals from './Rivals';
 import { classify, createRace, saveField, updateField } from './race';
 import CarVisual, { type CarMotion } from './CarVisual';
 import { PAINTS, carById } from './config';
-import { CHECKPOINTS, CHECKPOINT_PROGRESS, roadHalfWidthAt, ROAD_WIDTH, TRACK_CLOSED, TRACK_LENGTH, nearestTrackPoint, trackFrame } from './track';
+import { CHECKPOINTS, CHECKPOINT_PROGRESS, roadHalfWidthAt, TRACK_CLOSED, TRACK_LENGTH, nearestTrackPoint, trackFrame } from './track';
 import { snowDrivingOffset, surfaceAt } from './snowCourse';
 import { advanceRaceGate, crossedGate } from './driving';
 import { currentMap } from './maps';
 import { BODY_HALF_EXTENTS, BODY_OFFSET_Y, createMotionTools, getRespawnPose, PHYSICS_STEP, readHeading, recoveryReason, resetVehicleBody, RIDE_HEIGHT, stepVehicleMotion, type RecoveryReason } from './vehiclePhysics';
+import { PLAYER } from './grid';
 import { BOOST_JUMP, jumpSample } from './trackFeatures';
+import { addEnergy, cancelCharge, createLaunch, LAUNCH, stepLaunch } from './launch';
 import { consumeFire, clearInput, drivingInput } from './input';
 import { useGame } from './store';
 import { renderedVehicle, vehicleFrame } from './runtime';
-import { gameAudio } from './audio';
+import { gameAudio } from '../audio';
 import { getUpcomingPaceCallout } from './trackAnalysis';
 
 const testDrive = import.meta.env.DEV && new URLSearchParams(window.location.search).has('testDrive');
@@ -36,10 +39,13 @@ export default function Vehicle() {
   const tailLight = useRef<THREE.MeshBasicMaterial>(null);
   const simulation = useRef({ elapsed: initialRun.elapsed, lap: initialRun.lap, checkpoint: initialRun.checkpoint, resets: initialRun.resets, publish: 0, previous: { x: spawn.x, z: spawn.z }, airTime: 0, stuckTime: 0, wasGrounded: true, lastRail: -10, lastCrash: -10, topSpeed: 0, driftTime: 0 });
   const vectors = useRef(createMotionTools(rapier));
+  const launch = useRef(createLaunch());
+  const status = useGame((state) => state.status);
+  useEffect(() => { if (status !== 'running') cancelCharge(launch.current); }, [status]);
   const ready = useCallback(() => {
     const game = useGame.getState();
     game.updateTelemetry({ ...game.telemetry, x: initialPose.position.x, z: initialPose.position.z, yaw: initialPose.yaw, progress: initialPose.progress, altitude: initialPose.point.y, surface: surfaceAt(initialPose.progress).kind });
-    game.setReady(true); game.startCountdown();
+    game.setReady(true); game.beginIntro();
   }, [initialPose]);
 
   const resetToRoad = useCallback((reason: RecoveryReason = 'manual') => {
@@ -101,7 +107,16 @@ export default function Vehicle() {
     const across = local.sideSpeed = before.x * nearest.right.x + before.z * nearest.right.z;
     const offset = local.offset;
     race.fire = consumeFire();
+    const pointsBefore = local.points;
     updateField(race, state.elapsed, state.lap, state.checkpoint, nearest.progress);
+    if (local.points > pointsBefore) addEnergy(launch.current, LAUNCH.gain.pickup);
+    const slipstream = along > 18 && race.rivals.some(rival => {
+      const ahead = rival.distance - local.distance;
+      return !rival.finish && ahead > 5 && ahead < 18 && Math.abs(rival.offset - offset) < 1.7;
+    });
+    const release = stepLaunch(launch.current, Boolean(input.boost), drifting, slipstream, dt);
+    if (release === 'perfect') { local.boost = Math.max(local.boost, LAUNCH.perfect); local.boostKick = true; gameAudio.chime('boost'); }
+    else if (release === 'good') local.boost = Math.max(local.boost, LAUNCH.good);
     const dz = local.distance - nearest.progress * TRACK_LENGTH, dx = local.offset - offset;
     if (dz || dx) {
       position.x += nearest.tangent.x * dz + nearest.right.x * dx;
@@ -155,10 +170,10 @@ export default function Vehicle() {
       state.checkpoint = next.checkpoint; state.lap = next.lap;
       if (next.finished) {
         game.updateTelemetry({ position: race.position, points: race.player.points, speed: kmh, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: nearest.progress, x: position.x, z: position.z, yaw, drifting, airborne: false, boosting, resets: state.resets, altitude: nearest.point.y, surface, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: null });
-        const standings = classify(race, { name: 'You', model: car.name, color: paint, paint: PAINTS.find(p => p.hex === paint)?.name ?? paint, time: state.elapsed });
+        const standings = classify(race, { name: PLAYER, model: car.name, color: paint, paint: PAINTS.find(p => p.hex === paint)?.name ?? paint, time: state.elapsed });
         game.finish(state.elapsed, state.resets, standings); gameAudio.chime('finish'); gameAudio.stop();
       } else {
-        vehicleFrame.checkpointFlash = 1;
+        vehicleFrame.checkpointFlash = 1; addEnergy(launch.current, LAUNCH.gain.gate);
         gameAudio.chime('checkpoint');
         if (newLap) { race.splits.push(state.elapsed - race.lastLap); race.lastLap = state.elapsed; state.publish = 1; game.react(`Lap ${state.lap} of ${currentMap.laps}. Bring it home!`, 'tatheer'); }
         else if (!TRACK_CLOSED) game.react(state.checkpoint === CHECKPOINTS.length - 2 ? 'The summit is right there. Keep it tidy.' : `Gate ${state.checkpoint}. Higher, colder, a little wilder.`, 'snowman');
@@ -167,21 +182,22 @@ export default function Vehicle() {
     }
     state.previous.x = position.x; state.previous.z = position.z;
     state.publish += dt;
-    if (state.publish > 0.1) {
+    if (state.publish > (launch.current.charge ? 0.03 : 0.1)) {
       state.publish = 0;
       const pace = getUpcomingPaceCallout(nearest.progress, currentMap.id, driving.forward);
       const { held, skid, swerve, slow, boost } = race.player;
       const effect = local.impact ? 'Contact!' : skid ? 'Skidding' : swerve ? 'Ball hit' : slow ? 'Puncture' :
         local.shield ? 'Shield ' + Math.ceil(local.shield) + 's' : boost ? 'Boost' : '';
       const reward = local.notice ? (local.reward === 'Blocked' ? 'Blocked!' : '+100 · ' + local.reward) : '';
-      game.updateTelemetry({ position: race.position, field: saveField(race, game.difficulty), held: held ?? '', points: local.points, reward, effect, speed: kmh, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: nearest.progress, x: position.x, z: position.z, yaw, drifting, airborne: !grounded && state.airTime > 0.1, boosting, resets: state.resets, altitude: nearest.point.y, surface, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: pace ? { label: pace.label, detail: pace.detail, kind: pace.kind } : null });
+      game.updateTelemetry({ energy: launch.current.energy, charge: launch.current.charge, launch: launch.current.result, position: race.position, field: saveField(race, game.difficulty), held: held ?? '', points: local.points, reward, effect, speed: kmh, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: nearest.progress, x: position.x, z: position.z, yaw, drifting, airborne: !grounded && state.airTime > 0.1, boosting, resets: state.resets, altitude: nearest.point.y, surface, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: pace ? { label: pace.label, detail: pace.detail, kind: pace.kind } : null });
       gameAudio.update(driving.forward, input.throttle, drifting, true, car.topSpeed, boosting);
     }
   });
 
   useFrame((_, delta) => {
     if (!visual.current) return;
-    visual.current.rotation.z = motion.current.lean;
+    motion.current.brake = !!(drivingInput.brake || drivingInput.handbrake);
+    motion.current.bounce += ((vehicleFrame.grounded ? -Math.min(0.065,vehicleFrame.shake*0.24) : 0.045)-motion.current.bounce)*(1-Math.exp(-delta*18));
     visual.current.position.y = -RIDE_HEIGHT;
     const nearest = nearestTrackPoint(vehicleFrame.position.x, vehicleFrame.position.z);
     const ramp = jumpSample(vehicleFrame.position, nearest);
@@ -192,7 +208,7 @@ export default function Vehicle() {
     if (tailLight.current) {
       const braking = drivingInput.brake || drivingInput.handbrake;
       if (vehicleFrame.boosting) {
-        tailLight.current.color.set('#d5fc58');
+        tailLight.current.color.set('#ff522c');
         tailLight.current.opacity = 0.95;
       } else if (braking) {
         tailLight.current.color.set('#ff2a2a');
@@ -210,7 +226,7 @@ export default function Vehicle() {
     angularDamping={2} canSleep={false} ccd
     onCollisionEnter={({ other }) => {
       const state = simulation.current;
-      if (other.colliderObject?.name === 'roadside') state.lastRail = state.elapsed;
+      if (other.colliderObject?.name === 'roadside' || other.colliderObject?.name === 'wall') state.lastRail = state.elapsed;
       if (other.rigidBodyObject?.name === 'barriers' && Math.abs(vehicleFrame.speed) > 6 && state.elapsed - state.lastCrash > 2) {
         state.lastCrash = state.elapsed; vehicleFrame.shake = 0.35; gameAudio.chime('crash'); useGame.getState().react('The barrier says hello.', currentMap.id === 'snow' ? 'snowman' : currentMap.id === 'jungle' ? 'imran' : 'crying-driver');
       }
@@ -220,7 +236,7 @@ export default function Vehicle() {
     <group ref={visual} position={[0, -RIDE_HEIGHT, 0]}>
       <Suspense fallback={null}><CarVisual carId={selectedCar} paint={paint} motion={motion} onReady={ready} /></Suspense>
       {/* F1-style rear rain/brake light indicator */}
-      <mesh position={[0, 0.56, -2.65]}>
+      <mesh position={[0, 0.45, -2.88]}>
         <boxGeometry args={[0.14, 0.24, 0.06]} />
         <meshBasicMaterial ref={tailLight} color="#ff3b30" transparent opacity={0.35} toneMapped={false} />
       </mesh>
@@ -229,100 +245,51 @@ export default function Vehicle() {
 }
 
 export function ChaseCamera() {
-  const { camera } = useThree(); const follow = useRef(new THREE.Vector3()); const desired = useRef(new THREE.Vector3()); const look = useRef(new THREE.Vector3()); const target = useRef(new THREE.Vector3());
-  const initialized = useRef(false);
-  const lastRecovery = useRef(0);
-  useEffect(() => { initialized.current = false; }, []);
-  useFrame((_, delta) => {
-    const { settings, cameraMode, status } = useGame.getState();
-    if (vehicleFrame.position.lengthSq() < 1) { const pose = getRespawnPose(0, true); vehicleFrame.position.set(pose.position.x, pose.position.y, pose.position.z); vehicleFrame.yaw = pose.yaw; }
-    const { position: p, yaw } = renderedVehicle(follow.current);
-    const sin = Math.sin(yaw), cos = Math.cos(yaw);
-    const hood = cameraMode === 'hood'; const speed = Math.abs(vehicleFrame.speed);
-    const distance = hood ? -1.4 : 10.4 + Math.min(3.2, speed * 0.065) + (vehicleFrame.boosting ? 0.9 : 0);
-    desired.current.set(p.x - sin * distance, p.y + (hood ? 1.4 : 5.2), p.z - cos * distance);
-    if (!settings.reducedMotion && settings.effects && vehicleFrame.shake > 0.001) {
-      desired.current.x += Math.sin(performance.now() * 0.08) * vehicleFrame.shake;
-      desired.current.y += Math.cos(performance.now() * 0.1) * vehicleFrame.shake * 0.5;
+  const camera = useThree(s=>s.camera);
+  const rig = useMemo(()=>({
+    pose:chasePose(vehicleFrame.position,0), previous:new THREE.Vector3(), follow:new THREE.Vector3(),
+    target:new THREE.Vector3(), initialized:false, recovery:0, hood:false, roll:0, boost:0,
+  }),[]);
+  useFrame((_,delta)=>{
+    const {settings,cameraMode,status,page} = useGame.getState();
+    if(status==='intro'||page==='results'){rig.initialized=false;return;}
+    const {position:p,yaw} = renderedVehicle(rig.follow);
+    const hood = cameraMode==='hood';
+    const snap = !rig.initialized || rig.recovery!==vehicleFrame.resets || rig.hood!==hood || status==='countdown';
+    const dt = Math.min(delta,0.06);
+    const animate = !settings.reducedMotion && settings.effects && !hood;
+    const speed = Math.abs(vehicleFrame.speed);
+    const {position,target,fov} = chasePose(p,yaw,rig.pose);
+    const s=Math.sin(yaw), c=Math.cos(yaw);
+    if(hood){
+      position.set(p.x+s*1.4,p.y+1.4,p.z+c*1.4);
+      target.set(p.x+s*12,p.y+0.5,p.z+c*12);
     }
-    vehicleFrame.shake *= Math.exp(-delta * 6);
-    look.current.set(p.x + sin * (hood ? 12 : 5), p.y + 0.5, p.z + cos * (hood ? 12 : 5));
-    if (!initialized.current || status === 'countdown' || lastRecovery.current !== vehicleFrame.resets) { camera.position.copy(desired.current); target.current.copy(look.current); initialized.current = true; lastRecovery.current = vehicleFrame.resets; }
-    else {
-      const blend = 1 - Math.exp(-Math.min(delta, 0.05) * (3 + settings.sensitivity * 3));
-      camera.position.lerp(desired.current, blend); target.current.lerp(look.current, blend);
+    rig.boost += ((animate && vehicleFrame.boosting?1:0)-rig.boost)*(1-Math.exp(-dt*10));
+    rig.roll += ((animate?vehicleFrame.steer*Math.min(0.024,speed*0.0006):0)-rig.roll)*(1-Math.exp(-dt*6));
+    const kick = animate?vehicleFrame.shake:0;
+    vehicleFrame.shake *= Math.exp(-dt*7);
+    position.x -= s*(rig.boost*0.33+kick);
+    position.z -= c*(rig.boost*0.33+kick);
+    position.y += kick*0.38;
+    if(snap || hood){
+      camera.position.copy(position); rig.target.copy(target);
+    } else {
+      // Track translation exactly. Damp only heading and elevation to avoid pulling back at speed.
+      const dx=p.x-rig.previous.x, dz=p.z-rig.previous.z;
+      camera.position.x+=dx; camera.position.z+=dz; rig.target.x+=dx; rig.target.z+=dz;
+      camera.position.lerp(position,1-Math.exp(-dt*(9+settings.sensitivity*4)));
+      rig.target.lerp(target,1-Math.exp(-dt*14));
     }
-    camera.lookAt(target.current);
-    if (camera instanceof THREE.PerspectiveCamera) {
-      const boostFov = vehicleFrame.boosting ? 4.5 : 0;
-      const fov = 53 + (!settings.reducedMotion && settings.effects && !hood ? Math.min(9.5, speed * 0.18) + boostFov : 0);
-      if (Math.abs(camera.fov - fov) > 0.1) { camera.fov += (fov - camera.fov) * 0.06; camera.updateProjectionMatrix(); }
+    rig.previous.copy(p); rig.initialized=true; rig.hood=hood; rig.recovery=vehicleFrame.resets;
+    camera.lookAt(rig.target); camera.rotateZ(rig.roll);
+    if(camera instanceof THREE.PerspectiveCamera){
+      const goal = fov+(animate?Math.min(8,speed*0.15)+rig.boost*5:0);
+      if(Math.abs(camera.fov-goal)>0.01){
+        camera.fov += (goal-camera.fov)*(snap?1:1-Math.exp(-dt*7)); camera.updateProjectionMatrix();
+      }
     }
   });
   return null;
 }
-
-export function DrivingEffects() {
-  const dust = useRef<THREE.InstancedMesh>(null); const marks = useRef<THREE.InstancedMesh>(null); const sparks = useRef<THREE.InstancedMesh>(null);
-  const particles = useRef(Array.from({ length: 42 }, () => ({ position: new THREE.Vector3(), age: 9, scale: 0 })));
-  const boostParticles = useRef(Array.from({ length: 28 }, () => ({ position: new THREE.Vector3(), velocity: new THREE.Vector3(), age: 9 })));
-  const cursor = useRef(0); const boostCursor = useRef(0); const skidCursor = useRef(0); const timer = useRef(0); const object = useRef(new THREE.Object3D());
-  const effects = useGame((state) => state.settings.effects);
-  const snow = useGame((state) => state.selectedMap === 'snow');
-  useFrame((_, delta) => {
-    if (!effects || useGame.getState().status !== 'running') return;
-    const dt = Math.min(delta, 0.05); timer.current += dt;
-    const p = vehicleFrame.position; const yaw = vehicleFrame.yaw;
-    if (timer.current > 0.048 && Math.abs(vehicleFrame.speed) > 6 && vehicleFrame.grounded) {
-      timer.current = 0;
-      const nearest = nearestTrackPoint(p.x, p.z);
-      if (vehicleFrame.drifting || nearest.distance > ROAD_WIDTH / 2 || snow) {
-        const particle = particles.current[cursor.current++ % particles.current.length]; particle.age = 0;
-        const spread = (Math.random() - 0.5) * 1.1;
-        particle.position.set(p.x - Math.sin(yaw) * 2.1 + Math.cos(yaw) * spread, p.y - 0.12, p.z - Math.cos(yaw) * 2.1 - Math.sin(yaw) * spread); particle.scale = 0.34;
-      }
-      if (vehicleFrame.drifting && marks.current) {
-        for (const side of [-1, 1]) {
-          const o = object.current; o.position.set(p.x + Math.cos(yaw) * side * 0.85, nearest.point.y + 0.042, p.z - Math.sin(yaw) * side * 0.85);
-          o.rotation.set(0, yaw, 0); o.scale.set(0.28, 0.02, 1.15); o.updateMatrix(); marks.current.setMatrixAt(skidCursor.current++ % 160, o.matrix);
-        }
-        marks.current.instanceMatrix.needsUpdate = true;
-      }
-    }
-    if ((vehicleFrame.boosting || vehicleFrame.drifting) && Math.abs(vehicleFrame.speed) > 14) {
-      const spark = boostParticles.current[boostCursor.current++ % boostParticles.current.length];
-      spark.age = 0;
-      const lateral = (Math.random() - 0.5) * 0.7;
-      spark.position.set(p.x - Math.sin(yaw) * 2.45 + Math.cos(yaw) * lateral, p.y + 0.14, p.z - Math.cos(yaw) * 2.45 - Math.sin(yaw) * lateral);
-      spark.velocity.set(-Math.sin(yaw) * 6 + (Math.random() - 0.5) * 2, 0.9 + Math.random() * 1.4, -Math.cos(yaw) * 6 + (Math.random() - 0.5) * 2);
-    }
-    if (dust.current) {
-      particles.current.forEach((particle, index) => {
-        particle.age += dt; particle.position.y += dt * 0.75;
-        const size = particle.age < 1.15 ? (0.26 + particle.age * 0.72) * (1 - particle.age / 1.15) : 0;
-        const o = object.current; o.position.copy(particle.position); o.scale.setScalar(size); o.rotation.set(0, 0, 0); o.updateMatrix(); dust.current!.setMatrixAt(index, o.matrix);
-      }); dust.current.instanceMatrix.needsUpdate = true;
-    }
-    if (sparks.current) {
-      boostParticles.current.forEach((spark, index) => {
-        spark.age += dt;
-        spark.position.addScaledVector(spark.velocity, dt);
-        const life = 0.42;
-        const size = spark.age < life ? (1 - spark.age / life) * (vehicleFrame.boosting ? 0.24 : 0.13) : 0;
-        const o = object.current; o.position.copy(spark.position); o.scale.set(size, size, size * 2.6); o.rotation.set(0, yaw, 0); o.updateMatrix(); sparks.current!.setMatrixAt(index, o.matrix);
-      }); sparks.current.instanceMatrix.needsUpdate = true;
-    }
-  });
-  useEffect(() => {
-    const hidden = new THREE.Matrix4().makeScale(0, 0, 0);
-    if (marks.current) { for (let i = 0; i < 160; i++) marks.current.setMatrixAt(i, hidden); marks.current.instanceMatrix.needsUpdate = true; }
-    if (dust.current) { for (let i = 0; i < 42; i++) dust.current.setMatrixAt(i, hidden); dust.current.instanceMatrix.needsUpdate = true; }
-    if (sparks.current) { for (let i = 0; i < 28; i++) sparks.current.setMatrixAt(i, hidden); sparks.current.instanceMatrix.needsUpdate = true; }
-  }, [effects]);
-  if (!effects) return null;
-  return <>
-    <instancedMesh ref={dust} args={[undefined, undefined, 42]} frustumCulled={false}><icosahedronGeometry args={[1, 0]} /><meshBasicMaterial color={snow ? '#f3f8fb' : '#e4d3b0'} transparent opacity={0.58} depthWrite={false} /></instancedMesh>
-    <instancedMesh ref={marks} args={[undefined, undefined, 160]} frustumCulled={false}><boxGeometry /><meshBasicMaterial color={snow ? '#527485' : '#26352e'} transparent opacity={0.55} depthWrite={false} /></instancedMesh>
-    <instancedMesh ref={sparks} args={[undefined, undefined, 28]} frustumCulled={false}><boxGeometry /><meshBasicMaterial color={snow ? '#8bdcff' : '#d5fc58'} transparent opacity={0.9} depthWrite={false} toneMapped={false} /></instancedMesh>
-  </>;
-}
+export { DrivingEffects } from '../vehicle/Effects';

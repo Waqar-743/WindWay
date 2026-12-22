@@ -1,5 +1,6 @@
 import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import { offline } from './tools/offline'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 
 const canonicalBase = '/WindWay/';
@@ -24,7 +25,7 @@ function legacyPreviewRedirect(): Plugin {
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [legacyPreviewRedirect(), react()],
+  plugins: [legacyPreviewRedirect(), react(), offline()],
   base: canonicalBase,
   build: {
     rollupOptions: {

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { nearestTrackPoint, TRACK_CLOSED, TRACK_LENGTH, trackFrame } from './track';
+import { HAS_JUMP, nearestTrackPoint, TRACK_LENGTH, trackFrame } from './track';
 
 /** One optional, forward-facing ramp on the opening straight, not beside it. */
 export const BOOST_JUMP = {
@@ -14,7 +14,7 @@ export function jumpDistance(progress: number) {
 export function jumpSample(position: { x: number; z: number }, nearest = nearestTrackPoint(position.x, position.z)) {
   const distance = jumpDistance(nearest.progress);
   const lateral = (position.x - nearest.point.x) * nearest.right.x + (position.z - nearest.point.z) * nearest.right.z;
-  const withinWidth = TRACK_CLOSED && Math.abs(lateral) <= BOOST_JUMP.width / 2;
+  const withinWidth = HAS_JUMP && Math.abs(lateral) <= BOOST_JUMP.width / 2;
   const onRamp = withinWidth && distance >= 0 && distance <= BOOST_JUMP.length;
   return { distance, lateral, withinWidth, onRamp, height: onRamp ? BOOST_JUMP.height * distance / BOOST_JUMP.length + 0.035 : 0 };
 }
@@ -46,7 +46,7 @@ export function jumpRampGeometry() {
   return geometry;
 }
 
-function buildJumpStripes() { return [0.15, 0.38, 0.62, 0.85].map((fraction) => {
+function buildJumpStripes() { return (HAS_JUMP ? [0.15, 0.38, 0.62, 0.85] : []).map((fraction) => {
   const frame = trackFrame(BOOST_JUMP.startProgress + fraction * BOOST_JUMP.length / TRACK_LENGTH);
   return { position: [frame.point.x, frame.point.y + fraction * BOOST_JUMP.height + 0.07, frame.point.z] as [number, number, number], yaw: frame.yaw,
     slope: Math.atan2(BOOST_JUMP.height, BOOST_JUMP.length) + Math.asin(frame.tangent.y) };

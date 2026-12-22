@@ -4,7 +4,7 @@ import { validateBrowserAppState, validateBrowserSavedRun } from './mobileAppPre
 import { CHECKPOINTS } from './track';
 import { LEVELS } from './levels';
 import { clearInput, drivingInput } from './input';
-import { gameAudio } from './audio';
+import { gameAudio } from '../audio';
 
 export interface MobileConfig {
   steeringMode: 'arrows' | 'wheel' | 'tilt';

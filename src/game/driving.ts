@@ -1,4 +1,4 @@
-export interface DrivingInput { throttle: boolean; brake: boolean; left: boolean; right: boolean; handbrake: boolean; steering?: number }
+export interface DrivingInput { throttle: boolean; brake: boolean; left: boolean; right: boolean; handbrake: boolean; boost?: boolean; steering?: number }
 export const neutralInput = (): DrivingInput => ({ throttle: false, brake: false, left: false, right: false, handbrake: false });
 
 export function driveVelocity(forward: number, lateral: number, input: DrivingInput, car: { topSpeed: number; acceleration: number; braking: number; grip: number; steering: number }, onRoad: boolean, grounded: boolean, dt: number) {

@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { build } from 'esbuild';
 
 const bundle = await build({
-  stdin: { contents: ['race', 'items', 'contacts', 'track', 'maps', 'difficulty', 'vehiclePhysics'].map(file => "export * from './src/game/" + file + "';").join('\n'), resolveDir: process.cwd() },
+  stdin: { contents: ['grid', 'race', 'items', 'contacts', 'track', 'maps', 'difficulty', 'vehiclePhysics'].map(file => "export * from './src/game/" + file + "';").join('\n'), resolveDir: process.cwd() },
   bundle: true, platform: 'node', packages: 'external', format: 'cjs', write: false,
 });
 const compiled = { exports: {} };
@@ -12,6 +12,7 @@ const g = compiled.exports;
 const dt = 1 / 60;
 for (const map of g.GAME_MAPS) {
   g.activateMap(map.id);
+  if (g.TRACK_CLOSED) assert(g.createItems().boxes.every(box => g.TRACK_LENGTH - box.distance > 70), 'A pickup row stands on the starting grid');
   const sector = 2, progress = g.CHECKPOINT_PROGRESS[sector] + 0.012;
   const pose = g.getRespawnPose(sector, false, progress);
   assert(Math.abs(pose.progress - progress) < 0.001);
@@ -19,10 +20,10 @@ for (const map of g.GAME_MAPS) {
   for (const difficulty of Object.keys(g.DIFFICULTY)) {
     Math.random = g.seededRandom(823);
     const race = g.createRace(0, 1, 0, difficulty);
-    assert(race.rivals.every(r => r.model.startsWith('F1 ')));
-    const rows = g.classify(race, { name: 'You', model: 'F1', paint: 'Gold', color: '#ebb53b', time: 1 });
-    assert.equal(new Set(rows.map(row => row.color)).size, 5);
-    assert.equal(new Set(rows.map(row => row.model)).size, 5);
+    assert(race.rivals.every(r => /^(Firecracker|Arrow) /.test(r.model)));
+    const rows = g.classify(race, { name: g.PLAYER, model: 'F1', paint: 'Gold', color: '#ebb53b', time: 1 });
+    assert.equal(new Set(rows.map(row => row.color)).size, g.GRID_SIZE);
+    assert.equal(new Set(rows.map(row => row.model)).size, g.GRID_SIZE);
     for (const [i, row] of rows.entries()) {
       if (!i) continue;
       assert.equal(row.splits.length, map.laps);
@@ -44,7 +45,7 @@ pickup.rivals[0].distance = box.distance; pickup.rivals[0].offset = 0;
 g.stepItems(pickup, dt);
 assert.equal(pickup.rivals[0].points, 100);
 assert.equal(box.ready[0], 0);
-pickup.player.distance = box.distance;
+pickup.player.distance = box.distance; pickup.player.offset = 0;
 g.stepItems(pickup, dt);
 assert(pickup.player.held && box.ready[0] > 0);
 pickup.player.held = null;
@@ -65,12 +66,12 @@ Math.random = () => 0.99;
 pickup.player.distance = pickup.boxes[7].distance;
 g.stepItems(pickup, dt);
 assert(pickup.player.shield);
-pickup.effects.push({ kind: 'Ball', distance: pickup.player.distance - 1, offset: 0, owner: 'Viper', life: 1 });
+pickup.effects.push({ kind: 'Ball', distance: pickup.player.distance - 1, offset: 0, owner: 'Ahmed', life: 1 });
 g.stepItems(pickup, dt);
 assert.equal(pickup.player.swerve, 0);
 assert(pickup.cues.includes('Block'));
 Math.random = g.seededRandom(123);
-for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+for (let i = 0; i < g.GRID_SIZE; i++) for (let j = i + 1; j < g.GRID_SIZE; j++) {
   for (const side of [true, false]) {
     const race = g.createRace(0, 1, 0, 'Hard');
     const a = race.field[i], b = race.field[j];
@@ -83,7 +84,7 @@ for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
   }
 }
 const seam = g.createRace(0, 1, 0, 'Hard');
-seam.player.distance = g.TRACK_LENGTH - 2; seam.player.shield = 1;
+seam.player.distance = g.TRACK_LENGTH - 2; seam.player.shield = 1; seam.player.offset = 0;
 seam.rivals[0].distance = 2; seam.rivals[0].offset = 0;
 g.resolveContacts(seam, dt);
 assert.equal(seam.player.kick, 0);

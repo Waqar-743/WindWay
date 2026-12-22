@@ -36,3 +36,5 @@ android/key.properties
 android/app/src/main/assets/game/
 *.jks
 *.keystore
+
+.shots/

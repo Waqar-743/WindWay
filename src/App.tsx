@@ -1,4 +1,4 @@
-import Windway from './game/Wildway';
+import Windway from './ui';
 import { lazy, Suspense } from 'react';
 
 const MobileAppShell = lazy(() => import('./game/MobileAppShell'));
