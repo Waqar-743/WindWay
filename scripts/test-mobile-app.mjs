@@ -163,7 +163,7 @@ check('Play, Garage and Records render the real choices, selection, paint swatch
   for (const paint of app.PAINTS) assert(garage.includes(`aria-label="${paint.name}"`));
   assert(text(garage).includes('Paint · Solar gold')); assert(text(garage).includes('Top speed'));
   const records = menuMarkup(createElement(app.Records, { app: state }));
-  assert(text(records).includes('01:21.70')); assert(text(records).includes('1 / 24')); assert(records.includes('class="is-done"'));
+  assert(text(records).includes('01:21.70')); assert(text(records).includes('1 / 30')); assert(records.includes('class="is-done"'));
 });
 check('Settings keeps every control, graphics, sound, co-driver, guide and credit option', () => {
   const state = app.updateBrowserConfig(onboarded(), { steeringMode: 'tilt', invertTilt: true, quality: 'high', effects: true, reducedMotion: true, sound: .25, character: 'snowman' });
