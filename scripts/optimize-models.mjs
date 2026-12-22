@@ -142,21 +142,3 @@ for (const { id, file } of models) {
   reports.push(report);
   console.log(JSON.stringify(report, null, 2));
 }
-
-// The wall images are non-interactive decoration, so cap their texture resolution too.
-const wallImages = ['f1-from-left-far', 'from-right', 'from-right-close'];
-const posters = [];
-for (const name of wallImages) {
-  const source = resolve(workspace, 'public/car-images/img', name + '.png');
-  const output = resolve(workspace, 'public/optimized-images', name + '.webp');
-  const bytes = await sharp(await readFile(source)).resize({ width: 1024, height: 768, fit: 'inside', withoutEnlargement: true }).webp({ quality: 82, effort: 5 }).toBuffer();
-  await mkdir(dirname(output), { recursive: true });
-  await writeFile(output, bytes);
-  posters.push({ file: name, beforeBytes: (await stat(source)).size, afterBytes: bytes.length });
-}
-const reportDirectory = resolve(workspace, 'docs');
-await mkdir(reportDirectory, { recursive: true });
-await writeFile(resolve(reportDirectory, 'model-optimization-report.json'), JSON.stringify({
-  settings: { triangleRatioTarget: 0.6, maxRelativeError: 0.0005, maxTextureSize: 1024, geometryCompression: 'EXT_meshopt_compression', textureFormat: 'webp' },
-  models: reports, posters,
-}, null, 2) + '\n');
