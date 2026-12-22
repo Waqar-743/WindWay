@@ -581,6 +581,13 @@
     order: 3;
   }
 }
+/* The panel scrolls on small screens; its main button never leaves the bottom edge. */
+.ww :is(.setup, .garage) > .primary {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex-shrink: 0;
+}
 @media (max-height: 530px) {
   .ww {
     --pad: 10px;
