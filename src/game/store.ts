@@ -10,11 +10,11 @@ import { LEVELS, levelById } from './levels';
 export type Page = 'home' | 'garage' | 'map' | 'settings' | 'howto' | 'race' | 'results';
 export type RaceStatus = 'idle' | 'loading' | 'intro' | 'countdown' | 'running' | 'recovering' | 'paused' | 'finished';
 export interface Settings {
-  sound: number; music: number; quality: 'auto' | 'low' | 'high'; sensitivity: number;
+  sound: number; music: number; voice: number; quality: 'auto' | 'low' | 'high'; sensitivity: number;
   effects: boolean; reducedMotion: boolean;
 }
 interface Preferences { selectedCar: string; selectedMap: string; selectedLevel: number; completedLevels: Record<string, number[]>; paint: string; settings: Settings; bestTimes: Record<string, number> }
-const defaults: Settings = { sound: 0.55, music: 0.2, quality: 'auto', sensitivity: 1, effects: true, reducedMotion: false };
+const defaults: Settings = { sound: 0.55, music: 0.2, voice: 0.8, quality: 'auto', sensitivity: 1, effects: true, reducedMotion: false };
 
 function loadPreferences(): Preferences {
   try {
@@ -22,6 +22,7 @@ function loadPreferences(): Preferences {
     const settings = { ...defaults, ...saved.settings };
     settings.sound = Math.max(0, Math.min(1, Number(settings.sound) || 0));
     settings.music = Math.max(0, Math.min(1, Number(settings.music) || 0));
+    settings.voice = Number.isFinite(Number(settings.voice)) ? Math.max(0, Math.min(1, Number(settings.voice))) : defaults.voice;
     settings.sensitivity = Math.max(0.5, Math.min(1.5, Number(settings.sensitivity) || 1));
     if (!['auto', 'low', 'high'].includes(settings.quality)) settings.quality = 'auto';
     settings.effects = typeof settings.effects === 'boolean' ? settings.effects : true;
