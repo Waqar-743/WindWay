@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Take the long way.</strong><br />
-  Open-wheel racing in your browser. Eight cars, four roads, no download.
+  Open-wheel racing in your browser. Eight cars, five tracks, no download.
 </p>
 
 <p align="center">
@@ -14,18 +14,19 @@
   <a href="https://github.com/Waqar-743/WindWay">Explore the source</a>
 </p>
 
-![The four maps: Alpine Loop, Old Town, Canopy Run and Frostbite Ascent](docs/maps.webp)
+![The maps: Alpine Loop, Old Town, Canopy Run, Frostbite Ascent and Windway Grand Prix](docs/maps.webp)
 
 ## The race
 
-Windway started as a 3D car viewer. I kept coming back to one question: **where would I drive it?** So I gave it a road, then a jungle, then a mountain, then a town, and then seven rivals to race.
+Windway started as a 3D car viewer. I kept coming back to one question: **where would I drive it?** So I gave it a road, then a jungle, then a mountain, then a town, then a proper Grand Prix circuit, and then seven rivals to race.
 
-You walk to your car, the lights go out, and it's Waqar against Ahmed, Ali, Akram, Tahir, Imran, Hamza and Bilal. Choose Easy, Medium or Hard. Rivals use the same boosts and weapons you do.
+A short slow-motion film shows the track, the grid and Waqar climbing in (press Skip to go straight to the lights). Then the lights go out, and it's Waqar against Ahmed, Ali, Akram, Tahir, Imran, Hamza and Bilal. Choose Easy, Medium or Hard. Rivals use the same boosts and weapons you do.
 
 - **Alpine Loop**: a fast open valley with river bridges and a boost ramp. One lap.
 - **Old Town**: a street circuit at dusk between shopfronts and old lamps.
 - **Canopy Run**: two laps through wet jungle, past a ruin and a waterfall.
 - **Frostbite Ascent**: a 6.44 km climb over snow and black ice to the summit.
+- **Windway Grand Prix**: a purpose-built circuit with a pit straight, fast sweepers, hairpins and gravel run-off. Two laps.
 
 Pick the lively **Firecracker** or the grippier **Mountain Arrow** and choose its paint. Your best time is kept on your device for each map and car.
 

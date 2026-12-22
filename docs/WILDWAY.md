@@ -9,6 +9,7 @@
 - Item boxes give a weapon or defence. Coins and hits earn points (`items.ts`, `race.ts`).
 - The boost meter fills from drifting, following closely and pickups. Hold Shift to charge and let go in the green zone for a perfect boost (`launch.ts`).
 - Snow lowers grip and top speed, and marked black ice lowers them again. The ascent has no ramp and finishes at the summit.
+- The Grand Prix circuit has 5.5 m of run-off with less grip on each side, then a solid wall. It has no ramp (`track` in `maps.ts`).
 - Records, paint and settings stay on the device. There is no account or server.
 
 ## Source map
@@ -17,8 +18,8 @@
 | --- | --- |
 | `src/game` | Rules, tracks, physics, rivals, input, saved state, and the Android menus and bridge |
 | `src/vehicle` | Chase camera, car liveries, tyre marks, smoke and flames |
-| `src/world` | Scenery, sky and light for the four maps. Start with its README to add a map |
-| `src/cinema` | The opening walk to the car and the podium |
+| `src/world` | Scenery, sky and light for the five maps. Start with its README to add a map |
+| `src/cinema` | The opening film before every race, with its Skip button, and the podium |
 | `src/ui` | Menus, race display and results |
 | `src/audio` | Synthesised engine, effects and music, plus an announcer who only calls the start, the final lap and a podium |
 | `src/offline.ts`, `tools/offline.ts`, `tools/sw.template.js` | Storing the game for offline play |
@@ -28,10 +29,11 @@ A race runs through `loading`, `intro`, `countdown`, `running` and `finished` in
 
 ## Development addresses
 
-`npm run dev` accepts these in the address: `?go` starts a race, `&skipIntro` goes to the lights, `&testDrive` lets the car drive itself, `&map=alpine|town|jungle|snow` picks the map and `?page=garage` opens a page. They are not in the public build, except `map`.
+`npm run dev` accepts these in the address: `?go` starts a race, `&skipIntro` goes to the lights, `&testDrive` lets the car drive itself, `&map=alpine|town|jungle|snow|circuit` picks the map and `?page=garage` opens a page. They are not in the public build, except `map`.
 
 - `node tools/play.mjs jungle` drives a whole race, listens to the sound level and pictures the podium.
 - `node tools/measure.mjs` reports frame rate, draw calls and triangles for each map.
+- `node tools/film.mjs circuit` steps through the opening film and saves one sheet of pictures.
 - `node tools/shot.mjs <url> <file>` takes a screenshot.
 
 They expect the development server on port 4175 and Chrome.
