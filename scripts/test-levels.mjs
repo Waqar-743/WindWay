@@ -60,12 +60,12 @@ check('changing levels rebuilds the course and preserves separate best times and
 });
 
 const rapierRequire = createRequire(require.resolve('@react-three/rapier')), RAPIER = rapierRequire('@dimforge/rapier3d-compat'); await RAPIER.init();
-for (const mapId of ['alpine', 'jungle', 'town'].filter(id => !process.env.WINDWAY_TEST_MAP || process.env.WINDWAY_TEST_MAP === id)) {
+for (const mapId of ['alpine', 'jungle', 'town', 'circuit'].filter(id => !process.env.WINDWAY_TEST_MAP || process.env.WINDWAY_TEST_MAP === id)) {
   g.activateMap(mapId, 5);
   for (const car of g.GAME_CARS) {
     const world = new RAPIER.World({ x: 0, y: -18, z: 0 }); world.timestep = 1 / 60;
     const road = g.ribbonGeometry(g.ROAD_WIDTH), ramp = g.jumpRampGeometry();
-    for (const geometry of [road, ramp]) world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(geometry.attributes.position.array), new Uint32Array(geometry.index.array)).setFriction(0.8));
+    for (const geometry of g.HAS_JUMP ? [road, ramp] : [road]) world.createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(geometry.attributes.position.array), new Uint32Array(geometry.index.array)).setFriction(0.8));
     for (const box of [...g.TRACK_BARRIERS, ...g.BRIDGE_DECK_SEGMENTS]) world.createCollider(RAPIER.ColliderDesc.cuboid(...box.halfExtents).setTranslation(...box.position).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0), box.yaw)).setFriction(0.2));
     const pose = g.getRespawnPose(0, true), body = world.createRigidBody(RAPIER.RigidBodyDesc.dynamic().setTranslation(pose.position.x, pose.position.y, pose.position.z).setRotation(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),pose.yaw)).enabledRotations(false,true,false).setCcdEnabled(true));
     world.createCollider(RAPIER.ColliderDesc.cuboid(...g.BODY_HALF_EXTENTS).setTranslation(0,g.BODY_OFFSET_Y,0).setMass(1), body);

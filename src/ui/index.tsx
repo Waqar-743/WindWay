@@ -15,10 +15,11 @@ import word from './word.svg?url';
 import alpine from './poster-alpine.webp';
 import jungle from './poster-jungle.webp';
 import snow from './poster-snow.webp';
+import circuit from './poster-circuit.webp';
 import town from './poster-town.webp';
 import './style.css';
 
-const posters = { alpine, jungle, snow, town };
+const posters = { alpine, jungle, snow, town, circuit };
 const GameScene = lazy(() => import('../game/GameScene'));
 const game = useGame.getState;
 const menu = () => game().navigate('home');

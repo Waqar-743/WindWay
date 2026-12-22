@@ -4,6 +4,9 @@ import { currentLevel, NARROW_CENTERS } from './levels';
 export let ROAD_WIDTH = 14;
 export let TRACK_SEGMENTS = 720;
 export let TRACK_CLOSED = true;
+/** Flat ground between the road edge and a continuous wall. 0 on open-country roads. */
+export let RUN_OFF = 0;
+export let HAS_JUMP = true;
 export const ALPINE_POINTS = [
   new THREE.Vector3(0, 1.1, 119),
   new THREE.Vector3(82, 2.4, 119),
@@ -117,12 +120,13 @@ function updateMapProjection() {
 updateMapProjection();
 
 /** Switch all derived geometry together, before the selected scene remounts. */
-export function setTrackLayout(points: THREE.Vector3[], options: { closed?: boolean; width?: number; segments?: number; gates?: number } = {}) {
+export function setTrackLayout(points: THREE.Vector3[], options: { closed?: boolean; width?: number; segments?: number; gates?: number; runOff?: number; jump?: boolean; tension?: number } = {}) {
   TRACK_CLOSED = options.closed ?? true; ROAD_WIDTH = options.width ?? 14; TRACK_SEGMENTS = options.segments ?? 360;
+  RUN_OFF = options.runOff ?? 0; HAS_JUMP = TRACK_CLOSED && options.jump !== false;
   // Broader mountain hairpins keep the narrow snowy road physically drivable;
   // difficulty comes from traction and obstacles, not a near-kink in the mesh.
-  trackCurve = new THREE.CatmullRomCurve3(points, TRACK_CLOSED, 'catmullrom', TRACK_CLOSED ? 0.35 : 0.55);
-  trackCurve.arcLengthDivisions = TRACK_CLOSED ? 200 : 4000;
+  trackCurve = new THREE.CatmullRomCurve3(points, TRACK_CLOSED, 'catmullrom', options.tension ?? (TRACK_CLOSED ? 0.35 : 0.55));
+  trackCurve.arcLengthDivisions = options.tension ? 2000 : TRACK_CLOSED ? 200 : 4000;
   TRACK_POINTS = Array.from({ length: TRACK_SEGMENTS + (TRACK_CLOSED ? 0 : 1) }, (_, index) => trackFrame(index / TRACK_SEGMENTS));
   const gates = options.gates ?? 8;
   CHECKPOINT_PROGRESS = Array.from({ length: gates }, (_, index) => TRACK_CLOSED ? index / gates : index / (gates - 1) * 0.99);

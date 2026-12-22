@@ -12,10 +12,10 @@ import {
 import { grain, masonry, paint } from './paint';
 import { Kit } from './kit';
 
-export function pavement(town: boolean, snow=false, wet=false) {
+export function pavement(town: boolean, snow=false, wet=false, circuit=false) {
   const r = seededRandom(56);
   const tex = paint(1024, 1024, (c) => {
-    c.fillStyle = snow?'#dae5f0':wet?'#384344':town ? '#625e58' : '#565a60';
+    c.fillStyle = snow?'#dae5f0':wet?'#384344':circuit?'#4a4e55':town ? '#625e58' : '#565a60';
     c.fillRect(0, 0, 1024, 1024);
     for (let x = 0; x < 1024; x++) {
       const v = Math.abs(x - 512);
@@ -33,7 +33,7 @@ export function pavement(town: boolean, snow=false, wet=false) {
     }
     grain(c,36);return;
     }
-    for (let i = 0; i < 14; i++) {
+    for (let i = 0; i < (circuit ? 0 : 14); i++) {
       let x = r() * 1024,
         y = r() * 1024;
       if (i % 4 === 0) {
@@ -49,7 +49,7 @@ export function pavement(town: boolean, snow=false, wet=false) {
     }
     c.fillStyle = '#fff6dd';
     for (const x of [26, 983]) c.fillRect(x, 0, 15, 1024);
-    for (const y of [0, 512]) c.fillRect(505, y, 14, 235);
+    if (!circuit) for (const y of [0, 512]) c.fillRect(505, y, 14, 235);
     grain(c, 65);
   });
   const road = ribbonGeometry(ROAD_WIDTH);

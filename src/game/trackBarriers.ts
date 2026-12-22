@@ -1,12 +1,12 @@
 import { currentLevel } from './levels';
-import { ROAD_WIDTH, TRACK_CLOSED, TRACK_POINTS, TRACK_SEGMENTS, TRACK_LENGTH, roadHalfWidthAt, trackFrame } from './track';
+import { ROAD_WIDTH, RUN_OFF, TRACK_CLOSED, TRACK_POINTS, TRACK_SEGMENTS, TRACK_LENGTH, roadHalfWidthAt, trackFrame } from './track';
 
 type Position = [number, number, number];
 
 /** One box shared by the visible mesh, live collider and headless physics tests. */
 export type TrackBarrier = {
   id: string;
-  kind: 'bridge' | 'roadside' | 'challenge';
+  kind: 'bridge' | 'roadside' | 'challenge' | 'wall';
   side: -1 | 1;
   progress: number;
   position: Position;
@@ -78,6 +78,17 @@ function buildBarriers(): TrackBarrier[] { return TRACK_POINTS.flatMap<TrackBarr
       return { id: `snow-rail-${index}-${side}`, kind: 'roadside' as const, side, progress: index / TRACK_SEGMENTS,
         position: [(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.65, (a.z + b.z) / 2] as Position,
         yaw: Math.atan2(b.x - a.x, b.z - a.z), halfExtents: [0.28, 0.65, Math.hypot(b.x - a.x, b.z - a.z) / 2 + 0.16] as Position };
+    });
+  }
+  if (RUN_OFF) {
+    const next = TRACK_POINTS[(index + 1) % TRACK_SEGMENTS];
+    return ([-1, 1] as const).map((side) => {
+      const a = frame.point.clone().addScaledVector(frame.right, side * (roadHalfWidthAt(index / TRACK_SEGMENTS) + RUN_OFF + 0.3));
+      const b = next.point.clone().addScaledVector(next.right, side * (roadHalfWidthAt((index + 1) / TRACK_SEGMENTS) + RUN_OFF + 0.3));
+      const dx = b.x - a.x, dz = b.z - a.z;
+      return { id: `wall-${index}-${side}`, kind: 'wall' as const, side, progress: (index + 0.5) / TRACK_SEGMENTS,
+        position: [(a.x + b.x) / 2, (a.y + b.y) / 2 + 0.55, (a.z + b.z) / 2] as Position,
+        yaw: Math.atan2(dx, dz), halfExtents: [0.3, 0.65, Math.hypot(dx, dz) / 2 + 0.1] as Position };
     });
   }
   if (bridgeSegments[index]) {

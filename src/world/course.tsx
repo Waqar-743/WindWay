@@ -10,6 +10,7 @@ import {
   trackFrame,
   TRACK_LENGTH,
   TRACK_CLOSED,
+  HAS_JUMP,
   START,
   ROAD_WIDTH,
 } from '../game/track';
@@ -180,8 +181,8 @@ function asphaltFinish(shader: { fragmentShader: string }) {
     '#include <roughnessmap_fragment>\nroughnessFactor=.62+.32*roughnessFactor;',
   );
 }
-export function Course({ town = false, alpine = false, snow=false, wet=false }: { town?: boolean; alpine?: boolean; snow?:boolean; wet?:boolean }) {
-  const { road, tex } = useMemo(() => pavement(town,snow,wet), [town,snow,wet]);
+export function Course({ town = false, alpine = false, snow=false, wet=false, circuit=false }: { town?: boolean; alpine?: boolean; snow?:boolean; wet?:boolean; circuit?:boolean }) {
+  const { road, tex } = useMemo(() => pavement(town,snow,wet,circuit), [town,snow,wet,circuit]);
   const ramp = useMemo(jumpRampGeometry, []);
   useEffect(
     () => () => {
@@ -230,7 +231,7 @@ export function Course({ town = false, alpine = false, snow=false, wet=false }: 
           />
         ))}
       </RigidBody>
-      {TRACK_CLOSED && (
+      {HAS_JUMP && (
         <RigidBody type="fixed" colliders="trimesh">
           <mesh geometry={ramp} castShadow>
             <meshStandardMaterial color="#e07423" roughness={0.48} side={T.DoubleSide} />

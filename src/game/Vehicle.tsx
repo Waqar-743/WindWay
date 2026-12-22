@@ -226,7 +226,7 @@ export default function Vehicle() {
     angularDamping={2} canSleep={false} ccd
     onCollisionEnter={({ other }) => {
       const state = simulation.current;
-      if (other.colliderObject?.name === 'roadside') state.lastRail = state.elapsed;
+      if (other.colliderObject?.name === 'roadside' || other.colliderObject?.name === 'wall') state.lastRail = state.elapsed;
       if (other.rigidBodyObject?.name === 'barriers' && Math.abs(vehicleFrame.speed) > 6 && state.elapsed - state.lastCrash > 2) {
         state.lastCrash = state.elapsed; vehicleFrame.shake = 0.35; gameAudio.chime('crash'); useGame.getState().react('The barrier says hello.', currentMap.id === 'snow' ? 'snowman' : currentMap.id === 'jungle' ? 'imran' : 'crying-driver');
       }

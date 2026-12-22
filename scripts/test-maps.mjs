@@ -43,14 +43,34 @@ function fingerprint() {
     supports: game.BRIDGE_SUPPORTS, stripes: game.JUMP_STRIPES });
 }
 
-check('four maps have distinct themes, routes, asset packs and race targets', () => {
-  assert.equal(game.GAME_MAPS.length, 4);
+check('five maps have distinct themes, routes, asset packs and race targets', () => {
+  assert.equal(game.GAME_MAPS.length, 5);
   const alpine = game.mapById('alpine'), jungle = game.mapById('jungle');
   assert.equal(alpine.laps, 1); assert.equal(jungle.laps, 2);
   assert.equal(alpine.pack, 'cartoon-pack'); assert.equal(jungle.pack, 'jungle-pack');
   for (const field of ['ink', 'paper', 'accent', 'leaf', 'sky', 'road', 'water']) assert.notEqual(alpine.theme[field], jungle.theme[field]);
   assert.notDeepEqual(alpine.points.map((p) => p.toArray()), jungle.points.map((p) => p.toArray()));
   assert.equal(game.mapById('missing-map').id, 'alpine');
+});
+
+check('the Grand Prix circuit has smooth bends, solid run-off walls and no jump', () => {
+  game.activateMap('circuit');
+  const step = game.TRACK_LENGTH / game.TRACK_SEGMENTS, points = game.TRACK_POINTS;
+  assert(game.TRACK_LENGTH > 2300 && game.TRACK_LENGTH < 2600);
+  let tightest = Infinity, closest = Infinity;
+  for (let i = 0; i < points.length; i++) {
+    tightest = Math.min(tightest, step * 2 / points[i].tangent.angleTo(points[(i + 2) % points.length].tangent));
+    for (let j = i; j < points.length; j++) if (Math.min(j - i, points.length - j + i) * step > 100) closest = Math.min(closest, points[i].point.distanceTo(points[j].point));
+  }
+  assert(tightest > 20, 'A bend is too tight for the run-off: ' + tightest.toFixed(1));
+  assert(closest > 60, 'Two parts of the lap are too close: ' + closest.toFixed(1));
+  assert.equal(game.JUMP_STRIPES.length, 0); assert.equal(game.BRIDGE_DECK_SEGMENTS.length, 0);
+  for (let i = 0; i < points.length; i++) assert.equal(game.jumpSample(points[i].point).height, 0);
+  assert.equal(game.TRACK_BARRIERS.length, game.TRACK_SEGMENTS * 2);
+  for (const wall of game.TRACK_BARRIERS) {
+    const near = game.nearestTrackPoint(wall.position[0], wall.position[2]);
+    assert(near.distance - wall.halfExtents[0] > game.ROAD_WIDTH / 2 + game.RUN_OFF - 0.4, 'A wall stands in the run-off');
+  }
 });
 
 check('alpine route is exactly twice as long and its minimap stays inside the view', () => {

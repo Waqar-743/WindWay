@@ -85,7 +85,7 @@ for (const file of (await readdir(fontsSource)).filter(path => /\.(?:ttf|woff2|t
   await copyFile(join(fontsSource, file), join(destination, 'fonts', file));
 }
 
-const routeArt = ['alpine', 'jungle', 'snow', 'town'].map(map => `site/route-${map}-800.webp`);
+const routeArt = ['alpine', 'jungle', 'snow', 'town', 'circuit'].map(map => `site/route-${map}-800.webp`);
 const rivalModels = models.map(path => path.replace(/[^/]+$/, 'race.glb')); // Same rule as rivalPath() in config.ts.
 const icons = (await readdir(join(root, 'public/app'))).filter(path => path !== 'social.jpg').map(path => `app/${path}`);
 for (const path of [...models, ...rivalModels, ...routeArt, ...icons, 'MODEL_CREDITS.md']) {

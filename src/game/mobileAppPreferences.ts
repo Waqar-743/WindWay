@@ -14,6 +14,7 @@ export const APP_MAPS = [
   { id: 'jungle', name: 'Canopy Run', difficulty: 'Medium', laps: 2, art: 'site/route-jungle-800.webp', description: 'Two laps through the jungle with river crossings and a boost jump.' },
   { id: 'snow', name: 'Frostbite Ascent', difficulty: 'Hard', laps: 1, art: 'site/route-snow-800.webp', description: 'A one-way summit climb with switchbacks, black ice and snow hurdles.' },
   { id: 'town', name: 'Old Town', difficulty: 'Medium', laps: 1, art: 'site/route-town-800.webp', description: 'A street circuit between faded storefronts and vintage lamps.' },
+  { id: 'circuit', name: 'Windway Grand Prix', difficulty: 'Medium', laps: 2, art: 'site/route-circuit-800.webp', description: 'A purpose-built circuit with a long pit straight, fast sweepers and three hairpins.' },
 ] as const;
 
 export const APP_CREW = [
@@ -77,7 +78,7 @@ export function defaultBrowserAppState(): BrowserAppState {
       sensitivity: 1, invertTilt: false, haptics: true, reducedMotion: false,
     },
     savedRun: null,
-    completedLevels: { alpine: [], jungle: [], snow: [], town: [] },
+    completedLevels: { alpine: [], jungle: [], snow: [], town: [], circuit: [] },
     bestTimes: {},
   };
 }

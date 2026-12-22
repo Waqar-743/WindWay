@@ -2,6 +2,7 @@
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { District } from './District';
+import { Circuit } from './Circuit';
 import { Horizon } from './Horizon';
 import { Wild } from './Wild';
 import type { GameMap } from '../game/maps';
@@ -19,6 +20,7 @@ const suns = {
   alpine: { sky: '#c4dff2', earth: '#7b9468', fill: '#96c2e3', key: '#ffefd2', hemi: 1.08, power: 3.1 },
   town: { sky: '#d2d9ea', earth: '#c1947a', fill: '#96b7e3', key: '#ffd194', hemi: 1.25, power: 3.65 },
   jungle: { sky: '#b8e0d2', earth: '#244b35', fill: '#7ec4a8', key: '#ffefd2', hemi: 0.92, power: 3.35 },
+  circuit: { sky: '#cfe6fb', earth: '#7f9468', fill: '#a4c8ec', key: '#fff3dc', hemi: 1.15, power: 3.3 },
   snow: { sky: '#cce4f7', earth: '#5a7894', fill: '#9bc8e8', key: '#ffcfbb', hemi: 1.42, power: 3.15 },
 };
 
@@ -74,6 +76,6 @@ export default function WorldStage({ mapId, profile }: WorldStageProps) {
   return <>
     <Horizon mapId={mapId} profile={profile} />
     <Sunlight mapId={mapId} profile={profile} />
-    {mapId==='alpine'||mapId==='town'? <District town={mapId==='town'} profile={profile}/>: <Wild snow={mapId==='snow'} profile={profile}/>}
+    {mapId==='circuit'? <Circuit profile={profile}/>: mapId==='alpine'||mapId==='town'? <District town={mapId==='town'} profile={profile}/>: <Wild snow={mapId==='snow'} profile={profile}/>}
   </>;
 }

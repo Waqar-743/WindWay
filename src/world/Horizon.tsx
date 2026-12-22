@@ -2,6 +2,7 @@
 import { useThree } from '@react-three/fiber';
 import * as T from 'three';
 import { paint } from './paint';
+import { CIRCUIT_VIEW } from './circuitScenery';
 import { seededRandom } from '../game/track';
 import type { WorldStageProps } from './index';
 import { activeTier } from '../game/renderTier';
@@ -49,15 +50,15 @@ export function Horizon({ mapId, profile }: WorldStageProps) {
     return t;
   }, [town,snow,jungle]);
   useLayoutEffect(() => {
-    const far = (snow?495:jungle?154:town ? 190 : 285) * profile.fogScale;
+    const far = (snow?495:mapId==='circuit'?CIRCUIT_VIEW:jungle?154:town ? 190 : 285) * profile.fogScale;
     activeTier.drawDistance = far;
     scene.background = scene.environment = sky;
-    scene.fog = new T.Fog(snow?'#c6cdea':jungle?'#a3c8ad':town ? '#edd1b5' : '#bddbe8', snow?54:jungle?9:town ? 14 : 25, far);
+    scene.fog = new T.Fog(snow?'#c6cdea':jungle?'#a3c8ad':town ? '#edd1b5' : '#bddbe8', snow?54:jungle?9:town ? 14 : mapId==='circuit'?60:25, far);
     return () => {
       scene.background = scene.environment = null;
       scene.fog = null;
       sky.dispose();
     };
-  }, [sky,snow,jungle, town, profile, scene]);
+  }, [sky,snow,jungle, town, mapId, profile, scene]);
   return null;
 }

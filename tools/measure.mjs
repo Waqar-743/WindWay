@@ -1,6 +1,6 @@
 // Frame rate and scene cost while the car drives itself: node tools/measure.mjs [map ...]
 import puppeteer from 'puppeteer-core';
-const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['alpine', 'town', 'jungle', 'snow'];
+const maps = process.argv.slice(2).length ? process.argv.slice(2) : ['alpine', 'town', 'jungle', 'snow', 'circuit'];
 for (const map of maps) {
   const browser = await puppeteer.launch({ executablePath: process.env.CHROME_PATH ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', headless: true, defaultViewport: { width: 1280, height: 720 }, args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist', '--mute-audio', '--autoplay-policy=no-user-gesture-required'] });
   const page = await browser.newPage(); const errors = new Set();

@@ -10,7 +10,7 @@ const executablePath = process.env.CHROME_PATH ?? ['C:/Program Files/Google/Chro
 const browser = await puppeteer.launch({ executablePath, headless: true, protocolTimeout: 300000, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--mute-audio'] });
 try {
   const page = await browser.newPage();
-  for (const map of ['alpine', 'town', 'jungle', 'snow']) {
+  for (const map of ['alpine', 'town', 'jungle', 'snow', 'circuit']) {
     await page.goto(`http://127.0.0.1:4197/WindWay/?go&skipIntro&three&map=${map}`, { timeout: 120000 });
     await page.waitForFunction(() => window.useGame?.getState().status === 'running' && window.roots, { timeout: 120000 });
     const blocked = await page.evaluate(async () => {
@@ -18,7 +18,7 @@ try {
       const { selectedMap } = window.useGame.getState(), found = {};
       const allowed = (progress, point) => selectedMap === 'snow'
         ? SNOW_HURDLES.some(({ position }) => Math.hypot(position[0] - point.x, position[2] - point.z) < 5)
-        : track.jumpDistance(progress) >= -1 && track.jumpDistance(progress) <= track.BOOST_JUMP.length + 1;
+        : track.HAS_JUMP && track.jumpDistance(progress) >= -1 && track.jumpDistance(progress) <= track.BOOST_JUMP.length + 1;
       [...window.roots.values()][0].store.getState().scene.traverse(mesh => {
         if (!mesh.isInstancedMesh || !mesh.userData.cell) return; // Only the world kit's own scenery.
         mesh.geometry.computeBoundingBox();

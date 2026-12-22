@@ -38,7 +38,7 @@ const saved = { version: 1, mapId: 'jungle', carId: 'mercedes-w14', checkpoint: 
 check('A fresh mobile app opens with onboarding pending, usable choices, Level 0 and no Continue checkpoint', () => {
   const state = app.defaultBrowserAppState();
   assert.equal(state.version, 1); assert.equal(state.onboardingCompleted, false); assert.equal(state.savedRun, null);
-  assert.deepEqual(state.bestTimes, {}); assert.deepEqual(state.completedLevels, { alpine: [], jungle: [], snow: [], town: [] });
+  assert.deepEqual(state.bestTimes, {}); assert.deepEqual(state.completedLevels, { alpine: [], jungle: [], snow: [], town: [], circuit: [] });
   assert.equal(state.config.mapId, 'alpine'); assert.equal(state.config.level, 0); assert.equal(state.config.carId, 'mclaren-mcl38');
   assert.equal(state.config.steeringMode, 'arrows'); assert.equal(state.config.quality, 'auto');
   assert.equal(state.config.cameraMode, 'chase'); assert.equal(state.config.sound, .55); assert.equal(state.config.haptics, true);
@@ -140,7 +140,7 @@ check('First launch opens the three-step quick start before the menu', () => {
 check('After the guide, one Play screen offers every path, level and car with a large Drive button', () => {
   const html = menuMarkup(createElement(app.MobileAppShell), onboarded());
   assert(html.includes('data-app-page="home"')); assert(!html.includes('<iframe'));
-  for (const label of ['Drive', 'Play', 'Garage', 'Records', 'Settings', '0/24', ...app.APP_MAPS.map((m) => m.name), ...app.LEVELS.map((l) => l.name), ...app.GAME_CARS.map((c) => c.name)]) {
+  for (const label of ['Drive', 'Play', 'Garage', 'Records', 'Settings', '0/30', ...app.APP_MAPS.map((m) => m.name), ...app.LEVELS.map((l) => l.name), ...app.GAME_CARS.map((c) => c.name)]) {
     assert(text(html).includes(label), `Play screen is missing ${label}`);
   }
   assert(!text(html).includes('Continue'), 'Continue only appears when there is a saved drive');

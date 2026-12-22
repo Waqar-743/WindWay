@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { SNOW_ICE_ZONES } from './snowCourse';
 import { CHALLENGE_BARRIERS } from './trackBarriers';
 import { BOOST_JUMP } from './trackFeatures';
-import { TRACK_CLOSED, TRACK_LENGTH, TRACK_POINTS } from './track';
+import { HAS_JUMP, TRACK_CLOSED, TRACK_LENGTH, TRACK_POINTS } from './track';
 
 export type CornerSeverity = 'sweeper' | 'medium' | 'hard' | 'hairpin';
 export type CornerDirection = 'left' | 'right';
@@ -159,7 +159,7 @@ export function getUpcomingPaceCallout(progress: number, mapId: string, speedMs:
   }
 
   // 2. Check for upcoming boost ramp on Alpine / Jungle
-  if (TRACK_CLOSED && BOOST_JUMP.length > 0) {
+  if (HAS_JUMP) {
     const rawDelta = ((BOOST_JUMP.startProgress - progress) % 1 + 1) % 1;
     const dist = rawDelta * TRACK_LENGTH;
     if (dist > 8 && dist < 115) {

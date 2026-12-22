@@ -1,5 +1,5 @@
 import type { Race } from './race';
-import { TRACK_CLOSED, TRACK_LENGTH } from './track';
+import { HAS_JUMP, TRACK_CLOSED, TRACK_LENGTH } from './track';
 import { BOOST_JUMP, jumpDistance } from './trackFeatures';
 
 export function contactState() {
@@ -8,7 +8,7 @@ export function contactState() {
 
 export function rampHeight(distance: number) {
   const d = jumpDistance(distance / TRACK_LENGTH);
-  return TRACK_CLOSED && d >= 0 && d < 32 ? BOOST_JUMP.height * Math.min(d / BOOST_JUMP.length, (32 - d) / 20) : 0;
+  return HAS_JUMP && d >= 0 && d < 32 ? BOOST_JUMP.height * Math.min(d / BOOST_JUMP.length, (32 - d) / 20) : 0;
 }
 
 type Car = Race['field'][number];
