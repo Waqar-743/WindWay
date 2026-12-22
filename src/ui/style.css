@@ -1,0 +1,793 @@
+@font-face {
+  font-family: Sign;
+  src: url('./windway-sign.woff2');
+  font-display: swap;
+}
+.ww {
+  --ink: #103750;
+  --milk: #fff6df;
+  --sun: #ffcf48;
+  --red: #bb3220;
+  --gap: clamp(9px, 2vh, 22px);
+  --pad: clamp(12px, 3vh, 40px);
+  --top: max(12px, env(safe-area-inset-top));
+  --bottom: max(12px, env(safe-area-inset-bottom));
+  --left: max(12px, env(safe-area-inset-left));
+  --right: max(12px, env(safe-area-inset-right));
+  position: fixed;
+  inset: 0;
+  background: #146789 url('./hero.webp') center/cover;
+  color: var(--ink);
+  font:
+    clamp(18px, 2.8vh, 30px)/1.15 Sign,
+    Arial,
+    sans-serif;
+  isolation: isolate;
+  user-select: none;
+  overflow: hidden;
+}
+.ww * {
+  box-sizing: border-box;
+  font-weight: 400;
+}
+.ww h1,
+.ww h2 {
+  font: inherit;
+  font-size: 1.9em;
+  margin: 0;
+  line-height: 1;
+}
+.ww h1:focus {
+  outline: none;
+}
+.ww button,
+.ww select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45em;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0.38em 0.7em;
+  background: var(--milk);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 10px;
+  box-shadow:
+    0 3px var(--ink),
+    inset 0 0 0 2px var(--milk);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.12s,
+    background 0.12s;
+  touch-action: manipulation;
+}
+.ww button svg {
+  flex: none;
+}
+.ww button.primary,
+.ww button[aria-pressed='true'],
+.ww .titleScreen button:hover {
+  background: var(--sun);
+}
+.ww button.primary {
+  font-size: 1.35em;
+}
+@media (hover: hover) {
+  .ww button:hover {
+    transform: translateY(-2px);
+    background: #ffe695;
+  }
+}
+.ww button:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 0 0 2px var(--milk);
+}
+.ww :is(button, input, select):focus-visible {
+  outline: 4px solid #00659e;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 8px white;
+}
+.ww .titleScreen {
+  position: absolute;
+  left: max(5vw, var(--left));
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36vw;
+  display: grid;
+  gap: 5vh;
+}
+.ww .titleScreen h1 {
+  display: flex;
+  align-items: center;
+  filter: drop-shadow(0 4px var(--ink));
+  transform: rotate(-4deg);
+}
+.titleScreen h1 img:first-child {
+  width: 20%;
+}
+.titleScreen h1 img:last-child {
+  width: 80%;
+}
+.ww nav {
+  display: grid;
+  gap: var(--gap);
+  width: 74%;
+}
+.ww nav button {
+  font-size: 1.15em;
+  justify-content: start;
+  gap: 0.7em;
+  min-height: max(44px, 7vh);
+  border-width: 3px;
+}
+.ww nav .primary {
+  font-size: 1.85em;
+  background: var(--red);
+  color: white;
+  padding: 0.3em 0.5em;
+  gap: 0.4em;
+}
+.ww nav .primary:hover {
+  color: var(--ink);
+}
+.ww nav .primary svg {
+  width: 0.9em;
+  height: 0.9em;
+}
+.ww nav .primary svg:last-child {
+  margin-left: auto;
+}
+.ww .paper,
+.ww .loading {
+  position: absolute;
+  inset: var(--top) var(--right) var(--bottom) var(--left);
+  margin: auto;
+  width: min(92%, 24em);
+  height: fit-content;
+  max-height: calc(100% - var(--top) - var(--bottom));
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+  padding: var(--pad);
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: var(--milk);
+  box-shadow:
+    0 5px var(--ink),
+    0 12px 35px #10375044;
+  overflow: auto;
+}
+.ww header,
+.ww footer,
+.ww .choices,
+.ww .posters,
+.ww .paint,
+.ww .how > div {
+  display: flex;
+  gap: var(--gap);
+  align-items: center;
+}
+.ww header button,
+.hud button,
+.ww .paint button {
+  padding: 0;
+}
+.ww header:after {
+  content: '';
+  height: 12px;
+  flex: 1;
+  background: repeating-linear-gradient(-60deg, var(--red) 0 12px, transparent 12px 19px);
+  min-width: 20px;
+}
+.ww .setup,
+.ww .how {
+  width: min(92%, 55em);
+}
+.ww .posters button {
+  position: relative;
+  padding: 0;
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 0;
+  overflow: hidden;
+  background: var(--ink);
+  color: white;
+}
+.ww .posters img {
+  width: 100%;
+  height: min(35vh, 20vw);
+  object-fit: cover;
+}
+.ww .posters span {
+  padding: 0.55em 0.1em;
+}
+.ww .posters [aria-pressed='true'] {
+  background: var(--sun);
+  color: var(--ink);
+  outline: 3px solid var(--sun);
+}
+.ww .posters svg {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--sun);
+  border: 2px solid;
+}
+.ww label {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+.ww select {
+  width: 100%;
+  background: white;
+  padding: 0.3em;
+  font: inherit;
+}
+.ww .setup > .primary {
+  align-self: end;
+  width: 32%;
+}
+.ww .scene {
+  position: absolute;
+  inset: 0;
+  background: #76b9d2;
+}
+.ww .scene-loadscreen {
+  display: none;
+}
+.ww .loading {
+  align-items: center;
+}
+.ww .loading img {
+  width: 3em;
+}
+.ww .garage {
+  margin-right: 2vw;
+  width: min(40%, 20em);
+}
+.ww .paint {
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.ww .paint button {
+  flex: 1;
+  height: 45px;
+  color: white;
+}
+.ww .paint svg {
+  background: var(--ink);
+  border-radius: 50%;
+}
+.ww progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  margin: 0.25em 0 0.55em;
+  accent-color: var(--red);
+}
+.ww .stats b {
+  float: right;
+}
+.ww .settings label {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 0.5em;
+}
+.ww input,
+.ww .settings select {
+  margin-left: auto;
+  width: 50%;
+  height: 44px;
+  accent-color: var(--red);
+  cursor: pointer;
+}
+.ww input[type='checkbox'] {
+  width: 44px;
+}
+.ww .how > div {
+  align-items: stretch;
+}
+.ww article {
+  flex: 1;
+  background: var(--ink);
+  color: white;
+  padding: 1em;
+  border-radius: 10px;
+  font: 600 clamp(15px, 2vh, 22px)/1.45 Arial;
+}
+.ww article svg {
+  height: 3em;
+  width: 3em;
+  color: var(--sun);
+}
+.ww article h2 {
+  font: 1.6em Sign;
+  margin: 0.35em 0;
+}
+.ww .pause {
+  width: min(90%, 17em);
+}
+.ww .results {
+  margin-left: 0;
+  width: 55%;
+  font-size: clamp(16px, 1.5vw, 25px);
+}
+.ww .scroll {
+  overflow: auto;
+}
+.ww table {
+  width: 100%;
+  text-align: left;
+  border-collapse: collapse;
+}
+.ww td,
+.ww th {
+  padding: 0.55em 0.28em;
+  border-bottom: 1px solid #10375040;
+  white-space: nowrap;
+}
+.ww td i {
+  display: inline-block;
+  width: 0.85em;
+  height: 0.85em;
+  border-radius: 50%;
+  margin-right: 5px;
+  border: 1px solid;
+}
+.ww tbody tr:first-child,
+.ww .results strong {
+  background: var(--sun);
+}
+.ww .player {
+  color: #93210e;
+  box-shadow: inset 4px 0 var(--red);
+}
+.ww footer button,
+.ww footer button.primary {
+  flex: 1;
+  padding: 5px;
+  font-size: 1em;
+}
+.ww footer {
+  gap: 6px;
+}
+.ww .results strong {
+  padding: 0.3em;
+  border-radius: 5px;
+}
+.ww .hud {
+  position: absolute;
+  inset: var(--top) var(--right) var(--bottom) var(--left);
+  pointer-events: none;
+  font-size: clamp(16px, 2.6vh, 28px);
+}
+.ww .hud button,
+.ww .mobile-wheel {
+  pointer-events: auto;
+  touch-action: none;
+}
+.hud
+  :is(
+    .score,
+    .mini,
+    .tools,
+    .dash,
+    .lights,
+    output,
+    .steer,
+    .pedals,
+    .boost,
+    .touch-pedals,
+    .mobile-steering-cluster
+  ) {
+  position: absolute;
+}
+.hud :is(.rank, .speed, .meter, .lights, output, time) {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  background: var(--ink);
+  color: white;
+  border: 2px solid var(--milk);
+  border-radius: 10px;
+  padding: 0.2em 0.45em;
+}
+.hud .rank {
+  padding: 0 0.55em 0 0;
+  line-height: 1;
+}
+.hud .rank strong {
+  font-size: 3em;
+  background: var(--sun);
+  color: var(--ink);
+  padding: 0 0.15em;
+  border-radius: 8px;
+}
+.hud small {
+  font-size: 0.46em;
+}
+.hud time {
+  justify-content: center;
+  margin-top: 3px;
+  background: var(--milk);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.hud .tools,
+.hud .steer,
+.hud .pedals,
+.mobile-arrow-controls,
+.touch-pedals {
+  display: flex;
+  gap: 7px;
+}
+.hud .tools {
+  right: 0;
+}
+.hud .mini {
+  width: clamp(90px, 21vh, 220px);
+  bottom: 0;
+  left: 0;
+}
+.hud .dash {
+  right: 0;
+  bottom: 0;
+  display: grid;
+  gap: 4px;
+  width: 9em;
+}
+.hud .speed {
+  font-size: 2em;
+  justify-content: space-between;
+  padding: 0.1em 0.24em;
+  gap: 0;
+}
+.hud .speed b {
+  color: var(--sun);
+  font-size: 0.65em;
+}
+.hud .meter > div {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  background: #567486;
+}
+.hud .meter > div > div {
+  background: var(--sun);
+  height: 100%;
+}
+.hud .meter .zone {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  left: 72%;
+  width: 16%;
+  background: #20cf74;
+  height: auto;
+}
+.hud .meter i {
+  position: absolute;
+  width: 4px;
+  top: -5px;
+  bottom: -5px;
+  border: 1px solid var(--ink);
+}
+.hud kbd {
+  font: inherit;
+  font-size: 0.85em;
+}
+.ww .hud .item {
+  background: var(--sun);
+  margin-bottom: 5px;
+}
+.hud .lights,
+.hud output {
+  top: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.5em;
+  white-space: nowrap;
+}
+.hud .lights i {
+  width: 1.8em;
+  height: 1.8em;
+  border-radius: 50%;
+  background: #456173;
+  border: 2px solid #092135;
+}
+.hud .lights .lit {
+  background: #ff4828;
+  box-shadow: inset 0 3px #ff9770;
+}
+.hud .touch {
+  display: none;
+}
+.ww.native .touch {
+  display: block;
+}
+.hud .steer,
+.hud .pedals,
+.hud .touch-pedals,
+.hud .mobile-steering-cluster {
+  bottom: 0;
+}
+.hud .pedals,
+.hud .touch-pedals {
+  right: 0;
+}
+.ww .touch button {
+  width: clamp(48px, 8vw, 80px);
+  height: clamp(54px, 10vh, 78px);
+  flex-direction: column;
+}
+.ww .touch .boost {
+  right: 0;
+  bottom: 86px;
+  background: var(--sun);
+}
+.ww .touch .throttle,
+.ww .touch-throttle {
+  background: #086343;
+  color: white;
+}
+.ww .touch .brake,
+.ww .touch-brake {
+  background: var(--red);
+  color: white;
+}
+.ww .touch svg {
+  width: 28px;
+  height: 28px;
+}
+.ww .mobile-wheel svg {
+  width: 100px;
+  height: 100px;
+  background: var(--milk);
+  border-radius: 50%;
+}
+@media (pointer: coarse), (max-width: 900px) {
+  .hud .touch {
+    display: block;
+  }
+  .hud .mini {
+    top: 6em;
+    bottom: auto;
+    width: clamp(76px, 18vh, 128px);
+  }
+  .hud .dash {
+    bottom: auto;
+    top: 54px;
+    width: 7.5em;
+  }
+  .hud .dash kbd {
+    display: none;
+  }
+  .hud .speed {
+    font-size: 1.55em;
+  }
+  .hud .item {
+    order: 3;
+  }
+}
+@media (max-height: 530px) {
+  .ww {
+    --pad: 10px;
+    --gap: 8px;
+    font-size: 16px;
+  }
+  .ww .titleScreen {
+    gap: 3vh;
+  }
+  .ww nav {
+    width: 85%;
+  }
+  .ww nav .primary {
+    font-size: 1.4em;
+  }
+  .ww .setup {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    align-items: center;
+  }
+  .ww .setup header {
+    grid-column: 1/-1;
+  }
+  .ww .choices {
+    display: grid;
+    gap: 4px;
+  }
+  .ww .setup > .primary {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+  .ww .posters {
+    font-size: 14px;
+    align-items: stretch;
+  }
+  .ww .posters img {
+    height: 28vh;
+  }
+  .ww .posters span {
+    min-height: 44px;
+  }
+  .ww .pause,
+  .ww .settings {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 80%;
+  }
+  .ww .pause h1,
+  .ww .settings header {
+    grid-column: 1/-1;
+  }
+  .ww .garage {
+    width: 43%;
+    margin-right: 0;
+  }
+  .ww .garage label {
+    display: flex;
+    align-items: center;
+  }
+  .ww .garage progress {
+    height: 8px;
+    margin: 3px 0;
+  }
+  .ww .garage .primary {
+    font-size: 1.1em;
+  }
+  .ww .results footer svg {
+    display: none;
+  }
+  .ww .touch .boost {
+    bottom: 64px;
+  }
+  .ww .garage {
+    gap: 7px;
+  }
+  .ww .garage .paint {
+    flex-wrap: nowrap;
+  }
+  .ww .garage .paint button {
+    height: 44px;
+  }
+  .hud .mini {
+    top: 5.7em;
+  }
+}
+@media (orientation: portrait) {
+  .ww {
+    background-image: url('./hero-portrait.webp');
+    --gap: 10px;
+    --pad: 14px;
+    font-size: 19px;
+  }
+  .ww .titleScreen {
+    inset: var(--top) 6vw max(4vh, var(--bottom));
+    width: auto;
+    transform: none;
+    align-content: space-between;
+    padding-top: 3vh;
+  }
+  .ww nav {
+    width: 100%;
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+  .ww nav .primary {
+    grid-column: 1/-1;
+    flex-direction: row;
+    padding: 0.22em 0.5em;
+    font-size: 1.55em;
+  }
+  .ww nav button {
+    flex-direction: column;
+    font-size: 16px;
+    padding: 0.5em 0;
+    gap: 5px;
+  }
+  .ww .posters,
+  .ww .choices {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .ww .posters img {
+    height: min(18vh, 35vw);
+  }
+  .ww .posters span {
+    font-size: 16px;
+  }
+  .ww .choices label:last-child {
+    grid-column: 1/-1;
+  }
+  .ww .setup > .primary {
+    width: 100%;
+  }
+  .ww .how > div {
+    flex-direction: column;
+  }
+  .ww article svg {
+    float: left;
+    margin-right: 1em;
+  }
+  .ww article h2 {
+    margin: 0 0 0.3em;
+  }
+  .ww:has(.garage) .scene {
+    right: 0;
+    bottom: 45vh;
+  }
+  .ww .garage,
+  .ww .results {
+    margin: auto auto 0;
+    width: calc(100% - var(--left) - var(--right));
+    max-height: 58vh;
+  }
+  .ww .results footer svg {
+    display: none;
+  }
+  .ww .results footer button {
+    font-size: 15px;
+  }
+  .ww .results td,
+  .ww .results th {
+    padding: 0.5em 0.2em;
+    font-size: 14px;
+  }
+  .ww .results td:nth-child(3) {
+    white-space: normal;
+  }
+  .ww .results {
+    padding: 10px;
+  }
+  .ww .touch button {
+    width: 52px;
+    height: 62px;
+  }
+  .ww .touch .boost {
+    bottom: 73px;
+  }
+  .hud .mini {
+    width: 94px;
+  }
+  .hud .lights,
+  .hud output {
+    top: 25%;
+  }
+}
+.ww.calm * {
+  transition: none;
+  animation: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ww * {
+    transition: none;
+    animation: none;
+  }
+}
+/* Announcer caption: text only, in the empty strip under the car. */
+.hud .caption {
+  position: absolute;
+  bottom: 3%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  color: #fff;
+  font-size: 1em;
+  white-space: nowrap;
+  text-shadow: 0 0 3px #071c28, 0 1px 2px #071c28, 0 0 8px #071c28;
+}
+@media (max-width: 700px), (max-height: 460px) {
+  .hud .caption {
+    top: 34%;
+    bottom: auto;
+  }
+}
