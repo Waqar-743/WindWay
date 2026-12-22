@@ -189,6 +189,7 @@
   position: relative;
   padding: 0;
   display: grid;
+  grid-template-columns: 100%;
   flex: 1;
   min-width: 0;
   gap: 0;
@@ -700,7 +701,10 @@
     grid-template-columns: 1fr 1fr;
   }
   .ww .posters img {
-    height: min(18vh, 35vw);
+    height: min(13vh, 35vw);
+  }
+  .ww .posters button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
   .ww .posters span {
     font-size: 16px;
