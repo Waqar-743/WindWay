@@ -13,12 +13,14 @@ import {
   HAS_JUMP,
   START,
   ROAD_WIDTH,
+  RUN_OFF,
 } from '../game/track';
 import { BRIDGE_DECK_SEGMENTS, BRIDGE_SUPPORTS, TRACK_BARRIERS } from '../game/trackBarriers';
 import { jumpRampGeometry, JUMP_STRIPES, BOOST_JUMP } from '../game/trackFeatures';
 import { useGame } from '../game/store';
 import { Kit, white } from './kit';
 import { pavement } from './surface';
+import { rubber, rubberShader } from './circuitSurface';
 
 export function roadside(k: Kit, town: boolean, jungle=false) {
   const wood = jungle?'#765337':'#935333';
@@ -97,7 +99,7 @@ export function roadside(k: Kit, town: boolean, jungle=false) {
     for (const { position, yaw, slope } of JUMP_STRIPES)
       k.at(new T.Vector3(...position), yaw).box(0, 0, 0, BOOST_JUMP.width - 0.5, 0.018, 0.46, '#fff4b9', 0, 0, -slope);
 }
-function Signals() {
+function Signals({ circuit }: { circuit: boolean }) {
   const cp = useGame((s) => s.telemetry.checkpoint);
   const lit = useGame((s) =>
     s.status === 'countdown'
@@ -112,7 +114,7 @@ function Signals() {
     const mesh = new T.InstancedMesh(new T.BoxGeometry(), new T.MeshLambertMaterial(), CHECKPOINTS.length * 3);
     const m = new T.Object3D();
     CHECKPOINTS.forEach(({ point, right, yaw }, i) => {
-      const w = roadHalfWidthAt(CHECKPOINT_PROGRESS[i]) + 1;
+      const w = roadHalfWidthAt(CHECKPOINT_PROGRESS[i]) + (circuit ? RUN_OFF + .32 : 1);
       for (let j = 0; j < 3; j++) {
         m.position.copy(point).addScaledVector(right, (j - 1) * w);
         m.position.y += j === 1 ? 6.85 : 3.4;
@@ -123,7 +125,7 @@ function Signals() {
       }
     });
     return mesh;
-  }, []);
+  }, [circuit]);
   useEffect(() => {
     const col = new T.Color();
     for (let i = 0; i < gates.count; i++) {
@@ -182,7 +184,11 @@ function asphaltFinish(shader: { fragmentShader: string }) {
   );
 }
 export function Course({ town = false, alpine = false, snow=false, wet=false, circuit=false }: { town?: boolean; alpine?: boolean; snow?:boolean; wet?:boolean; circuit?:boolean }) {
-  const { road, tex } = useMemo(() => pavement(town,snow,wet,circuit), [town,snow,wet,circuit]);
+  const { road, tex } = useMemo(() => {
+    const result = pavement(town,snow,wet,circuit);
+    if (circuit) rubber(result.road);
+    return result;
+  }, [town,snow,wet,circuit]);
   const ramp = useMemo(jumpRampGeometry, []);
   useEffect(
     () => () => {
@@ -196,14 +202,14 @@ export function Course({ town = false, alpine = false, snow=false, wet=false, ci
     <>
       <RigidBody type="fixed" colliders="trimesh" friction={0.8}>
         <mesh geometry={road} receiveShadow>
-          <meshStandardMaterial
+          {circuit ? <meshLambertMaterial map={tex} onBeforeCompile={rubberShader} side={T.DoubleSide} /> : <meshStandardMaterial
             map={tex}
             roughnessMap={tex}
             roughness={1}
             onBeforeCompile={snow?frost:wet?rain:asphaltFinish}
             envMapIntensity={wet?.83:snow?.55:.25}
             side={T.DoubleSide}
-          />
+          />}
         </mesh>
       </RigidBody>
       <RigidBody type="fixed" colliders={false} name="bridge-decks">
@@ -245,7 +251,7 @@ export function Course({ town = false, alpine = false, snow=false, wet=false, ci
           <CuboidCollider position={[0, -6, 0]} args={[480, 1, 480]} />
         </RigidBody>
       )}
-      <Signals />
+      <Signals circuit={circuit} />
     </>
   );
 }

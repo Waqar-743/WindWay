@@ -10,13 +10,14 @@ import { activeTier } from '../game/renderTier';
 export function Horizon({ mapId, profile }: WorldStageProps) {
   const scene = useThree((s) => s.scene);
   const snow=mapId==='snow', jungle=mapId==='jungle', town = mapId === 'town';
+  const circuit = mapId === 'circuit';
   const sky = useMemo(() => {
     const t = paint(2048, 1024, (c) => {
       const r = seededRandom(104),
         g = c.createLinearGradient(0, 0, 0, 1024);
       g.addColorStop(0, snow?'#253e75':jungle?'#216664':town ? '#244c79' : '#145b9d');
-      g.addColorStop(0.36, snow?'#879ece':jungle?'#86bdb2':town ? '#809ebc' : '#469ade');
-      g.addColorStop(0.49, snow?'#ffcabf':jungle?'#fff3bc':town ? '#ffcd93' : '#d0e6ef');
+      g.addColorStop(0.36, circuit?'#4ca2d0':snow?'#879ece':jungle?'#86bdb2':town ? '#809ebc' : '#469ade');
+      g.addColorStop(0.49, circuit?'#ffe5bd':snow?'#ffcabf':jungle?'#fff3bc':town ? '#ffcd93' : '#d0e6ef');
       g.addColorStop(0.56, '#7c898a');
       g.addColorStop(1, '#3b4234');
       c.fillStyle = g;
@@ -37,7 +38,7 @@ export function Horizon({ mapId, profile }: WorldStageProps) {
         }
       }
       const x = snow?1080:1220,
-        y = snow?461:town ? 358 : 214,
+        y = circuit?341:snow?461:town ? 358 : 214,
         sun = c.createRadialGradient(x, y, 0, x, y, 245);
       sun.addColorStop(0, '#ffffff');
       sun.addColorStop(0.052, '#fffde4');
@@ -48,12 +49,12 @@ export function Horizon({ mapId, profile }: WorldStageProps) {
     });
     t.mapping = T.EquirectangularReflectionMapping;
     return t;
-  }, [town,snow,jungle]);
+  }, [town,snow,jungle,circuit]);
   useLayoutEffect(() => {
     const far = (snow?495:mapId==='circuit'?CIRCUIT_VIEW:jungle?154:town ? 190 : 285) * profile.fogScale;
     activeTier.drawDistance = far;
     scene.background = scene.environment = sky;
-    scene.fog = new T.Fog(snow?'#c6cdea':jungle?'#a3c8ad':town ? '#edd1b5' : '#bddbe8', snow?54:jungle?9:town ? 14 : mapId==='circuit'?60:25, far);
+    scene.fog = new T.Fog(mapId==='circuit'?'#e6dac7':snow?'#c6cdea':jungle?'#a3c8ad':town ? '#edd1b5' : '#bddbe8', snow?54:jungle?9:town ? 14 : mapId==='circuit'?60:25, far);
     return () => {
       scene.background = scene.environment = null;
       scene.fog = null;
