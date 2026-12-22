@@ -1,144 +1,101 @@
-import { mkdir, readFile, writeFile, stat } from 'node:fs/promises';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NodeIO, getBounds } from '@gltf-transform/core';
+import { Document, NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
-import { dedup, join, meshopt, prune, simplify, textureCompress, weld } from '@gltf-transform/functions';
-import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier } from 'meshoptimizer';
-import sharp from 'sharp';
-import { Matrix4 } from 'three';
+import { meshopt, weld } from '@gltf-transform/functions';
+import { MeshoptEncoder, MeshoptDecoder, MeshoptSimplifier as simplify } from 'meshoptimizer';
+import { Matrix4, Matrix3, Vector3 } from 'three';
 
-const workspace = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const models = [
-  { id: 'mclaren-mcl38', file: 'f1_2024_mclaren_mcl38.glb' },
-  { id: 'mercedes-w14', file: 'f1_2023_mercedes_amg_w14_e_performance_s1.glb' },
+  ['mclaren-mcl38', 'f1_2024_mclaren_mcl38.glb'],
+  ['mercedes-w14', 'f1_2023_mercedes_amg_w14_e_performance_s1.glb'],
 ];
-const excluded = /tire|tyre|wheel|rim|rubber|floor|ground|plane|glass|window|visor|carbon|brake|disc|chrome|metal|steel|black|dark/i;
-const wheelPattern = /^WHEEL_(LF|RF|LR|RR)_/i;
-const steeringPattern = /^STEER_HR_/i;
-await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, MeshoptSimplifier.ready]);
+await Promise.all([MeshoptEncoder.ready, MeshoptDecoder.ready, simplify.ready]);
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({
-  'meshopt.encoder': MeshoptEncoder,
-  'meshopt.decoder': MeshoptDecoder,
+  'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder,
 });
+const skip = /decal|number|sponsor|steer|^sw_|carbon4|led|lcd|indicator|alpha|tag_drs|cockpit_metal_dark|glass/i;
 
-async function measure(document, bytes) {
-  const root = document.getRoot();
-  let triangles = 0;
-  let draws = 0;
-  let texturePixels = 0;
-  for (const node of root.listNodes()) {
-    for (const primitive of node.getMesh()?.listPrimitives() ?? []) {
-      draws++;
-      if (primitive.getMode() === 4) {
-        triangles += (primitive.getIndices() ?? primitive.getAttribute('POSITION')).getCount() / 3;
+for (const [id, file] of models) {
+  const src = (await io.read(resolve(root, 'img/3d-Model', file))).getRoot();
+  const {min,max} = getBounds(src.listScenes()[0]);
+  const center = new Vector3(0,min[1],(max[2]+min[2])/2);
+  const scale = 5.8/(max[2]-min[2]);
+  const wheels = new Map();
+  for (const n of src.listNodes()) {
+    const match = n.getName().match(/^WHEEL_(LF|RF|LR|RR)_/);
+    if (match) wheels.set(n,match[1]);
+  }
+  if (wheels.size !== 4) throw Error('Missing wheel pivots');
+  for (const race of [false,true]) {
+    const doc = new Document(), scene = doc.createScene();
+    doc.getRoot().getAsset().extras = src.getAsset().extras;
+    doc.getRoot().setExtras(src.getExtras());
+    const buffer = doc.createBuffer();
+    const groups = new Map();
+    for (const node of src.listNodes()) {
+      let parent = node;
+      while (parent && !wheels.has(parent)) parent = parent.getParentNode();
+      if (parent && wheels.get(parent)!=='LF') continue;
+      for (const p of node.getMesh()?.listPrimitives()??[]) {
+        const name = p.getMaterial().getName();
+        if (skip.test(name)) continue;
+        const key = parent ? 'rubber' : /paint|halo|tcam/i.test(name) ? 'paint' : 'carbon';
+        if (!groups.has(key)) groups.set(key,{positions:[],normals:[],indices:[]});
+        const {positions,normals,indices} = groups.get(key);
+        const pos = p.getAttribute('POSITION').getArray(), norm = p.getAttribute('NORMAL').getArray();
+        const matrix = new Matrix4().fromArray(node.getWorldMatrix());
+        const normal = new Matrix3().getNormalMatrix(matrix);
+        const offset = parent ? new Vector3().fromArray(parent.getWorldTranslation()) : center;
+        const v = new Vector3(), base = positions.length/3;
+        for(let i=0;i<pos.length;i+=3){
+          v.fromArray(pos,i).applyMatrix4(matrix).sub(offset).multiplyScalar(scale);
+          positions.push(v.x,v.y,v.z);
+          v.fromArray(norm,i).applyNormalMatrix(normal);
+          normals.push(v.x,v.y,v.z);
+        }
+        for(const i of p.getIndices().getArray()) indices.push(i+base);
       }
     }
+    for(const [key,{positions,normals,indices}] of groups){
+      const target = (race ? {paint:3600,carbon:6500,rubber:740} : {paint:14500,carbon:30000,rubber:2400})[key];
+      const points = new Float32Array(positions);
+      const [idx] = simplify.simplify(new Uint32Array(indices),points,3,target*3,0.15,['Permissive','Prune']);
+      const [remap,count] = simplify.compactMesh(idx);
+      const attribute = data => {
+        const result = new Float32Array(count*3);
+        for(let i=0;i<remap.length;i++) if(remap[i]<count)
+          for(let j=0;j<3;j++) result[remap[i]*3+j]=data[i*3+j];
+        return doc.createAccessor().setBuffer(buffer).setType('VEC3').setArray(result);
+      };
+      const material = doc.createMaterial(key).setExtras({paintable:key==='paint'})
+        .setBaseColorFactor(key==='paint'?[1,1,1,1]:[0.025,0.032,0.043,1]);
+      const prim = doc.createPrimitive().setAttribute('POSITION',attribute(points)).setAttribute('NORMAL',attribute(normals))
+        .setIndices(doc.createAccessor().setBuffer(buffer).setType('SCALAR').setArray(new Uint16Array(idx))).setMaterial(material);
+      const mesh = doc.createMesh(key).addPrimitive(prim);
+      if(key==='rubber'){
+        for(const [node,corner] of wheels){
+          const pivot = new Vector3().fromArray(node.getWorldTranslation()).sub(center).multiplyScalar(scale);
+          const wheel = doc.createNode(corner).setMesh(mesh).setTranslation(pivot.toArray())
+            .setExtras({part:'wheel',corner:corner.toLowerCase()});
+          if(corner[0]==='R') wheel.setRotation([0,1,0,0]);
+          if(corner[1]==='R') wheel.setScale([1.26,1,1]);
+          scene.addChild(wheel);
+        }
+      } else scene.addChild(doc.createNode(key).setMesh(mesh));
+    }
+    await doc.transform(weld(),meshopt({encoder:MeshoptEncoder,level:'medium'}));
+    const bytes=await io.writeBinary(doc);
+    const decoded=(await io.readBinary(bytes)).getRoot();
+    const triangles=decoded.listNodes().reduce((t,n)=>t+(n.getMesh()?.listPrimitives()[0].getIndices().getCount()??0)/3,0);
+    console.log(id,race,bytes.length,triangles,getBounds(decoded.listScenes()[0]));
+    if(bytes.length>(race?180000:800000)||triangles>(race?14000:60000)) throw Error('Over budget');
+    const output=resolve(root,'public/models',id,race?'race.glb':file);
+    await mkdir(dirname(output),{recursive:true});
+    await writeFile(output,bytes);
   }
-  for (const texture of root.listTextures()) {
-    const metadata = await sharp(texture.getImage()).metadata();
-    texturePixels += (metadata.width ?? 0) * (metadata.height ?? 0);
-  }
-  return {
-    bytes, triangles: Math.round(triangles), meshDraws: draws,
-    materials: root.listMaterials().length,
-    bounds: getBounds(root.listScenes()[0]),
-    // RGBA8 + mip chain estimate; excludes driver overhead and geometry.
-    textureMemoryMiB: +(texturePixels * 4 * 4 / 3 / 1048576).toFixed(2),
-  };
 }
 
-function prepareParts(document) {
-  const root = document.getRoot();
-  const scene = root.listScenes()[0];
-  if (root.listSkins().length || root.listAnimations().length) {
-    throw new Error('This pipeline expects static source cars with separately named wheel groups.');
-  }
-  const parts = root.listNodes().filter((node) => wheelPattern.test(node.getName()) || steeringPattern.test(node.getName()));
-  if (parts.filter((node) => wheelPattern.test(node.getName())).length !== 4) {
-    throw new Error('Expected four wheel groups; refusing to bake away unknown wheel pivots.');
-  }
-  const partMatrices = new Map(parts.map((node) => [node, new Matrix4().fromArray(node.getWorldMatrix())]));
-  const inverseMatrices = new Map([...partMatrices].map(([node, matrix]) => [node, matrix.clone().invert()]));
-  const materialVariants = new Map();
-  const meshNodes = root.listNodes().filter((node) => node.getMesh());
-  // Snapshot world transforms before changing any parent relationships.
-  const placements = meshNodes.map((node) => {
-    let parent = node;
-    while (parent && !partMatrices.has(parent)) parent = parent.getParentNode();
-    return { node, part: parent, world: new Matrix4().fromArray(node.getWorldMatrix()) };
-  });
-  for (const { node, part } of placements) {
-    const mesh = node.getMesh();
-    for (const primitive of mesh.listPrimitives()) {
-      const material = primitive.getMaterial();
-      if (!material) continue;
-      const color = material.getBaseColorFactor();
-      const black = color[0] < 0.15 && color[1] < 0.15 && color[2] < 0.15;
-      const paintable = !part && !black && !excluded.test(node.getName() + ' ' + mesh.getName());
-      const key = material.getName() + ':' + root.listMaterials().indexOf(material) + ':' + paintable;
-      if (!materialVariants.has(key)) {
-        const variant = material.clone().setExtras({ ...material.getExtras(), paintable });
-        materialVariants.set(key, variant);
-      }
-      primitive.setMaterial(materialVariants.get(key));
-    }
-  }
-  for (const part of parts) {
-    part.getParentNode()?.removeChild(part);
-    scene.addChild(part);
-    part.setMatrix(partMatrices.get(part).toArray());
-    const wheel = part.getName().match(wheelPattern);
-    part.setExtras({ ...part.getExtras(), part: wheel ? 'wheel' : 'steering', ...(wheel ? { corner: wheel[1].toLowerCase() } : {}) });
-  }
-  for (const { node, part, world } of placements) {
-    if (node === part) continue;
-    node.getParentNode()?.removeChild(node);
-    (part ?? scene).addChild(node);
-    node.setMatrix(part ? inverseMatrices.get(part).clone().multiply(world).toArray() : world.toArray());
-  }
-  return parts.map((part) => part.getName());
-}
 
-const reports = [];
-for (const { id, file } of models) {
-  const source = resolve(workspace, 'img/3d-Model', file);
-  const output = resolve(workspace, 'public/models', id, file);
-  const document = await io.read(source);
-  const before = await measure(document, (await stat(source)).size);
-  const preservedParts = prepareParts(document);
-  await document.transform(
-    dedup(),
-    join({ keepNamed: false }),
-    weld(),
-    simplify({ simplifier: MeshoptSimplifier, ratio: 0.6, error: 0.0005 }),
-    prune({ keepLeaves: false }),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], quality: 88, effort: 80, slots: /^(?!normalTexture).*$/ }),
-    // Normal data should remain lossless to avoid introducing lighting artifacts.
-    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [1024, 1024], lossless: true, effort: 80, slots: /^normalTexture$/ }),
-    meshopt({ encoder: MeshoptEncoder, level: 'medium' }),
-  );
-  const bytes = await io.writeBinary(document);
-  // Round-trip decode compressed bytes before replacing the delivery model.
-  const decoded = await io.readBinary(bytes);
-  for (const name of preservedParts) {
-    if (!decoded.getRoot().listNodes().some((node) => node.getName() === name)) {
-      throw new Error('Optimization lost a movable part: ' + name);
-    }
-  }
-  const after = await measure(decoded, bytes.byteLength);
-  const size = Math.max(...before.bounds.max.map((value, axis) => value - before.bounds.min[axis]));
-  const boundError = Math.max(...['min', 'max'].flatMap((edge) =>
-    before.bounds[edge].map((value, axis) => Math.abs(value - after.bounds[edge][axis]))));
-  if (boundError > size * 0.002) {
-    throw new Error('Optimization changed the model bounds unexpectedly for ' + id);
-  }
-  if (after.bytes >= before.bytes || after.meshDraws >= before.meshDraws) {
-    throw new Error('Optimization did not improve delivery size and draw count for ' + id);
-  }
-  await mkdir(dirname(output), { recursive: true });
-  await writeFile(output, bytes);
-  const report = { id, source: 'img/3d-Model/' + file, output: 'public/models/' + id + '/' + file, before, after, preservedParts };
-  reports.push(report);
-  console.log(JSON.stringify(report, null, 2));
-}
