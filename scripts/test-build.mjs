@@ -57,11 +57,13 @@ check('both game cars, attribution, no-Jekyll marker and helpful 404 page ship t
 check('the site stays small and the offline worker lists only files that exist', () => {
   const walk = (folder) => readdirSync(folder, { withFileTypes: true }).reduce((sum, item) => sum + (item.isDirectory() ? walk(resolve(folder, item.name)) : statSync(resolve(folder, item.name)).size), 0);
   const megabytes = walk(root) / 1048576;
-  assert(megabytes < 12, `The site grew to ${megabytes.toFixed(1)} MB`);
+  assert(megabytes < 14, `The site grew to ${megabytes.toFixed(1)} MB`);
   const files = JSON.parse(readFileSync(localFile('sw.js'), 'utf8').match(/const FILES = (\[.*?\]);/)[1]).filter((file) => file !== './');
   const stored = files.reduce((sum, file) => sum + statSync(localFile(file)).size, 0) / 1048576;
   assert(files.some((file) => file.endsWith('.mp3')) && files.some((file) => file.endsWith('race.glb')));
-  assert(stored < 9, `Playing offline stores ${stored.toFixed(1)} MB`);
+  // Every map needs its sky and its stored light, online and offline.
+  for (const map of ['alpine', 'town', 'jungle', 'snow', 'circuit']) for (const part of ['sky.avif', 'light.avif', 'light.bin']) assert(files.includes(`world/${map}/${part}`), `Offline play is missing world/${map}/${part}`);
+  assert(stored < 12, `Playing offline stores ${stored.toFixed(1)} MB`);
   console.log(`     ${megabytes.toFixed(1)} MB site, ${stored.toFixed(1)} MB stored for offline play`);
 });
 console.log(`\n${checks} production deployment checks passed for ${base}`);
