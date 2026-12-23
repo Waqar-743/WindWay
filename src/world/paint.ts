@@ -1,5 +1,6 @@
 ﻿import * as T from 'three';
 import { seededRandom } from '../game/track';
+import type { WorldAssets } from './assets';
 
 export function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
   const canvas = document.createElement('canvas');
@@ -37,9 +38,83 @@ export function masonry(c: CanvasRenderingContext2D, size: number, w: number, h:
       c.fillRect(x, y + h - 3, w - 1, 2);
     }
 }
-export function atlas(biome:string) {
+/** Where each photographed tile sits in its sheet, by column and row. */
+const photographed: Record<number, [number, number]> = { 0: [0, 0], 1: [1, 0], 2: [2, 0], 25: [0, 1], 27: [1, 1], 22: [2, 1] };
+const planted: Record<number, [number, number]> = { 16: [0, 0], 17: [1, 0], 18: [2, 0], 30: [3, 0], 31: [0, 1], 33: [1, 1], 34: [2, 1], 35: [3, 1] };
+const fronts: Record<number, [number, number]> = { 28: [0, 0], 3: [1, 0], 4: [2, 0], 40: [0, 1], 41: [1, 1], 42: [2, 1], 43: [0, 2], 44: [1, 2], 45: [2, 2] };
+/** The drawn tile that stands in when a photograph is missing. */
+const standIn: Record<number, number> = { 33: 16, 34: 17, 35: 17, 36: 19, 37: 19, 38: 19, 40: 28, 41: 3, 42: 4, 43: 25, 44: 1, 45: 1 };
+const people: Record<number, [number, number]> = { 19: [0, 0], 36: [1, 0], 37: [0, 1], 38: [1, 1] };
+
+/** Tiles that hold whole trees, and how many rows of corners their cards have. */
+export const treeTiles = [16, 17, 33, 34], TREE_ROWS = 7;
+/** Left and right edge of a tree picture at each row of corners, from the roots up, as shares of its width. */
+function outline(pixels: Uint8ClampedArray, size: number) {
+  const step = size / (TREE_ROWS - 1);
+  return Array.from({ length: TREE_ROWS }, (_, row) => {
+    let left = size, right = 0;
+    // Each corner must clear the strips above and below it.
+    for (let up = Math.max(0, Math.floor((row - 1) * step)); up < Math.min(size, Math.ceil((row + 1) * step)); up++) {
+      const start = (size - 1 - up) * size;
+      let a = 0, b = size - 1;
+      while (a < left && pixels[(start + a) * 4 + 3] < 24) a++;
+      while (b > right && pixels[(start + b) * 4 + 3] < 24) b--;
+      left = Math.min(left, a); right = Math.max(right, b);
+    }
+    return left < right ? [Math.max(0, left / size - 0.02), Math.min(1, right / size + 0.02)] : [0.48, 0.52];
+  });
+}
+
+/** All scenery pictures as one stack of layers, so every block can repeat its own photograph without seams. */
+export function tileArray(biome: string, assets: WorldAssets, used: number[]) {
+  const size = assets.tileSize, layers = used.length;
+  const data = new Uint8Array(size * size * 4 * layers);
+  const hull = Array.from({ length: treeTiles.length * TREE_ROWS }, () => new T.Vector2(0, 1));
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const c = canvas.getContext('2d', { willReadFrequently: true })!;
+  const signs = atlas(biome, size).image as HTMLCanvasElement;
+  // Colours are stored already multiplied by their coverage, so distant leaves never pick up a dark outline.
+  const light = Float32Array.from({ length: 256 }, (_, v) => new T.Color().setRGB(v / 255, 0, 0, T.SRGBColorSpace).r);
+  const code = Uint8Array.from({ length: 4097 }, (_, v) => Math.round(255 * (v < 13 ? (v / 4096) * 12.92 : 1.055 * (v / 4096) ** (1 / 2.4) - 0.055)));
+  for (let layer = 0; layer < layers; layer++) {
+    const i = used[layer];
+    c.clearRect(0, 0, size, size);
+    const wall = photographed[i], plant = planted[i], fans = people[i], front = fronts[i];
+    if (i === 32) { if (assets.rockTile) c.drawImage(assets.rockTile, 0, 0, size, size); else { c.fillStyle = '#8d877d'; c.fillRect(0, 0, size, size); } }
+    else if (wall && assets.walls) c.drawImage(assets.walls, wall[0] * 512, wall[1] * 512, 512, 512, 0, 0, size, size);
+    else if (plant && assets.foliage) c.drawImage(assets.foliage, plant[0] * 512, plant[1] * 512, 512, 512, 0, 0, size, size);
+    else if (fans && assets.crowd) c.drawImage(assets.crowd, fans[0] * 512, fans[1] * 512, 512, 512, 0, 0, size, size);
+    else if (front && assets.fronts) c.drawImage(assets.fronts, front[0] * 512, front[1] * 512, 512, 512, 0, 0, size, size);
+    else if (i === 39) { c.fillStyle = '#fff'; c.fillRect(0, 0, size, size); }
+    else { const s = standIn[i] ?? i; c.drawImage(signs, (s % 8) * size, Math.floor(s / 8) * size, size, size, 0, 0, size, size); }
+    const pixels = c.getImageData(0, 0, size, size).data;
+    const slot = treeTiles.indexOf(i);
+    if (slot >= 0) outline(pixels, size).forEach((bounds, row) => hull[slot * TREE_ROWS + row].fromArray(bounds));
+    for (let p = 0; p < pixels.length; p += 4) {
+      const a = pixels[p + 3];
+      if (a === 255) continue;
+      for (let k = p; k < p + 3; k++) pixels[k] = code[Math.round(light[pixels[k]] * a * 16.0627)];
+    }
+    // Layers start at the bottom row, like every other texture.
+    for (let y = 0; y < size; y++) data.set(pixels.subarray((size - 1 - y) * size * 4, (size - y) * size * 4), (layer * size + y) * size * 4);
+  }
+  signs.width = signs.height = 0;
+  const t = new T.DataArrayTexture(data, size, size, layers);
+  t.format = T.RGBAFormat;
+  t.colorSpace = T.SRGBColorSpace;
+  t.wrapS = t.wrapT = T.RepeatWrapping;
+  t.minFilter = T.LinearMipmapLinearFilter;
+  t.magFilter = T.LinearFilter;
+  t.generateMipmaps = true;
+  t.anisotropy = 4;
+  t.needsUpdate = true;
+  return { tiles: t, hull };
+}
+export function atlas(biome:string, size = 256) {
   const r = seededRandom(42);
-  return paint(2048, 1024, (c) => {
+  return paint(8 * size, 4 * size, (c) => {
+    c.scale(size / 256, size / 256);
     function rect(color: string, x: number, y: number, w: number, h: number) {
       c.fillStyle = color;
       c.fillRect(x, y, w, h);
@@ -206,6 +281,5 @@ export function atlas(biome:string) {
         for (let j = 0; j < 650; j++) rect('#432b211c', r() * 256, r() * 256, r() * 5, r() * (i === 27 ? 32 : 6));
       c.restore();
     }
-    grain(c, 22);
   });
 }
