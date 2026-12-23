@@ -5,27 +5,27 @@ import * as T from 'three';
 import { activeTier } from './renderTier';
 import { carById, rivalPath } from './config';
 import { entrants } from './grid';
-import { lacquer, teamTrim, tyres } from '../vehicle/livery';
+import { vehicleFrame } from './runtime';
+import { carbonFibre, lacquer, teamTrim, tyres } from '../vehicle/livery';
 import { gridTime, starter } from '../cinema/motion';
 
 export interface CarMotion { speed: number; steer: number; lean: number; bounce: number; brake?: boolean }
-const carbon = new T.MeshStandardMaterial({color:0x242939,roughness:0.44,metalness:0.38});
-const sharedTyres = tyres();
-sharedTyres.blur.value = 0.6;
+const carbon = carbonFibre();
 
 export default function CarVisual({ carId, paint, motion, onReady, rival = false }: { rival?: boolean; carId: string; paint: string; motion?: MutableRefObject<CarMotion>; onReady?: () => void }) {
   const config = carById(carId);
   const path = rival ? rivalPath(config.path) : config.path;
   const {scene} = useGLTF(import.meta.env.BASE_URL + path,false,true);
   const invalidate = useThree(s=>s.invalidate);
+  const rich = !rival && activeTier.richMaterials;
   const car = useMemo(()=>{
     const entry = entrants.findIndex(d=>d.color===paint);
     const team = entry<0 ? 0 : entry%4+1; // four trim designs
-    const {mesh:trim,emptyCount,pulse} = teamTrim(team,paint,entrants[entry]?.number ?? config.number,config.id==='mercedes-w14'?.14:.01);
+    const {mesh:trim,emptyCount,pulse} = teamTrim(team,paint,entrants[entry]?.number ?? config.number,config.id==='mercedes-w14'?.14:.01,rival);
     pulse.value = rival ? 0 : -1;
     const body = scene.clone();
-    const coating = lacquer(paint,team,!rival && activeTier.richMaterials);
-    const rubber = rival ? sharedTyres : tyres();
+    const coating = lacquer(paint,team,rich,rival);
+    const rubber = tyres(rival);
     const pivots = body.children.filter(c=>c.userData.part==='wheel') as T.Mesh[];
     const wheels = new T.InstancedMesh(pivots[0].geometry,rubber.material,4);
     for(const [i,w] of pivots.entries()){
@@ -33,17 +33,21 @@ export default function CarVisual({ carId, paint, motion, onReady, rival = false
     }
     for(const m of body.children) if(m instanceof T.Mesh) {
       m.material = m.name==='paint' ? coating : carbon;
-      m.castShadow = !rival && activeTier.richMaterials;
+      m.castShadow = !rival || activeTier.richMaterials;
     }
     body.add(trim);
-    return {body,pivots,wheels,coating,rubber,trim,emptyCount,pulse,entry,spin:0,pitch:0,last:0};
-  },[scene,config,paint,rival]);
-  useEffect(()=>{invalidate();onReady?.();},[car,invalidate,onReady]);
+    const shadow = new T.MeshBasicMaterial({
+      map: footprint ??= contactMap(), transparent:true, depthWrite:false, opacity:.85, toneMapped:false,
+    });
+    return {body,shadow,decel:0,pivots,wheels,coating,rubber,trim,emptyCount,pulse,entry,spin:0,last:motion?.current.speed ?? 0};
+  },[scene,config,paint,rival,rich,motion]);
+  useEffect(()=>{invalidate();},[car,invalidate]);
+  useEffect(()=>{onReady?.();},[scene,onReady]);
   useEffect(()=>()=> {
     car.coating.dispose(); car.wheels.dispose();
-    if(!rival) car.rubber.material.dispose();
+    car.rubber.material.dispose(); car.shadow.dispose();
     car.trim.material.map?.dispose(); car.trim.material.dispose(); car.trim.geometry.dispose();
-  },[car,rival]);
+  },[car]);
   useFrame((_,dt)=>{
     if(!motion || !car.body.parent?.parent?.visible) return;
     const {speed,brake} = motion.current;
@@ -62,16 +66,21 @@ export default function CarVisual({ carId, paint, motion, onReady, rival = false
     if(!rival)car.trim.geometry.setDrawRange(0,t>=0 && t<13 ? car.emptyCount : Infinity);
     car.spin += speed*dt/0.367;
     const blend = 1-Math.exp(-dt*10);
-    car.pitch += (T.MathUtils.clamp((car.last-speed)*0.00085/Math.max(dt,0.01),-0.014,0.022)-car.pitch)*blend;
+    // Filter before clamping so that high-refresh frames between physics ticks
+    // do not halve the estimated braking force.
+    const decel = (car.last-speed)/Math.max(dt,.001);
+    car.decel = T.MathUtils.clamp(car.decel+(decel-car.decel)*blend,-18,32);
     car.last = speed;
-    car.body.rotation.set(car.pitch,0,lean);
+    car.body.rotation.set(car.decel*.00072,0,lean);
     car.body.position.y = bounce;
-    if(!rival){
-      car.rubber.blur.value = Math.min(1,Math.abs(speed)/17);
-      car.rubber.heat.value += ((brake?1:0)-car.rubber.heat.value)*blend*0.45;
-      if(t>=0)car.rubber.heat.value = t<5.55 ? .3+.19*Math.sin(t*4) : 0;
-    } else {
-      car.rubber.heat.value = t>=0 ? .18+.12*Math.sin(t*4) : 0;
+    const root = car.body.parent.parent;
+    const lift = rival ? root.position.y - (root.userData.roadY ?? root.position.y) : 0;
+    const contact = rival ? 1-T.MathUtils.smoothstep(lift,.02,.54) : Number(vehicleFrame.grounded);
+    car.shadow.opacity += (.85*contact-car.shadow.opacity)*(1-Math.exp(-dt*32));
+    car.rubber.blur.value = T.MathUtils.smoothstep(Math.abs(speed),2,15);
+    if (!rival) {
+      const load = brake && speed>6 && vehicleFrame.grounded ? T.MathUtils.smoothstep(car.decel,11,23) : 0;
+      car.rubber.heat.value += (load-car.rubber.heat.value)*(1-Math.exp(-dt*8));
     }
     for(let i=0;i<4;i++){
       const w = car.pivots[i];
@@ -80,17 +89,34 @@ export default function CarVisual({ carId, paint, motion, onReady, rival = false
     }
     car.wheels.instanceMatrix.needsUpdate = true;
   });
-  return <group dispose={null}><mesh geometry={contact} position-y={0.052} material={shadow ??= contactMaterial()}/><primitive object={car.body}/><primitive object={car.wheels}/></group>;
+  return <group dispose={null}><mesh geometry={contact} position-y={0.052} material={car.shadow}/><primitive object={car.body}/><primitive object={car.wheels}/></group>;
 }
 
-const contact = new T.PlaneGeometry(2.52,6.2).rotateX(-Math.PI/2);
-function contactMaterial(){
-  const canvas=document.createElement('canvas');canvas.width=128;canvas.height=256;
-  const c=canvas.getContext('2d')!; c.filter='blur(7px)';c.fillStyle='#0d1123';
-  c.fillRect(24,20,80,216);
-  for(const x of [10,92]) for(const y of [42,194]) c.fillRect(x,y,26,40);
-  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;
-  return new T.MeshBasicMaterial({map,opacity:0.76,transparent:true,depthWrite:false});
+const contact = new T.PlaneGeometry(3.2,6.8).rotateX(-Math.PI/2);
+let footprint: T.CanvasTexture;
+function contactMap(){
+  const canvas=document.createElement('canvas');
+  canvas.width=160; canvas.height=340;
+  const ctx=canvas.getContext('2d')!;
+  // Canvas coordinates in metres, with the rear wing at the top.
+  ctx.translate(80,170); ctx.scale(50,50);
+  ctx.filter='blur(9px)';
+  ctx.fillStyle='#060913bc';
+  ctx.fillRect(-.86,-2.78,1.72,.72);
+  ctx.fillRect(-.95,2.22,1.9,.58);
+  ctx.beginPath();
+  ctx.moveTo(-.36,-2.6); ctx.lineTo(-.8,-1.4); ctx.lineTo(-.8,.64);
+  ctx.lineTo(-.2,1.56); ctx.lineTo(-.15,2.68); ctx.lineTo(.15,2.68);
+  ctx.lineTo(.2,1.56); ctx.lineTo(.8,.64); ctx.lineTo(.8,-1.4); ctx.lineTo(.36,-2.6);
+  ctx.fill();
+  ctx.filter='blur(4px)';
+  ctx.fillStyle='#03050af0';
+  ctx.fillRect(-.56,-1.85,1.12,2.52);
+  for(const sign of [-1,1]){
+    ctx.fillRect(sign*.83-.19,1.53-.25,.38,.5);
+    ctx.fillRect(sign*.80-.23,-2.18-.27,.46,.54);
+  }
+  const map=new T.CanvasTexture(canvas);
+  map.colorSpace=T.SRGBColorSpace;
+  return map;
 }
-let shadow:T.MeshBasicMaterial;
-
