@@ -14,7 +14,7 @@
   <a href="https://github.com/Waqar-743/WindWay">Explore the source</a>
 </p>
 
-![The maps: Alpine Loop, Old Town, Canopy Run, Frostbite Ascent and Windway Grand Prix](docs/maps.webp)
+![The maps: Frostbite Ascent, Alpine Loop, Old Town, Canopy Run and Windway Grand Prix](docs/maps.webp)
 
 ## The race
 
@@ -48,7 +48,7 @@ Open the same link in your phone browser. Steer with the arrows on the left, use
 
 ## Plays offline
 
-The whole site is about 6 MB. After your first visit the game is stored on your device and opens without a connection, and you can install it from the browser menu.
+A first race downloads about 4 MB, and the whole site is about 11 MB. After your first visit the game is stored on your device and opens without a connection, and you can install it from the browser menu.
 
 ## Run it locally
 
@@ -71,7 +71,7 @@ Windway's Android edition lives in [`android/`](android/) as a **native Kotlin A
 
 ### The browser game
 
-Built with React, TypeScript, Three.js, React Three Fiber, Rapier and Zustand. Scenery, music, engines and effects are made in code, so there is little to download. The [game guide](docs/WILDWAY.md) explains how the parts fit together, and the [performance notes](docs/PERFORMANCE.md) list measured frame rates.
+Built with React, TypeScript, Three.js, React Three Fiber, Rapier and Zustand. The skies, roads and walls come from photographs, the far mountains from real elevation data, and the sunlight on every map is ray traced ahead of time, so a normal laptop can draw it. Buildings, music, engines and effects are made in code. Sources are in the [artwork credits](src/world/CREDITS.md). The [game guide](docs/WILDWAY.md) explains how the parts fit together, and the [performance notes](docs/PERFORMANCE.md) list measured frame rates.
 
 ```sh
 npm run test:game
