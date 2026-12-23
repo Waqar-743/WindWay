@@ -226,18 +226,8 @@ export function buildings(k: Kit, s: Signs, dense: boolean) {
       for (let j = 0; j < (dense ? 6 : 3); j++) {
         const u = ((j % 3) - 1) * 3.3,
           v = -10 - 7 * Math.floor(j / 3);
-        const paint = r() < 0.45 ? trim : teams[Math.floor(r() * 6)];
-        k.box(u, 0.66, v, 2.16, 0.73, 4.65, paint);
-        k.box(u, 1.3, v - 0.2, 1.94, 0.61, 2.21, glass);
-        k.box(u, 1.63, v - 0.2, 1.94, 0.1, 2.32, paint);
-        k.box(u, 1.29, v - 0.33, 1.97, 0.67, 0.13, steel);
-        for (const end of [-1, 1]) {
-          k.box(u, 0.34, v + end * 1.51, 2.23, 0.71, 0.77, '#212631');
-          k.box(u, 1.19, v - 0.2 + end * 1.24, 1.9, 0.72, 0.47, glass, 0, 0, -end * 0.66);
-          k.box(u, 0.5, v + end * 2.31, 2.15, 0.23, 0.17, steel);
-          for (const side of [-1, 1])
-            k.box(u + side * 0.78, 0.84, v + end * 2.33, 0.49, 0.19, 0.06, end > 0 ? white : red);
-        }
+        const paint = r() < 0.45 ? '#e6e8ea' : ['#aeb4ba', '#1d2126', '#6d1a1f', '#22405f', '#dfe3e6', '#565c62'][Math.floor(r() * 6)];
+        k.park(u, 0.02, v, j % 2 ? Math.PI : 0, paint, 'van');
       }
     }
   }

@@ -2,26 +2,15 @@
 import { trackFrame, TRACK_POINTS, TRACK_SEGMENTS, roadHalfWidthAt, seededRandom, nearestTrackPoint } from '../game/track';
 import {SNOW_HURDLES,SNOW_ICE_ZONES} from '../game/snowCourse';
 import { Kit,white } from './kit';
-import { grid,mountains } from './surface';
-import { paint,grain } from './paint';
+import { grid,landMaterial } from './surface';
 const orange='#ff5315', iron='#34445b';
 const {smoothstep,lerp}=T.MathUtils;
 
 // Sample the whole slope in world space so consecutive bends share one hillside.
 function massif(k:Kit){
-  const tex=paint(256,256,c=>{
-    c.fillStyle='#f8fbff'; c.fillRect(0,0,256,256);grain(c,39)
-  });
-  const mat=new T.MeshLambertMaterial({map:tex,side:T.DoubleSide,vertexColors:true});
-  mat.onBeforeCompile=s=>{
-    s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
-    #include <map_fragment>
-    float incline=abs((vec4(normalize(vNormal),0.)*viewMatrix).y);
-    float seam=sin(vMapUv.y*5.+vMapUv.x*2.)*.08+texture2D(map,vMapUv*.21).r*.32;
-    diffuseColor.rgb*=mix(vec3(.16,.19,.26),vec3(1.),smoothstep(.82,1.12,incline+seam));`)
-  }
+  const mat=landMaterial(k.assets,{metres:7,tint:'#f2f6ff',cold:true});
   function place(g:T.BufferGeometry){
-    const m=new T.Mesh(g,mat);m.receiveShadow=true;g.computeBoundingSphere();m.userData.cell=g.boundingSphere;k.add(m)
+    const m=new T.Mesh(g,mat);m.receiveShadow=true;m.userData.ground=true;g.computeBoundingSphere();m.userData.cell=g.boundingSphere;k.add(m)
   }
   for(let a=-3;a<3;a++)for(let b=-6;b<4;b++){
     const cx=a*180+90,cz=b*180+90;
@@ -38,7 +27,7 @@ function massif(k:Kit){
       const base=(650-z)*.227-36-180*smoothstep(Math.abs(x),300,490)-240*smoothstep(-z,904,1070);
       const cliff=smoothstep(d,16,40)*Math.tanh(delta/12)*(17+rough*.53);
       const h=lerp(y-1.03+cliff,base+rough*1.6,smoothstep(d,38,120));
-      return [x,h,z,x/9,z/9,.86,.92,1]
+      return [x,h,z,x/9,z/9,1,0,0]
     }))
   }
   for(const side of [-1,1]){
@@ -46,10 +35,9 @@ function massif(k:Kit){
       const {point,right}=TRACK_POINTS[j],d=[0,.75,1.6,3,6,9][i];
       const p=point.clone().addScaledVector(right,side*(roadHalfWidthAt(j/TRACK_SEGMENTS)+d));
       const h=[0,.21,.53,.38,-.15,-2.9][i]+Math.sin(j*.85)*Math.min(.2,d*.1);
-      return [p.x,p.y+h,p.z,p.x/5,p.z/5,i===0?.45:.95,i===0?.61:.98,1]
+      return [p.x,p.y+h,p.z,p.x/5,p.z/5,i===0?.8:1,0,0]
     }))
   }
-  mountains(k,true);
 }
 
 function lodge(k:Kit){
@@ -73,14 +61,14 @@ export function ascent(k:Kit,dense:boolean){
     if(nearestTrackPoint(p.x,p.z).distance<15)continue;
     lots.push(p);k.at(p,f.yaw-s*Math.PI/2);lodge(k)
   }
-  for(let i=0;i<(dense?2400:1500);i++){
+  for(let i=0;i<2400;i++){
     const t=r()*.979,f=trackFrame(t),s=r()>.5?1:-1,d=9+r()**1.5*28;
     const p=f.point.clone().addScaledVector(f.right,d*s);
     if(lots.some(l=>l.distanceToSquared(p)<92))continue;
     const n=nearestTrackPoint(p.x,p.z);
     if(n.distance<9||n.distance>18&&p.z>n.point.z)continue;
     p.y=n.point.y-2+T.MathUtils.smoothstep(n.distance,16,40)*8;
-    k.at(p,r()*6).tree(0,0,0,7+10*r(),true,dense&&d<15)
+    k.at(p,r()*6).tree(0,0,0,7+10*r(),true)
   }
   for(const {position,yaw,halfExtents:[w,h,d]} of SNOW_HURDLES){
     k.at(new T.Vector3(...position),yaw);

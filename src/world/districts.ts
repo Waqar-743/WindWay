@@ -7,21 +7,6 @@ const cream = '#fae5bf',
   oak = '#80462e',
   red = '#b73d29';
 const half = Math.PI / 2;
-function vintage(k: Kit, paint: string) {
-  k.box(0, 0.69, 0, 1.95, 0.87, 4.78, paint, 0, 0, 0, 0, 'round');
-  k.box(0, 1.23, -0.16, 1.7, 0.88, 2.82, '#364447', 0, 0, 0, 0, 'round');
-  k.box(0, 1.65, -0.16, 1.63, 0.18, 2.59, cream, 0, 0, 0, 0, 'round');
-  for (const s of [-1, 1]) {
-    k.box(s * 0.85, 1.33, 0, 0.065, 0.6, 0.11, paint);
-    k.box(s * 0.967, 0.84, 0, 0.034, 0.05, 4.22, cream);
-    k.box(0, 0.47, s * 2.38, 1.93, 0.16, 0.19, '#b5b5ac');
-    for (const j of [-1, 1]) {
-      k.box(s * 0.95, 0.39, j * 1.54, 0.76, 0.24, 0.76, '#222023', 0, 0, 0, half, 'trunk');
-      k.box(s * 1.067, 0.39, j * 1.54, 0.38, 0.061, 0.38, '#bdb4a8', 0, 0, 0, half, 'trunk');
-      k.box(s * 0.63, 0.8, j * 2.38, 0.29, 0.24, 0.06, j === 1 ? cream : red);
-    }
-  }
-}
 export function townscape(k: Kit, dense: boolean) {
   const r = seededRandom(1927),
     count = Math.floor(TRACK_LENGTH / 14);
@@ -40,7 +25,7 @@ export function townscape(k: Kit, dense: boolean) {
       const floors = 2 + Math.floor(r() * 4),
         h = 4 + floors * 3.24,
         w = 13.6 + r() * 0.8;
-      const col = ['#c17857', '#ebc394', '#eccba8', '#9bbaa9', '#cf9369', '#b16446'][Math.floor(r() * 6)];
+      const col = ['#b98a70', '#d8bf98', '#dccdb4', '#a7b3a6', '#c49a78', '#a8705a'][Math.floor(r() * 6)];
       const front = 13.8 + r() * 1.2;
       const p = f.point.clone().addScaledVector(f.right, s * front);
       k.at(p, f.yaw - s * half);
@@ -72,7 +57,7 @@ export function townscape(k: Kit, dense: boolean) {
       k.box(0, 3.45, 0.2, w - 0.13, 1.04, 0.38, trim);
       k.box(0, 3.45, 0.407, 6.9, 0.97, 0.05, white, 9 + Math.floor(r() * 7));
       for (const x of [-4.5, 0, 4.5]) {
-        k.box(x, 1.37, 0.11, x ? 3.92 : 2, 2.72, 0.21, x ? white : trim, x ? (i % 3 ? 28 : 4) : 25);
+        k.box(x, 1.37, 0.11, x ? 3.92 : 2, 2.72, 0.21, white, x ? (i % 3 ? 41 : 42) : 43);
         if (x && i % 3 !== 1) {
           k.box(x, 2.66, 0.85, 4.23, 0.14, 1.63, i % 2 ? white : '#91bebb', 24, 0, 0.27);
           k.box(x, 2.29, 1.61, 4.23, 0.31, 0.1, white, 24);
@@ -98,7 +83,7 @@ export function townscape(k: Kit, dense: boolean) {
       const gap = (chainage + 290 - 70) % 290;
       if ((i + s) % 4 === 0 && chainage > 55 && gap > 15 && gap < 280) {
         k.at(k.point(s * 10.95, 0, -2), f.yaw);
-        vintage(k, [red, '#598080', '#dcaf64', '#746350'][Math.floor(i / 2) % 4]);
+        k.park(0, -0.12, 0, s > 0 ? 0 : Math.PI, ['#1f3a2c', '#cfc3a4', '#5e1416', '#4d6272', '#17191c', '#7a8f86'][Math.floor(i / 2) % 6]);
       } else if (i % 3 === 0) {
         for (const y of [0.39, 1.19]) k.box(x, y, 0, 0.1, 0.11, 10, '#804832');
         for (let n = -5; n <= 5; n += dense ? 0.45 : 0.8) k.box(x, 0.62, n, 0.072, 1.42, 0.072, '#723d28');
@@ -140,11 +125,11 @@ export function valley(k: Kit, dense: boolean) {
       k.box(0, h / 2 - 1, 0, 11, h + 2, 9, cream, 27);
       k.box(0, h - 1.43, 0, 11.1, 3, 9.17, oak, 25);
       for (const s of [-1, 1]) {
-        k.box(s * 3.14, h + 0.95, 0, 7.15, 0.46, 11.1, t > 0.32 ? '#764635' : '#ac4f34', 1, 0, 0, -s * 0.38);
+        k.box(s * 3.14, h + 0.95, 0, 7.15, 0.46, 11.1, t > 0.32 ? '#b8a294' : white, 44, 0, 0, -s * 0.38);
         for (const z of [-1, 1]) {
           k.box(s * 2.6, h + 0.71, z * 4.39, 5.5, 2.63, 0.24, oak, 25, 0, 0, -s * 0.38);
           for (const x of [-3.5, 0, 3.5]) {
-            k.box(x, s === 1 ? h - 1.55 : 1.72, z * 4.62, 1.73, 1.93, 0.22, white, 28);
+            k.box(x, s === 1 ? h - 1.55 : 1.72, z * 4.62, 1.73, 1.93, 0.22, white, 40);
           }
         }
       }
@@ -153,7 +138,7 @@ export function valley(k: Kit, dense: boolean) {
       k.box(3.8, h + 1.83, -2, 0.86, 3, 1, oak, 1);
     }
   }
-  for (let i = 0; i < (dense ? 2900 : 1850); i++) {
+  for (let i = 0; i < 2900; i++) {
     const t = r(),
       f = trackFrame(t),
       s = r() < 0.5 ? -1 : 1,
@@ -168,7 +153,7 @@ export function valley(k: Kit, dense: boolean) {
     p.y = height(p.x, p.z, false) - 0.49;
     k.at(p, r() * 6);
     if (i % 8 === 0) k.box(0, 0.31, 0, 2 + r() * 4, 1 + r() * 3, 3, '#a49e91', 27, 0, 0, 0, 'rock');
-    else k.tree(0, 0, 0, i % 7 === 1 ? 2.56 : 6 + r() * 11, i % 7 !== 1 && i % 4 !== 1, dense && d < 42);
+    else k.tree(0, 0, 0, i % 7 === 1 ? 2.56 : 6 + r() * 11, i % 7 !== 1 && i % 4 !== 1);
   }
   for (let i = 0; i < (dense ? 5100 : 2800); i++) {
     const t = r(),
@@ -176,6 +161,6 @@ export function valley(k: Kit, dense: boolean) {
       s = r() < 0.5 ? -1 : 1;
     if (Math.abs(f.point.z) < 39) continue;
     k.at(f.point, f.yaw);
-    k.card(s * (roadHalfWidthAt(t) + 0.73 + r() * 4), 0.13, 0, 1.29, 0.48 + r() * 0.51, 18, r() * 3);
+    k.card(s * (roadHalfWidthAt(t) + 0.73 + r() * 4), 0.13, 0, 1.1, 0.62 + r() * 0.6, 18, r() * 3);
   }
 }

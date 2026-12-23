@@ -1,4 +1,4 @@
-import { chasePose } from '../vehicle/camera';
+import { chasePose, createChaseRig } from '../vehicle/camera';
 import { Suspense, useCallback, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { CuboidCollider, RigidBody, useBeforePhysicsStep, useRapier, type RapierRigidBody } from '@react-three/rapier';
@@ -18,7 +18,7 @@ import { BOOST_JUMP, jumpSample } from './trackFeatures';
 import { addEnergy, cancelCharge, createLaunch, LAUNCH, stepLaunch } from './launch';
 import { consumeFire, clearInput, drivingInput } from './input';
 import { useGame } from './store';
-import { renderedVehicle, vehicleFrame } from './runtime';
+import { vehicleFrame } from './runtime';
 import { gameAudio } from '../audio';
 import { getUpcomingPaceCallout } from './trackAnalysis';
 
@@ -246,47 +246,66 @@ export default function Vehicle() {
 
 export function ChaseCamera() {
   const camera = useThree(s=>s.camera);
-  const rig = useMemo(()=>({
-    pose:chasePose(vehicleFrame.position,0), previous:new THREE.Vector3(), follow:new THREE.Vector3(),
-    target:new THREE.Vector3(), initialized:false, recovery:0, hood:false, roll:0, boost:0,
-  }),[]);
+  const rig = useMemo(createChaseRig,[]);
   useFrame((_,delta)=>{
-    const {settings,cameraMode,status,page} = useGame.getState();
+    const {settings,cameraMode,status,page,telemetry} = useGame.getState();
     if(status==='intro'||page==='results'){rig.initialized=false;return;}
-    const {position:p,yaw} = renderedVehicle(rig.follow);
+    const {rendered,grounded,resets} = vehicleFrame;
+    // Follow the interpolated pose without allocating a fresh pose each frame.
+    const interpolated = rendered && rendered.position.lengthSq()>=1;
+    const p = rig.follow.copy(interpolated ? rendered.position : vehicleFrame.position);
+    const yaw = interpolated ? rig.heading.setFromQuaternion(rendered.quaternion,'YXZ').y : vehicleFrame.yaw;
     const hood = cameraMode==='hood';
-    const snap = !rig.initialized || rig.recovery!==vehicleFrame.resets || rig.hood!==hood || status==='countdown';
-    const dt = Math.min(delta,0.06);
-    const animate = !settings.reducedMotion && settings.effects && !hood;
+    const snap = !rig.initialized || rig.recovery!==resets || rig.hood!==hood || status==='countdown';
+    const dt = Math.min(delta,.06);
+    const animate = !settings.reducedMotion && settings.effects && !hood && !snap;
     const speed = Math.abs(vehicleFrame.speed);
-    const {position,target,fov} = chasePose(p,yaw,rig.pose);
+    const pace = THREE.MathUtils.smoothstep(speed,2,55);
+    rig.road.update(p,yaw,telemetry.progress);
+
+    // Keep translation locked to the car. Give the boom a little inertia,
+    // but let the lens lead it around the bend, even across the +/-pi seam.
+    const turn = Math.atan2(Math.sin(yaw-rig.yaw),Math.cos(yaw-rig.yaw));
+    const lag = animate ? THREE.MathUtils.clamp(turn*Math.exp(-dt*(7+settings.sensitivity*3)),-.15,.15) : 0;
+    rig.yaw = yaw-lag;
+    rig.height += (p.y-rig.height)*(snap ? 1 : 1-Math.exp(-dt*16));
+    rig.grade += (rig.road.slope-rig.grade)*(snap ? 1 : 1-Math.exp(-dt*6));
+    const {position,target,fov} = chasePose(p,rig.yaw,rig.pose);
     const s=Math.sin(yaw), c=Math.cos(yaw);
+    const kerb = grounded && rig.road.onKerb;
+    if(animate){
+      const decel = (rig.lastSpeed-speed)/Math.max(dt,.008);
+      const load = grounded ? THREE.MathUtils.clamp(decel/24,-.56,1) : 0;
+      rig.load += (load-rig.load)*(1-Math.exp(-dt*8));
+      rig.boost += (Number(vehicleFrame.boosting)-rig.boost)*(1-Math.exp(-dt*8));
+      rig.roll += (vehicleFrame.steer*pace*.011-rig.roll)*(1-Math.exp(-dt*5));
+      rig.kick = Math.max(rig.kick*Math.exp(-dt*12),vehicleFrame.shake,kerb&&!rig.kerb ? .20*pace : 0);
+      rig.phase += dt*(52+19*pace);
+    }else{
+      rig.load=rig.boost=rig.roll=rig.kick=0;
+    }
+    vehicleFrame.shake *= Math.exp(-dt*7);
+    rig.kerb=kerb; rig.lastSpeed=speed;
     if(hood){
       position.set(p.x+s*1.4,p.y+1.4,p.z+c*1.4);
-      target.set(p.x+s*12,p.y+0.5,p.z+c*12);
+      target.set(p.x+s*12,p.y+.5+rig.grade*10,p.z+c*12);
+    }else{
+      const vibration = animate ? pace*(kerb ? .016 : .006) : 0;
+      const lateral = vibration*Math.sin(rig.phase*.81);
+      const heave = vibration*(Math.sin(rig.phase)+.45*Math.sin(rig.phase*1.57));
+      const travel = .24*rig.boost-.115*rig.load+.19*rig.kick;
+      position.x += c*lateral-s*travel;
+      position.z -= s*lateral+c*travel;
+      position.y += rig.height-p.y-rig.grade*6.5+heave+.22*rig.kick-.065*rig.load;
+      target.set(p.x+10*Math.sin(yaw-.26*lag),rig.height+.05+rig.grade*9-.22*rig.load,p.z+10*Math.cos(yaw-.26*lag));
     }
-    rig.boost += ((animate && vehicleFrame.boosting?1:0)-rig.boost)*(1-Math.exp(-dt*10));
-    rig.roll += ((animate?vehicleFrame.steer*Math.min(0.024,speed*0.0006):0)-rig.roll)*(1-Math.exp(-dt*6));
-    const kick = animate?vehicleFrame.shake:0;
-    vehicleFrame.shake *= Math.exp(-dt*7);
-    position.x -= s*(rig.boost*0.33+kick);
-    position.z -= c*(rig.boost*0.33+kick);
-    position.y += kick*0.38;
-    if(snap || hood){
-      camera.position.copy(position); rig.target.copy(target);
-    } else {
-      // Track translation exactly. Damp only heading and elevation to avoid pulling back at speed.
-      const dx=p.x-rig.previous.x, dz=p.z-rig.previous.z;
-      camera.position.x+=dx; camera.position.z+=dz; rig.target.x+=dx; rig.target.z+=dz;
-      camera.position.lerp(position,1-Math.exp(-dt*(9+settings.sensitivity*4)));
-      rig.target.lerp(target,1-Math.exp(-dt*14));
-    }
-    rig.previous.copy(p); rig.initialized=true; rig.hood=hood; rig.recovery=vehicleFrame.resets;
-    camera.lookAt(rig.target); camera.rotateZ(rig.roll);
+    rig.initialized=true; rig.hood=hood; rig.recovery=resets;
+    camera.position.copy(position);
+    camera.lookAt(target); camera.rotateZ(rig.roll);
     if(camera instanceof THREE.PerspectiveCamera){
-      const goal = fov+(animate?Math.min(8,speed*0.15)+rig.boost*5:0);
-      if(Math.abs(camera.fov-goal)>0.01){
-        camera.fov += (goal-camera.fov)*(snap?1:1-Math.exp(-dt*7)); camera.updateProjectionMatrix();
+      const goal = fov+(animate ? pace*7+rig.boost*3 : 0);
+      if(Math.abs(camera.fov-goal)>.01){
+        camera.fov += (goal-camera.fov)*(snap?1:1-Math.exp(-dt*5)); camera.updateProjectionMatrix();
       }
     }
   });

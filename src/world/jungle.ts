@@ -3,6 +3,7 @@ import {trackFrame,roadHalfWidthAt,nearestTrackPoint,seededRandom, TRACK_LENGTH}
 import {Kit,white} from './kit';
 import {terrain,height,grid} from './surface';
 import {paint} from './paint';
+import {lightAt} from './light';
 
 export function stationFrame(){
   const f=trackFrame(.975);
@@ -29,7 +30,7 @@ function falls(k:Kit){
   k.at(new T.Vector3(160,-1,0));
   for(let j=0;j<54;j++){
     const z=r()*55-27,h=25+r()*9-Math.abs(z)*.36;
-    k.box(-5+r()*8,h*.42,z,12,h*1.42,8+r()*11,j%3?'#524e3c':'#495e36',27,r(),0,.1,'rock');
+    k.box(-5+r()*8,h*.42,z,12,h*1.42,8+r()*11,j%3?'#a3b4bb':'#93b08c',27,r(),0,.1,'rock');
     k.card(3,h*.84,z,9,7,31,1.57)
   }
   const water=paint(256,256,c=>{
@@ -78,7 +79,7 @@ function animals(k:Kit){
   for(const t of [.057,.367,.65,.916]){
     const f=trackFrame(t),p=f.point.clone().addScaledVector(f.right,12);
     k.at(p);k.box(0,4,0,.51,9,.51,'#614536',25,0,0,0,'trunk');
-    k.box(0,4.47,0,4,.21,.25,'#614536');k.card(0,8,0,7,6,17);
+    k.box(0,4.47,0,4,.21,.25,'#614536');k.card(0,8,0,7,6,35);
     oval(-1.23,5,0,.34,.5,.34,dark,.27);
     oval(-1,5.15,.14,.2,.31,.24,'#ffeeae');
     oval(-.99,5.43,0,.32,.31,.31,dark,0,.04);
@@ -111,24 +112,19 @@ export function jungle(k:Kit,dense:boolean,ambient:boolean){
     k.card(i*3.8,h+2.76,0,3,2,30)
   }
   k.box(1.9,10,0,15,1.4,3,'#888163',2);
-  for(let i=0;i<(dense?1580:1080);i++){
+  for(let i=0;i<1580;i++){
     const t=r(),f=trackFrame(t),side=r()<.5?-1:1,d=roadHalfWidthAt(t)+4.5+57*r()**1.9;
     const p=f.point.clone().addScaledVector(f.right,side*d),n=nearestTrackPoint(p.x,p.z);
     if(Math.abs(p.z)<30||p.distanceToSquared(station.point)<196||p.distanceToSquared(site)<176||n.distance<roadHalfWidthAt(n.progress)+4)continue;
     p.y=height(p.x,p.z,false,n)-.56;
     k.at(p,f.yaw);const h=13+r()*16;
     if(i%4===0){
-      k.box(0,h*.26,0,.49,h*.55,.49,'#806841',25,0,0,0,'trunk');
-      for(let j=0;j<4;j++)k.box(0,h*.56,0,h*.72,h*.4,1,'#bfd574',30,j*.79,.18,0,'card')
+      k.tree(0,-.3,0,h*.72,true)
     }else{
-      k.tree(0,0,0,h,false,dense&&d<19);
+      k.tree(0,-.4,0,h,false);
       if(d<22){
-        for(let j=0;j<5;j++){
-          const a=j*1.257;
-          k.box(Math.cos(a)*.88,1.38,-Math.sin(a)*.88,.61,4.9,.53,'#5a5631',25,a,0,.46,'trunk')
-        }
-        k.box(-side*3,h*.53,0,h*.65,h*.42,1,'#7eaa61',17,.21,0,side*.28,'card');
-        for(let j=0;j<3;j++)k.box(-side*(2+r()*2),h*.5,j*.42,.079,3+r()*6,.074,'#37502a',0,0,0,r()*.16)
+        k.card(-side*2.4,1.3,.6,4.4,3.1,30,.4);
+        for(let j=0;j<3;j++)k.box(-side*(2+r()*2),h*.5,j*.42,.028,3+r()*6,.028,'#5d6240',0,0,0,r()*.16)
       }
     }
   }
@@ -142,13 +138,21 @@ export function jungle(k:Kit,dense:boolean,ambient:boolean){
   }
   if(ambient){
     const shaft=paint(128,256,c=>{
-      for(let x=0;x<128;x++){c.fillStyle='rgba(255,230,137,'+(.14*Math.sin(Math.PI*x/128)**2*r())+')';c.fillRect(x,0,1,256)}
+      let glow=.5;
+      for(let x=0;x<128;x++){
+        glow+=(r()-glow)*.09;
+        const g=c.createLinearGradient(0,0,0,256),a=.17*Math.sin(Math.PI*x/128)**2*glow;
+        g.addColorStop(0,'rgba(255,240,200,0)');g.addColorStop(.3,'rgba(255,240,200,'+a+')');g.addColorStop(1,'rgba(255,240,200,0)');
+        c.fillStyle=g;c.fillRect(x,0,1,256)
+      }
     });
     const mat=new T.MeshBasicMaterial({map:shaft,blending:T.AdditiveBlending,transparent:true,depthWrite:false,side:T.DoubleSide});
-    const beams=new T.InstancedMesh(new T.PlaneGeometry(),mat,26),obj=new T.Object3D();
+    const beams=new T.InstancedMesh(new T.PlaneGeometry(),mat,26),obj=new T.Object3D();let shafts=0;
     for(let j=0;j<26;j++){
       const f=trackFrame(j/26);obj.position.copy(f.point);obj.position.y+=10;
-      obj.scale.set(5+r()*8,26,1);obj.rotation.set(0,f.yaw,-.54);obj.updateMatrix();beams.setMatrixAt(j,obj.matrix)
-    }k.add(beams)
+      obj.scale.set(5+r()*8,26,1);obj.rotation.set(0,f.yaw,-.54);obj.updateMatrix();
+      // Sunbeams only show under a roof of leaves, never in open sky.
+      if(lightAt(obj.position).sky<.6)beams.setMatrixAt(shafts++,obj.matrix)
+    }beams.count=shafts;k.add(beams)
   }
 }

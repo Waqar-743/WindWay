@@ -18,7 +18,8 @@
 | --- | --- |
 | `src/game` | Rules, tracks, physics, rivals, input, saved state, and the Android menus and bridge |
 | `src/vehicle` | Chase camera, car liveries, tyre marks, smoke and flames |
-| `src/world` | Scenery, sky and light for the five maps. Start with its README to add a map |
+| `src/world`, `public/world` | Scenery, photographed skies and surfaces, and stored light for the five maps. Start with its README to add a map |
+| `tools/bake` | Prepares the photographs and ray traces the light |
 | `src/cinema` | The opening film before every race, with its Skip button, and the podium |
 | `src/ui` | Menus, race display and results |
 | `src/audio` | Synthesised engine, effects and music, plus an announcer who only calls the start, the final lap and a podium |

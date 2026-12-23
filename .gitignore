@@ -38,3 +38,6 @@ android/app/src/main/assets/game/
 *.keystore
 
 .shots/
+
+# Files the light baking tools download
+tools/bake/cache/

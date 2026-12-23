@@ -6,6 +6,8 @@ import * as THREE from 'three';
 import { GAME_CARS, rivalPath } from './config';
 import CarVisual from './CarVisual';
 import WorldStage from '../world';
+import { filmLook } from '../world/grade';
+import { loadWorld } from '../world/assets';
 import { Podium, RaceIntro } from '../cinema';
 import { mapById } from './maps';
 import Vehicle, { ChaseCamera, DrivingEffects } from './Vehicle';
@@ -116,13 +118,14 @@ export default function GameScene({ attempt }: { attempt: number }) {
   activeTier.richMaterials = profile.richMaterials; activeTier.ambient = profile.ambient;
   const racing = page === 'race' || page === 'results' || (['settings', 'howto'].includes(page) && returnPage === 'race' && status === 'paused');
   useEffect(() => { if (racing) preloadGrid(); }, [racing]);
+  useEffect(() => { loadWorld(map.id); }, [map.id]);
   const error = useCallback((issue: Error) => useGame.getState().setError(issue.message || 'The valley could not load. Please try again.'), []);
   return <><ViewerErrorBoundary key={`${attempt}-${selectedMap}`} resetKey={`${attempt}-${selectedMap}`} onError={error}>
     <Canvas
       shadows={profile.shadows ? 'soft' : false} dpr={profile.dpr[1]}
       frameloop={['paused', 'recovering'].includes(status) || ['map', 'settings', 'howto'].includes(page) ? 'demand' : 'always'}
       camera={{ fov: 42, near: 0.1, far: map.id === 'snow' ? 4500 : map.id === 'alpine' ? 1200 : 900, position: [START.point.x + 12, START.point.y + 7, START.point.z + 17] }}
-      gl={{ antialias: profile.antialias, powerPreference: 'high-performance', stencil: false, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }}
+      gl={{ antialias: profile.antialias, powerPreference: 'high-performance', stencil: false, toneMapping: filmLook, toneMappingExposure: 1.05 }}
     >
       <ContextMonitor /><AdaptiveResolution range={profile.dpr} />
       <Suspense fallback={null}>

@@ -21,9 +21,11 @@ import { useGame } from '../game/store';
 import { Kit, white } from './kit';
 import { pavement } from './surface';
 import { rubber, rubberShader } from './circuitSurface';
+import { receiveGroundLight, receiveWorldLight, type Shader } from './light';
+import type { WorldAssets } from './assets';
 
 export function roadside(k: Kit, town: boolean, jungle=false) {
-  const wood = jungle?'#765337':'#935333';
+  const wood = jungle?'#8d7c66':'#99714f';
   for (const {
     position,
     yaw,
@@ -97,7 +99,7 @@ export function roadside(k: Kit, town: boolean, jungle=false) {
   k.box(0, 5.44, 0, 4, 0.61, 0.38, '#1e262c');
   if (TRACK_CLOSED)
     for (const { position, yaw, slope } of JUMP_STRIPES)
-      k.at(new T.Vector3(...position), yaw).box(0, 0, 0, BOOST_JUMP.width - 0.5, 0.018, 0.46, '#fff4b9', 0, 0, -slope);
+      k.at(new T.Vector3(...position), yaw).box(0, 0, 0, BOOST_JUMP.width - 0.5, 0.018, 0.46, '#e3d9b4', 0, 0, -slope);
 }
 function Signals({ circuit }: { circuit: boolean }) {
   const cp = useGame((s) => s.telemetry.checkpoint);
@@ -159,36 +161,56 @@ function Signals({ circuit }: { circuit: boolean }) {
     </>
   );
 }
-function frost(s:{fragmentShader:string}){
-  const tiles=Math.round(TRACK_LENGTH/14);
-  const mask=SNOW_ICE_ZONES.map(([a,b])=>'step('+a.toFixed(4)+',t)*step(t,'+b.toFixed(4)+')').join('+');
-  s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
-    float t=vMapUv.y/${tiles}.;
-    float ice=${mask};
-    float roughnessFactor=mix(.86,.085,ice);
-    diffuseColor.rgb*=mix(vec3(1.),vec3(.15,.55,.86),ice);
-  `)
+type Finish = 'dry' | 'wet' | 'ice' | 'track';
+/**
+ * The driving surface. Paint and wear come from the canvas map, stones and their relief from a photograph in world space.
+ * Wet asphalt fills its hollows with mirror-like water; ice zones turn blue and glossy.
+ */
+function driving(assets: WorldAssets, finish: Finish) {
+  const tiles = Math.round(TRACK_LENGTH / 14);
+  const mask = SNOW_ICE_ZONES.map(([a, b]) => 'step(' + a.toFixed(4) + ',t)*step(t,' + b.toFixed(4) + ')').join('+') || '0.';
+  const metres = finish === 'ice' ? 3.2 : finish === 'track' ? 2.4 : 3;
+  const surface = {
+    dry: 'float roughnessFactor = clamp(.38 + .62 * relief.b, .5, 1.); float relief_ = .85;',
+    track: 'float roughnessFactor = clamp(.42 + .5 * relief.b, .5, .95); float relief_ = .8;',
+    wet: `
+      vec2 p = groundPoint.xz * vec2(.21, .17);
+      float pool = sin(p.x + sin(p.y * .7)) + cos(p.y * 1.3 + sin(p.x)) + (worn - .5) * 5. + (.5 - stones) * .35;
+      float water = smoothstep(.55, 1.5, pool);
+      float roughnessFactor = mix(.34 + .3 * relief.b, .035, water);
+      float relief_ = mix(.7, .03, water);
+      diffuseColor.rgb *= mix(.78, .5, water);`,
+    ice: `
+      float t = vMapUv.y / ${tiles}.;
+      float ice = ${mask};
+      float roughnessFactor = mix(.8, .09, ice);
+      float relief_ = mix(1., .16, ice);
+      diffuseColor.rgb *= mix(vec3(1.), vec3(.24, .56, .78), ice);`,
+  }[finish];
+  return (s: Shader) => {
+    s.uniforms.grain = { value: assets.grain }; s.uniforms.detail = { value: assets.detail };
+    if (finish === 'track') rubberShader(s);
+    s.fragmentShader = 'uniform sampler2D grain, detail;\n' + s.fragmentShader
+      .replace('#include <roughnessmap_fragment>', `
+        vec2 spot = groundPoint.xz / ${metres.toFixed(1)};
+        float stones = texture2D(grain, spot).r, worn = texture2D(grain, spot * .119 + .2).r;
+        vec3 relief = texture2D(detail, spot).rgb;
+        diffuseColor.rgb *= ${finish === 'ice' ? '(.8 + .4 * stones)' : '(.42 + 1.16 * stones) * (.66 + .68 * worn)'};
+        ${surface}`)
+      .replace('#include <normal_fragment_maps>', `
+        vec2 tilt = (relief.rg * 2. - 1.) * relief_;
+        normal = normalize(normal + (viewMatrix * vec4(tilt.x, 0., tilt.y, 0.)).xyz);`);
+    receiveGroundLight(s, finish === 'wet' || finish === 'ice');
+  };
 }
-function rain(s:{fragmentShader:string}){
-  s.fragmentShader=s.fragmentShader.replace('#include <roughnessmap_fragment>',`
-    vec2 p=vMapUv*vec2(18.,27.);
-    float water=smoothstep(1.13,1.5,sin(p.x*.68+p.y*.15)+cos(p.y)+.31*sin(3.*p.x+p.y*2.)+.17*sin(p.y*6.));
-    float roughnessFactor=mix(.47,.055,water);
-    diffuseColor.rgb*=.8+.18*cos(p.y*.27)-.34*water;
-  `)
-}
-function asphaltFinish(shader: { fragmentShader: string }) {
-  shader.fragmentShader = shader.fragmentShader.replace(
-    '#include <roughnessmap_fragment>',
-    '#include <roughnessmap_fragment>\nroughnessFactor=.62+.32*roughnessFactor;',
-  );
-}
-export function Course({ town = false, alpine = false, snow=false, wet=false, circuit=false }: { town?: boolean; alpine?: boolean; snow?:boolean; wet?:boolean; circuit?:boolean }) {
+export function Course({ assets, town = false, alpine = false, snow=false, wet=false, circuit=false }: { assets: WorldAssets; town?: boolean; alpine?: boolean; snow?:boolean; wet?:boolean; circuit?:boolean }) {
   const { road, tex } = useMemo(() => {
     const result = pavement(town,snow,wet,circuit);
     if (circuit) rubber(result.road);
     return result;
   }, [town,snow,wet,circuit]);
+  const finish: Finish = snow ? 'ice' : wet ? 'wet' : circuit ? 'track' : 'dry';
+  const compile = useMemo(() => driving(assets, finish), [assets, finish]);
   const ramp = useMemo(jumpRampGeometry, []);
   useEffect(
     () => () => {
@@ -201,15 +223,14 @@ export function Course({ town = false, alpine = false, snow=false, wet=false, ci
   return (
     <>
       <RigidBody type="fixed" colliders="trimesh" friction={0.8}>
-        <mesh geometry={road} receiveShadow>
-          {circuit ? <meshLambertMaterial map={tex} onBeforeCompile={rubberShader} side={T.DoubleSide} /> : <meshStandardMaterial
+        <mesh geometry={road} receiveShadow userData={{ ground: true }}>
+          <meshStandardMaterial
             map={tex}
-            roughnessMap={tex}
-            roughness={1}
-            onBeforeCompile={snow?frost:wet?rain:asphaltFinish}
-            envMapIntensity={wet?.83:snow?.55:.25}
+            onBeforeCompile={compile}
+            customProgramCacheKey={() => 'road-' + finish}
+            envMapIntensity={finish === 'wet' ? 1 : 0.8}
             side={T.DoubleSide}
-          />}
+          />
         </mesh>
       </RigidBody>
       <RigidBody type="fixed" colliders={false} name="bridge-decks">
@@ -240,7 +261,7 @@ export function Course({ town = false, alpine = false, snow=false, wet=false, ci
       {HAS_JUMP && (
         <RigidBody type="fixed" colliders="trimesh">
           <mesh geometry={ramp} castShadow>
-            <meshStandardMaterial color="#e07423" roughness={0.48} side={T.DoubleSide} />
+            <meshStandardMaterial color="#a8390f" roughness={0.62} envMapIntensity={0.5} side={T.DoubleSide} onBeforeCompile={receiveWorldLight} customProgramCacheKey={() => 'ramp'} />
           </mesh>
         </RigidBody>
       )}
