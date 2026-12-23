@@ -6,16 +6,17 @@ import { townscape, valley } from './districts';
 import { roadside, Course } from './course';
 import { useGame } from '../game/store';
 import type { TierProfile } from '../game/renderTier';
+import type { WorldAssets } from './assets';
 
-export function District({ town, profile }: { town: boolean; profile: TierProfile }) {
+export function District({ assets, town, profile }: { assets: WorldAssets; town: boolean; profile: TierProfile }) {
   const world = useMemo(() => {
-    const kit = new Kit();
+    const kit = new Kit(assets);
     terrain(kit, town);
     roadside(kit, town);
     if (town) townscape(kit, profile.dense);
     else valley(kit, profile.dense);
     return kit.finish();
-  }, [town, profile.dense]);
+  }, [assets, town, profile.dense]);
   useEffect(() => () => world.dispose(), [world]);
   useFrame(({ camera, clock }) =>
     world.tick(
@@ -27,7 +28,7 @@ export function District({ town, profile }: { town: boolean; profile: TierProfil
   return (
     <>
       <primitive object={world} />
-      <Course town={town} alpine={!town} />
+      <Course assets={assets} town={town} alpine={!town} />
     </>
   );
 }
