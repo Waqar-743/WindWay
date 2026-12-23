@@ -4,28 +4,29 @@ import { RigidBody, CuboidCollider } from '@react-three/rapier';
 import { SNOW_HURDLES } from '../game/snowCourse';
 import { useGame } from '../game/store';
 import type { TierProfile } from '../game/renderTier';
+import type { WorldAssets } from './assets';
 import { Kit } from './kit';
 import { Course, roadside } from './course';
 import { jungle, stationFrame } from './jungle';
 import { ascent } from './ascent';
 
-export function Wild({snow,profile}:{snow:boolean;profile:TierProfile}){
+export function Wild({assets,snow,profile}:{assets:WorldAssets;snow:boolean;profile:TierProfile}){
   const world=useMemo(()=>{
     const start=performance.now();
-    const kit=new Kit(snow?'snow':'jungle');
+    const kit=new Kit(assets,snow?'snow':'jungle');
     roadside(kit,false,!snow);
     if(snow)ascent(kit,profile.dense);
     else jungle(kit,profile.dense,profile.ambient);
     kit.finish();
     if(import.meta.env.DEV) kit.userData.buildMs=performance.now()-start;
     return kit
-  },[snow,profile]);
+  },[assets,snow,profile]);
   useEffect(()=>()=>world.dispose(),[world]);
   useFrame(({camera,clock})=>world.tick(camera,useGame.getState().settings.reducedMotion?0:clock.elapsedTime,(snow?395:154)*profile.fogScale));
   const frame=useMemo(stationFrame,[]);
   return <>
     <primitive object={world}/>
-    <Course snow={snow} wet={!snow}/>
+    <Course assets={assets} snow={snow} wet={!snow}/>
     {snow?<>
       <RigidBody type="fixed" colliders={false}><CuboidCollider args={[1400,5,1600]} position={[0,-8,-150]} restitution={0}/></RigidBody>
       <RigidBody type="fixed" colliders={false} name="barriers">
