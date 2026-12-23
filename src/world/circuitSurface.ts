@@ -9,8 +9,8 @@ import {
   trackFrame,
 } from '../game/track';
 import { Kit } from './kit';
-import { paint, grain } from './paint';
-import { grid } from './surface';
+import { paint } from './paint';
+import { grid, grit, landMaterial } from './surface';
 
 // Lap positions follow the 90 evenly spaced control points of the GP layout.
 // Each apex controls the rubber, brake boards and outside impact protection together.
@@ -72,9 +72,9 @@ function apron() {
       c.fillRect(x, y, w, h);
     }
     // V repeats along the circuit. Leave a gutter between the four cross sections.
-    rect('#fffaf2', 0, 0, 256, 512);
+    rect('#ece8df', 0, 0, 256, 512);
     for (let i = 0; i < 4; i++) {
-      rect('#e3282e', 0, 128 * i, 256, 64);
+      rect('#c2262b', 0, 128 * i, 256, 64);
       for (let n = 0; n < 4; n++) {
         rect('#15233156', 0, 128 * i + 32 * n, 256, 3);
         rect('#ffffff33', 0, 128 * i + 32 * n + 3, 256, 2);
@@ -82,11 +82,11 @@ function apron() {
     }
     rect('#22283146', 210, 0, 46, 512);
     rect('#74777a', 256, 0, 256, 512);
-    rect('#218879', 256, 0, 43, 512);
+    rect('#4d6f69', 256, 0, 43, 512);
     rect('#eeeeea', 299, 0, 5, 512);
-    rect('#048577', 512, 0, 256, 512);
+    rect('#2c6660', 512, 0, 256, 512);
     for (let i = -2; i < 5; i++) {
-      c.fillStyle = '#49b69b';
+      c.fillStyle = '#6c9a90';
       c.beginPath();
       c.moveTo(530, i * 128);
       c.lineTo(766, i * 128 + 115);
@@ -99,44 +99,21 @@ function apron() {
     for (let i = 0; i < 25000; i++)
       rect(i % 2 ? '#fff5d973' : '#70543f77', 768 + r() * 256, r() * 512, 1 + r() * 4, 1 + r() * 3);
     for (let i = 0; i < 256; i += 12) rect('#5d473c32', 768 + i, 0, 3, 512);
-    grain(c, 56);
   });
 }
 
 export function ground(k: Kit) {
-  const turf = new T.CanvasTexture(k.shade.canvas);
-  turf.colorSpace = T.SRGBColorSpace;
-  turf.anisotropy = 4;
   const grass = grid(78, 62, (i, j) => {
     const x = (i - 39) * 14,
       z = 265 + (j - 31) * 14,
       n = nearestTrackPoint(x, z);
     const hills = T.MathUtils.smoothstep(n.distance, 30, 128) * (7 + 4 * Math.sin(z * 0.046) + 4 * Math.cos(x * 0.039));
-    return [x, n.point.y - 0.39 + hills, z, 0.5 + x / 1024, 0.5 + (z - 265) / 1024];
+    return [x, n.point.y - 0.39 + hills, z, x, z, 1, 0, 0];
   });
-  k.add(new T.Mesh(grass, new T.MeshLambertMaterial({ map: turf })));
-  const ridge = grid(312, 11, (i, j) => {
-    const a = (i / 312) * Math.PI * 2,
-      f = j / 11,
-      r = 424 + f * 255;
-    const y =
-      -17 +
-      Math.sin(f * 3.14) *
-        (76 +
-          18 * Math.sin(7 * a) +
-          16 * Math.sin(13 * a + f) +
-          8 * Math.sin(27 * a + 4 * f) +
-          4 * Math.cos(68 * a + 11 * f) +
-          2 * Math.cos(106 * a + 21 * f));
-    const col = new T.Color('#d5d3bf').lerp(new T.Color('#7897a3'), T.MathUtils.smoothstep(y, 0, 104));
-    return [r * Math.cos(a), y, 265 + r * Math.sin(a), i, j, col.r, col.g, col.b];
-  });
-  k.add(
-    new T.Mesh(
-      ridge,
-      new T.MeshLambertMaterial({ vertexColors: true, fog: false, side: T.DoubleSide, emissive: '#587a84' }),
-    ),
-  );
+  const lawn = new T.Mesh(grass, landMaterial(k.assets, { metres: 3.4, tint: '#c0cf96', mown: true, rocky: false }));
+  lawn.receiveShadow = true;
+  lawn.userData.ground = true;
+  k.add(lawn);
 
   const frames = Array.from({ length: TRACK_SEGMENTS + 1 }, (_, i) => trackFrame(i / TRACK_SEGMENTS));
   const positions: number[] = [],
@@ -189,7 +166,11 @@ export function ground(k: Kit) {
   g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2));
   g.setIndex(idx);
   g.computeVertexNormals();
-  const mesh = new T.Mesh(g, new T.MeshLambertMaterial({ map: apron(), side: T.DoubleSide }));
+  const surface = new T.MeshLambertMaterial({ map: apron(), side: T.DoubleSide });
+  surface.onBeforeCompile = grit(k.assets, 2.4, 0.8);
+  surface.customProgramCacheKey = () => 'apron';
+  const mesh = new T.Mesh(g, surface);
   mesh.receiveShadow = true;
+  mesh.userData.ground = true;
   k.add(mesh);
 }

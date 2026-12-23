@@ -159,28 +159,9 @@ function raceFurniture(k: Kit, s: Signs) {
   }
 }
 const glass = '#425a6b';
-function trees(k: Kit, dense: boolean) {
+function trees(k: Kit) {
   const r = seededRandom(135);
-  const c = k.shade;
-  c.fillStyle = '#668e48';
-  c.fillRect(0, 0, 1024, 1024);
-  c.save();
-  c.transform(1, 0, -0.32, 1, 0, 0);
-  c.fillStyle = '#759f4c';
-  for (let i = 0; i < 1400; i += 16) c.fillRect(i, 0, 8, 1024);
-  c.restore();
-  // Bake soft directional shade into the grass even when dynamic shadows are disabled.
-  function shade(x: number, z: number, h: number) {
-    const a = x + 512 - 0.24 * h,
-      b = 777 - z + 0.16 * h;
-    const shadow = c.createRadialGradient(a, b, 0, a, b, h * 0.61);
-    shadow.addColorStop(0, '#142737c0');
-    shadow.addColorStop(0.64, '#1427376b');
-    shadow.addColorStop(1, '#14273700');
-    c.fillStyle = shadow;
-    c.fillRect(a - h, b - h, h * 2, h * 2);
-  }
-  for (let i = 0; i < (dense ? 1350 : 830); i++) {
+  for (let i = 0; i < 1350; i++) {
     const f = trackFrame(r()),
       p = f.point.clone().addScaledVector(f.right, (r() < 0.5 ? -1 : 1) * (27 + 85 * r()));
     const n = nearestTrackPoint(p.x, p.z);
@@ -189,13 +170,9 @@ function trees(k: Kit, dense: boolean) {
     p.y = n.point.y - 1;
     const h = 7 + 13 * r(),
       a = r() * Math.PI;
-    shade(p.x, p.z, h);
     k.at(p, a);
-    k.box(0, h * 0.21, 0, 0.37, h * 0.58, 0.37, '#604c33');
-    const pine = i % 5 === 1;
-    for (const b of [0, half])
-      k.card(0, h * 0.56, 0, h * (pine ? 0.69 : 1.09), h * 0.87, pine ? 16 : 17, b, i % 3 ? '#c6d7c3' : '#94b6ac');
-    if (i % 3 === 0) k.card(1.4, 2.23, 1, 8, 5.6, 17, 0.7, '#96ae74');
+    k.tree(0, 0, 0, h, i % 5 === 1, i % 3 ? white : '#d3dccb');
+    if (i % 3 === 0) k.card(1.4, 1.9, 1, 5.2, 3.8, 35, 0.7);
   }
 }
 export function grandPrix(k: Kit, dense: boolean) {
@@ -205,6 +182,6 @@ export function grandPrix(k: Kit, dense: boolean) {
   walls(k, s);
   raceFurniture(k, s);
   buildings(k, s, dense);
-  trees(k, dense);
+  trees(k);
   s.finish();
 }
