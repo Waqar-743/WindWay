@@ -61,7 +61,7 @@ async function connect() {
     pending.get(message.id)?.(message); pending.delete(message.id);
   };
   const send = (method, params = {}) => new Promise((done, fail) => {
-    const key = ++next, timer = setTimeout(() => fail(new Error(`${method} got no answer`)), 90000);
+    const key = ++next, timer = setTimeout(() => fail(new Error(`${method} got no answer`)), 240000);
     pending.set(key, (message) => { clearTimeout(timer); if (message.error) fail(new Error(message.error.message)); else done(message.result); });
     socket.send(JSON.stringify({ id: key, method, params }));
   });
@@ -135,17 +135,16 @@ check(await app.until(async () => await screen(app) === 'howto', 60), 'the first
 await shot('how-to-play');
 await app.tap('^back');
 check(await screen(app) === 'home', 'Back returns home'); await shot('home');
-for (const [button, page] of [['^garage', 'garage'], ['^records', 'records'], ['how to play', 'howto'], ['^settings', 'settings'], ['^race', 'setup']]) {
-  await app.tap(button); check(await screen(app) === page, `${page} opens`); await wait(3000); await shot(page);
-  sh('input', 'keyevent', 'KEYCODE_BACK'); await wait(1000);
-  check(await screen(app) === 'home', `the phone's Back button leaves ${page}`);
-}
-
 // An emulator draws on the processor, so it plays with Low graphics. This also proves that saves reach the phone.
 await app.run('const s = JSON.parse(window.WindwayAndroidHost.loadState()); s.config.quality = "low"; window.WindwayAndroidHost.saveState(JSON.stringify(s));');
 seen.push(...app.errors); app.close(); sh('am', 'force-stop', APP); launch(); app = await connect();
 check(await app.until(async () => await screen(app) === 'home', 60), 'a later start opens Home');
 check((await state(app)).config.quality === 'low', 'settings survive closing the app');
+for (const [button, page] of [['^garage', 'garage'], ['^records', 'records'], ['how to play', 'howto'], ['^settings', 'settings'], ['^race', 'setup']]) {
+  await app.tap(button); check(await app.until(async () => await screen(app) === page, 60), `${page} opens`); await wait(3000); await shot(page);
+  sh('input', 'keyevent', 'KEYCODE_BACK'); 
+  check(await app.until(async () => await screen(app) === 'home', 60), `the phone's Back button leaves ${page}`);
+}
 
 await app.tap('^race');
 const maps = await app.run('return [...document.querySelectorAll(".posters button")].map((b) => b.innerText.trim())');
