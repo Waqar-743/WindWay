@@ -17,7 +17,7 @@ const check = (ok, name, detail = '') => {
 function finish(error) {
   if (error) {
     check(false, 'the test ran to the end', error.stack);
-    for (const [name, ...command] of [['busiest', 'top', '-b', '-n', '1', '-m', '8'], ['window', 'dumpsys window | grep -E "mCurrentFocus|mFocusedApp"'], ['log', 'logcat -d -t 1500 | grep -iE "chromium|cr_|windway|ANR in|lowmemory|Fatal" | tail -45']]) {
+    for (const [name, ...command] of [['busiest', 'top', '-b', '-n', '1', '-m', '8'], ['window', 'dumpsys window | grep mCurrentFocus'], ['crash', 'logcat -d -b crash | cut -c1-220 | tail -40'], ['log', 'logcat -d | grep -iE "windway|chromium|lowmemorykiller" | cut -c1-260 | tail -40']]) {
       try { results.push(`${name}: ${sh(...command)}`); } catch (problem) { results.push(`${name}: ${problem.message}`); }
     }
     try { adb('exec-out', 'screencap', '-p').length && shot('failure').catch(() => {}); } catch { /* No screen to save. */ }
@@ -59,6 +59,7 @@ async function connect() {
   const socket = new WebSocket(page.webSocketDebuggerUrl.replace(/^ws:\/\/[^/]*/, `ws://127.0.0.1:${PORT}`)), pending = new Map(), errors = [];
   await new Promise((done, fail) => { socket.onopen = done; socket.onerror = () => fail(new Error('DevTools refused the connection.')); });
   let next = 0;
+  socket.onclose = () => { for (const [, answer] of pending) answer({ error: { message: 'the app closed' } }); pending.clear(); };
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
@@ -115,7 +116,7 @@ async function race(app, map, full) {
     // A second finger must work while the first still holds Go.
     const camera = await app.find('camera');
     await app.touch('touchStart', { ...go, id: 0 }, { ...camera, id: 1 }); await wait(150);
-    await app.touch('touchEnd', { ...go, id: 0 }); await wait(2500);
+    await app.touch('touchMove', { ...go, id: 0 }); await wait(2500);
     check(await app.speed() > 10, 'Go still drives after a second finger presses Camera', `${await app.speed()} km/h`);
   }
   await app.touch('touchEnd');
