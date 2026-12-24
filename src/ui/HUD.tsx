@@ -142,7 +142,7 @@ function Pad({
 }: {
   action: 'left' | 'right' | 'throttle' | 'brake' | 'handbrake' | 'boost';
   label: string;
-  icon?: SymbolName;
+  icon: SymbolName;
 }) {
   const release = () => {
     drivingInput[action] = false;
@@ -161,7 +161,8 @@ function Pad({
       onPointerCancel={release}
       onContextMenu={(e) => e.preventDefault()}
     >
-      {icon ? <Icon name={icon} /> : label}
+      <Icon name={icon} />
+      <span>{label}</span>
     </button>
   );
 }
@@ -224,13 +225,13 @@ export default function HUD() {
                 <Pad action="right" label="Steer right" icon="right" />
               </div>
               <div className="pedals">
-                <Pad action="handbrake" label="Drift" />
-                <Pad action="brake" label="Brake" />
-                <Pad action="throttle" label="Go" />
+                <Pad action="handbrake" label="Drift" icon="drift" />
+                <Pad action="brake" label="Brake" icon="brake" />
+                <Pad action="throttle" label="Go" icon="boost" />
               </div>
             </>
           )}
-          <Pad action="boost" label="Boost" />
+          <Pad action="boost" label="Boost" icon="energy" />
         </div>
       )}
     </section>

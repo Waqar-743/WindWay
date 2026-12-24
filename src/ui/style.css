@@ -56,9 +56,7 @@
   color: var(--ink);
   border: 2px solid var(--ink);
   border-radius: 10px;
-  box-shadow:
-    0 3px var(--ink),
-    inset 0 0 0 2px var(--milk);
+  box-shadow: 0 2px 7px #0a2a3f33;
   font: inherit;
   cursor: pointer;
   transition:
@@ -84,8 +82,8 @@
   }
 }
 .ww button:active {
-  transform: translateY(3px);
-  box-shadow: inset 0 0 0 2px var(--milk);
+  transform: scale(0.96);
+  filter: brightness(0.94);
 }
 .ww :is(button, input, select):focus-visible {
   outline: 4px solid #00659e;
@@ -126,21 +124,59 @@
   border-width: 3px;
 }
 .ww nav .primary {
-  font-size: 1.85em;
-  background: var(--red);
+  font-size: 1.95em;
+}
+/* Play: a glossy bar with a round play sign that glows, never a flat key. */
+.ww button.play {
+  position: relative;
+  justify-content: start;
+  gap: 0.5em;
+  min-height: 60px;
+  padding: 0.24em 1.1em 0.24em 0.26em;
+  border: 3px solid white;
+  border-radius: 999px;
   color: white;
-  padding: 0.3em 0.5em;
-  gap: 0.4em;
+  text-align: left;
+  background: #b92e16 linear-gradient(#e2502c, #a82410);
+  box-shadow:
+    0 8px 22px #08202f73,
+    inset 0 2px 1px #ffffff80,
+    inset 0 -8px 14px #6d120559;
 }
-.ww nav .primary:hover {
-  color: var(--ink);
+.ww button.play .disc {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.85em;
+  height: 1.85em;
+  border-radius: 50%;
+  background: white radial-gradient(circle at 35% 25%, #ffffff, #ffe7b0);
+  color: #c4361b;
+  box-shadow: 0 2px 6px #4a0d0480;
+  animation: ww-ready 2.2s ease-out infinite;
 }
-.ww nav .primary svg {
-  width: 0.9em;
-  height: 0.9em;
+.ww button.play .disc svg {
+  width: 62%;
+  height: 62%;
 }
-.ww nav .primary svg:last-child {
-  margin-left: auto;
+.ww button.play small {
+  display: block;
+  font-size: 0.5em;
+  margin-top: 0.15em;
+}
+@keyframes ww-ready {
+  from {
+    box-shadow: 0 2px 6px #4a0d0480, 0 0 0 0 #ffffffb0;
+  }
+  70%,
+  to {
+    box-shadow: 0 2px 6px #4a0d0480, 0 0 0 0.45em #ffffff00;
+  }
+}
+@media (hover: hover) {
+  .ww button.play:hover {
+    background: #c4361b linear-gradient(#ee6039, #b32a14);
+  }
 }
 .ww .paper,
 .ww .loading {
@@ -235,6 +271,10 @@
   background: white;
   padding: 0.3em;
   font: inherit;
+}
+.ww :is(.setup, .garage) > .play {
+  justify-content: center;
+  padding-right: 2.2em;
 }
 .ww .setup > .primary {
   align-self: end;
@@ -529,30 +569,64 @@
 .hud .touch-pedals {
   right: 0;
 }
+/* Driving controls are round and lit like a cockpit, and glow while held. */
+.ww .touch {
+  --key: clamp(58px, 18vh, 88px);
+}
 .ww .touch button {
-  --key: clamp(60px, 17vh, 84px);
-  width: clamp(56px, 9vw, 84px);
+  width: var(--key);
   height: var(--key);
+  padding: 0;
+  gap: 1px;
   flex-direction: column;
+  font-size: calc(var(--key) * 0.2);
+  line-height: 1;
+  color: white;
+  border: 2px solid #ffffffd9;
+  border-radius: 50%;
+  background: #17455f radial-gradient(circle at 50% 18%, #3d7896, #0e3247 72%);
+  box-shadow:
+    0 4px 14px #04131d80,
+    inset 0 2px 3px #ffffff66;
+  opacity: 0.92;
+}
+.ww .touch button:is(:active, [aria-pressed='true']) {
+  opacity: 1;
+  box-shadow:
+    0 0 0 5px #ffffff59,
+    0 0 22px #ffffff80;
+}
+.ww .touch :is(.pedals, .touch-pedals) {
+  align-items: flex-end;
 }
 .ww .touch .boost {
   right: 0;
-  bottom: calc(var(--key) + 8px);
-  background: var(--sun);
+  bottom: calc(var(--key) * 1.22 + 8px);
+  color: var(--ink);
+  background: var(--sun) radial-gradient(circle at 50% 18%, #ffeaa8, #f5b51f 75%);
 }
 .ww .touch .throttle,
-.ww .touch-throttle {
-  background: #086343;
-  color: white;
+.ww .touch .touch-throttle {
+  width: calc(var(--key) * 1.22);
+  height: calc(var(--key) * 1.22);
+  font-size: calc(var(--key) * 0.27);
+  background: #086343 radial-gradient(circle at 50% 18%, #18a26c, #065238 75%);
 }
 .ww .touch .brake,
-.ww .touch-brake {
-  background: var(--red);
-  color: white;
+.ww .touch .touch-brake {
+  background: var(--red) radial-gradient(circle at 50% 18%, #e4573f, #96200f 75%);
 }
 .ww .touch svg {
-  width: 28px;
-  height: 28px;
+  width: 42%;
+  height: 42%;
+}
+.ww .touch .steer svg,
+.ww .touch-steer svg {
+  width: 52%;
+  height: 52%;
+}
+.ww .touch .steer span {
+  display: none;
 }
 .ww .mobile-wheel svg {
   width: 100px;
@@ -757,9 +831,8 @@
   .ww .results {
     padding: 10px;
   }
-  .ww .touch button {
-    --key: clamp(62px, 9vh, 88px);
-    width: clamp(52px, 16vw, 84px);
+  .ww .touch {
+    --key: clamp(52px, 16vw, 84px);
   }
   .hud .mini {
     width: 94px;

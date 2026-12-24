@@ -25,6 +25,9 @@ const paths = {
   clock: circle + 'M12 6V12L16 15',
   left: 'M21 12H3L11 4M3 12L11 20',
   right: 'M3 12H21L13 4M21 12L13 20',
+  brake: 'M7 4V20M17 4V20M2 8V16M22 8V16M7 12H17',
+  tilt: 'M5 7H19V17H5ZM2 4Q4 2 6 3M22 20Q20 22 18 21',
+  help: circle + 'M9 9a3 3 0 1 1 4 3Q12 13 12 14.5M12 17.5V17.6',
   close: 'M5 5 19 19M19 5 5 19',
   check: 'M3 12 9 18 21 5',
 };
