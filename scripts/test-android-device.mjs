@@ -6,7 +6,16 @@ import sharp from 'sharp';
 
 const [debugApk, releaseApk, out = 'device-shots'] = process.argv.slice(2);
 const APP = 'com.waqar.windway', PORT = 9333, wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const adb = (...args) => execFileSync('adb', args, { maxBuffer: 1 << 26 });
+/** An emulator sometimes never answers a command, so each one gets two minutes and a second try. */
+const adb = (...args) => {
+  const ask = () => execFileSync('adb', args, { maxBuffer: 1 << 26, timeout: 120000, killSignal: 'SIGKILL' });
+  try { return ask(); } catch (problem) {
+    if (problem.code !== 'ETIMEDOUT') throw problem;
+    results.push(`NOTE  the phone did not answer "${args.slice(0, 4).join(' ')}", trying again`); console.log(results.at(-1));
+    execFileSync('adb', ['kill-server'], { timeout: 30000 }); execFileSync('adb', ['wait-for-device'], { timeout: 120000 });
+    return ask();
+  }
+};
 const sh = (...args) => adb('shell', ...args).toString().trim();
 const failures = [], results = [], details = [];
 const check = (ok, name, detail = '') => {
