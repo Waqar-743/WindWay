@@ -8,7 +8,7 @@ const [debugApk, releaseApk, out = 'device-shots'] = process.argv.slice(2);
 const APP = 'com.waqar.windway', PORT = 9333, wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const adb = (...args) => execFileSync('adb', args, { maxBuffer: 1 << 26 });
 const sh = (...args) => adb('shell', ...args).toString().trim();
-const failures = [], results = [];
+const failures = [], results = [], details = [];
 const check = (ok, name, detail = '') => {
   const line = `${ok ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : `  (${detail})`}`;
   console.log(line); results.push(line); if (!ok) failures.push(line); return ok;
@@ -17,13 +17,13 @@ const check = (ok, name, detail = '') => {
 function finish(error) {
   if (error) {
     check(false, 'the test ran to the end', error.stack);
-    for (const [name, ...command] of [['busiest', 'top', '-b', '-n', '1', '-m', '8'], ['window', 'dumpsys window | grep mCurrentFocus'], ['crash', 'logcat -d -b crash | cut -c1-220 | tail -40'], ['log', 'logcat -d | grep -iE "windway|chromium|lowmemorykiller" | cut -c1-260 | tail -40']]) {
-      try { results.push(`${name}: ${sh(...command)}`); } catch (problem) { results.push(`${name}: ${problem.message}`); }
+    for (const [name, ...command] of [['window', 'dumpsys window | grep mCurrentFocus'], ['crash', 'logcat -d -b crash | cut -c1-220 | tail -40'], ['log', 'logcat -d | grep -iE "windway|chromium|lowmemorykiller|am_kill|has died|webview" | cut -c7-190 | tail -22']]) {
+      try { details.push(`${name}: ${sh(...command)}`); } catch (problem) { details.push(`${name}: ${problem.message}`); }
     }
     try { adb('exec-out', 'screencap', '-p').length && shot('failure').catch(() => {}); } catch { /* No screen to save. */ }
   }
   const note = (kind, lines) => { if (process.env.GITHUB_ACTIONS && lines.length) console.log(`::${kind} title=Android device test::${lines.join('\n').replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A')}`); };
-  note('error', failures); note('notice', results);
+  note('error', failures); note('notice', results); note('warning', details);
   console.log(failures.length ? `\n${failures.length} failed.` : '\nEverything passed.');
   process.exit(failures.length ? 1 : 0);
 }
