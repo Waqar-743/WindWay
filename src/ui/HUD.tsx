@@ -170,6 +170,20 @@ function Pad({
     </button>
   );
 }
+/** Turns red when the car has lost a part: recovering also repairs it. */
+function Recover({ act }: { act: () => void }) {
+  const broken = useGame((s) => Boolean(s.telemetry.broken));
+  return (
+    <button
+      className={broken ? 'broken' : ''}
+      aria-label="Recover"
+      title={broken ? 'Recover and repair' : 'Recover'}
+      {...press(act)}
+    >
+      <Icon name={broken ? 'repair' : 'recover'} />
+    </button>
+  );
+}
 export default function HUD() {
   const count = useGame((s) => (s.status === 'countdown' ? s.countdown : 0));
   const running = useGame((s) => s.status === 'running');
@@ -189,9 +203,7 @@ export default function HUD() {
         <Dot />
       </svg>
       <div className="tools">
-        <button aria-label="Recover" {...press(action('recover', useGame.getState().resetCar))}>
-          <Icon name="recover" />
-        </button>
+        <Recover act={action('recover', useGame.getState().resetCar)} />
         <button aria-label="Camera" {...press(action('camera', useGame.getState().toggleCamera))}>
           <Icon name="camera" />
         </button>

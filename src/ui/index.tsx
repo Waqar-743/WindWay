@@ -260,8 +260,8 @@ function How() {
               'gate',
               'Pass each gate',
               pad
-                ? 'Follow the route in order. View or Share recovers your car. Y or Triangle changes the camera.'
-                : 'Follow the route in order. R recovers your car, C changes the camera and Esc pauses.',
+                ? 'Follow the route in order. View or Share recovers and repairs your car. Y or Triangle changes the camera.'
+                : 'Follow the route in order. R recovers and repairs your car, C changes the camera and Esc pauses.',
             ],
           ] as const
         ).map(([icon, title, text]) => (

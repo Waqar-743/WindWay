@@ -5,9 +5,9 @@ const load = async (contents) => {
   const bundle = await build({ stdin: { contents, resolveDir: process.cwd(), loader: 'ts' }, bundle: true, platform: 'node', format: 'esm', write: false, define: { 'import.meta.env.DEV': 'false', 'import.meta.env.BASE_URL': '"/"' }, loader: { '.mp3': 'empty', '.webp': 'empty' } });
   return import('data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64'));
 };
-const { createDrift, updateDrift, slide, DRIFT, driveVelocity, GAME_CARS, readPad, stickCurve } = await load(`
-  export * from './src/game/drift'; export { driveVelocity } from './src/game/driving';
-  export { GAME_CARS } from './src/game/config';
+const { createDrift, updateDrift, slide, DRIFT, driveVelocity, takeHit, damaged, PART, FRONT, CRUSH, GAME_CARS, createRace, resolveContacts, readPad, stickCurve } = await load(`
+  export * from './src/game/drift'; export * from './src/game/damage'; export { driveVelocity } from './src/game/driving';
+  export { GAME_CARS } from './src/game/config'; export { createRace } from './src/game/race'; export { resolveContacts } from './src/game/contacts';
   export { readPad, stickCurve } from './src/game/gamepad';`);
 let checks = 0;
 const check = (name, run) => { run(); checks++; console.log('PASS ' + name); };
@@ -56,6 +56,40 @@ check('a tap gives no push, and a slow car does not drift', () => {
   assert.equal(drive(GAME_CARS[0], () => 1, 1, { handbrake: (t) => t < 0.3 }).push, 0);
   const slow = createDrift(); updateDrift(slow, held, 1, 5, true, dt); assert.equal(slow.direction, 0);
   updateDrift(slow, held, 0, 30, true, dt); assert.equal(slow.direction, 0, 'Drift needs a direction');
+});
+const intact = () => ({ broken: 0, shield: 0 });
+check('small touches are free, harder ones take one side, then the whole front wing', () => {
+  assert.equal(takeHit(intact(), 3, 1), null);
+  assert.equal(takeHit(intact(), CRUSH.mark + 0.5, 0).lost, 0);
+  assert.equal(takeHit(intact(), 8, 2).lost, PART.frontLeft);
+  assert.equal(takeHit(intact(), 3, -9).lost, PART.frontRight);
+  assert.equal(takeHit(intact(), 18, 0).lost, FRONT);
+  assert.equal(takeHit(intact(), -12, 0).lost, PART.rear);
+});
+check('a part breaks once, and a shield prevents damage', () => {
+  const car = intact(); takeHit(car, 8, 2);
+  assert.equal(takeHit(car, 8, 2).lost, 0); assert.equal(takeHit(car, 20, 0).lost, PART.frontRight); assert.equal(car.broken, FRONT);
+  assert.equal(takeHit({ broken: 0, shield: 2 }, 30, 0), null);
+});
+check('damage makes the car worse but always leaves it raceable', () => {
+  const all = damaged(FRONT | PART.rear), none = damaged(0);
+  assert.deepEqual(none, { steering: 1, grip: 1, pace: 1 });
+  for (const key of Object.keys(all)) assert(all[key] < 1 && all[key] > 0.75, key);
+});
+check('running into the car ahead breaks its rear and your nose', () => {
+  const race = createRace(0, 1, 0, 'Medium'), other = race.rivals[0];
+  race.field.forEach((car, i) => { car.distance = 200 + i * 60; car.offset = 0; });
+  race.player.distance = 100; other.distance = 105.5; race.player.offset = other.offset = 0; race.player.speed = 40; other.speed = 18;
+  resolveContacts(race, dt);
+  assert.equal(race.player.broken, FRONT); assert.equal(other.broken, PART.rear); assert.equal(race.hits.length, 2);
+});
+check('a gentle nudge and side-by-side rubbing break nothing', () => {
+  const race = createRace(0, 1, 0, 'Medium'), other = race.rivals[0];
+  race.field.forEach((car, i) => { car.distance = 200 + i * 60; car.offset = 0; });
+  race.player.distance = 100; other.distance = 105.5; race.player.speed = 30; other.speed = 27;
+  resolveContacts(race, dt); assert.equal(race.player.broken + other.broken, 0);
+  other.distance = 100; other.offset = 1.8; race.player.offset = 0; race.player.speed = 40; other.speed = 20; race.player.impact = other.impact = 0;
+  resolveContacts(race, dt); assert.equal(race.player.broken + other.broken, 0);
 });
 const pad = (down, axes = [0, 0]) => ({ axes, buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: down.includes(i), value: Number(down.includes(i)) })) });
 check('controller buttons, triggers and stick map to the car', () => {

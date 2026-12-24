@@ -530,6 +530,10 @@
   font: inherit;
   font-size: 0.85em;
 }
+.ww .hud .tools .broken {
+  background: #c9301f;
+  color: white;
+}
 .ww .hud .item {
   background: var(--sun);
   margin-bottom: 5px;

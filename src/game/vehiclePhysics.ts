@@ -2,6 +2,7 @@ import type { inventory } from './items';
 import * as THREE from 'three';
 import type { RapierContext, RapierRigidBody } from '@react-three/rapier';
 import { driveVelocity, type DrivingInput } from './driving';
+import { damaged } from './damage';
 import { createDrift, endDrift, slide, updateDrift } from './drift';
 import type { GameCar } from './config';
 import { CHECKPOINT_PROGRESS, nearestTrackPoint, ROAD_WIDTH, TRACK_CLOSED, TRACK_LENGTH, trackFrame } from './track';
@@ -129,8 +130,9 @@ export function stepVehicleMotion(body: RapierRigidBody, _world: RapierContext['
   const boostedForward = effects?.boostKick ? Math.min(car.topSpeed * 1.28, Math.max(0, forward) + 11) : boostStarted ? Math.min(car.topSpeed * 1.28, Math.max(BOOST_JUMP.minimumBoostSpeed, forward + BOOST_JUMP.speedGain)) : forward;
   if (effects) effects.boostKick = false;
   const speedLimit = effects?.slow ? Math.max(car.topSpeed * 0.46, forward - 28 * dt) : boosting ? car.topSpeed * 1.28 : Math.max(car.topSpeed * surface.speed, forward - dt * 8);
-  const tuned = { ...car, topSpeed: speedLimit,
-    grip: car.grip * surface.grip * (effects?.skid ? 0.07 : 1), braking: car.braking * surface.braking, acceleration: car.acceleration * surface.acceleration * (effects?.boost ? 2.6 : 1), steering: car.steering * surface.steering };
+  const wear = damaged(effects?.broken ?? 0);
+  const tuned = { ...car, topSpeed: speedLimit * wear.pace,
+    grip: car.grip * surface.grip * wear.grip * (effects?.skid ? 0.07 : 1), braking: car.braking * surface.braking, acceleration: car.acceleration * surface.acceleration * (effects?.boost ? 2.6 : 1), steering: car.steering * surface.steering * wear.steering };
   const wheel = input.steering !== undefined && Number.isFinite(input.steering) ? input.steering : Number(input.left) - Number(input.right);
   const push = updateDrift(tools.drift, input, wheel, Math.hypot(forward, lateral) * Math.sign(forward), grounded, dt);
   const plain = driveVelocity(push ? Math.max(boostedForward, Math.min(tuned.topSpeed, Math.hypot(forward, lateral) + push)) : boostedForward, push ? lateral * 0.5 : lateral, input, tuned, onRoad, grounded, dt);

@@ -164,6 +164,10 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href)
     assert.equal(await p.$eval('.meter kbd', (e) => e.innerText), 'RB');
     await tap(1);
     assert.equal(await p.evaluate(() => consumeFire()), true);
+    // A lost part turns the Recover button red.
+    assert.equal(await p.$('.tools .broken'), null);
+    await p.evaluate(() => useGame.getState().updateTelemetry({ ...useGame.getState().telemetry, broken: 1 }));
+    await p.waitForSelector('.tools .broken[aria-label="Recover"]');
     await tap(9);
     await p.waitForSelector('.pause');
     await tap(9);

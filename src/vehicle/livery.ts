@@ -41,6 +41,7 @@ export function teamTrim(team: number, paint: string, number: string, headZ: num
   for(let i=0;i<coords.count;i++) coords.setY(i,coords.getY(i)*0.48);
   // Keep the helmet last so the driver can take its place during the film.
   const emptyCount = foil.index!.count + lamp.index!.count;
+  const foilCount = foil.index!.count;
   const geometry = mergeGeometries([foil,lamp,head]);
   foil.dispose(); lamp.dispose(); head.dispose();
   const props = {map,side:T.DoubleSide};
@@ -68,7 +69,7 @@ export function teamTrim(team: number, paint: string, number: string, headZ: num
       .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor += visor*.72;');
     receiveWorldLight(shader);
   };
-  return { mesh:new T.Mesh(geometry, material), emptyCount, pulse };
+  return { mesh:new T.Mesh(geometry, material), emptyCount, foilCount, pulse };
 }
 
 // The GLBs use quantized coordinates normalized independently for each part.
