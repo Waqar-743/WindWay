@@ -123,4 +123,55 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href)
     assert.match(await p.$eval('.results', (e) => e.innerText), /New best/);
     await p.click('footer button:nth-child(2)');
     await p.waitForSelector('.setup');
+
+    // A controller drives the menus and the car. The browser reports it as a list that is read every frame.
+    await p.evaluate(() => {
+      const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }));
+      window.pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons };
+      Object.defineProperty(navigator, 'getGamepads', { value: () => [window.pad] });
+      window.dispatchEvent(new Event('gamepadconnected'));
+    });
+    const hold = (button, on) => p.evaluate((b, v) => { window.pad.buttons[b] = { pressed: v, value: Number(v) }; }, button, on);
+    const frames = () => p.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const tap = async (button) => { await hold(button, true); await frames(); await hold(button, false); await frames(); };
+    await tap(1);
+    await p.waitForSelector('.titleScreen');
+    await tap(13);
+    assert.match(await p.evaluate(() => document.activeElement.innerText), /Race/, 'The first press lands on Race');
+    await tap(0);
+    await p.waitForSelector('.setup');
+    await p.focus('.choices select');
+    const level = await p.$eval('.choices select', (e) => e.selectedIndex);
+    await tap(level ? 14 : 15);
+    assert.notEqual(await p.$eval('.choices select', (e) => e.selectedIndex), level, 'Left and right change a list');
+    await p.focus('.setup>.primary');
+    await tap(0);
+    await p.waitForSelector('.loading');
+    await p.evaluate(() => useGame.setState({ status: 'running' }));
+    await p.waitForSelector('.hud');
+    await hold(7, true);
+    await p.evaluate(() => { window.pad.axes[0] = -1; });
+    await frames();
+    assert.deepEqual(await p.evaluate(() => [drivingInput.throttle, drivingInput.steering]), [true, 1]);
+    await p.keyboard.down('Shift');
+    await frames();
+    assert.deepEqual(await p.evaluate(() => [drivingInput.throttle, drivingInput.boost]), [true, true], 'Keys and controller work together');
+    await p.keyboard.up('Shift');
+    await hold(7, false);
+    await p.evaluate(() => { window.pad.axes[0] = 0; });
+    await frames();
+    assert.deepEqual(await p.evaluate(() => [drivingInput.throttle, drivingInput.steering]), [false, null]);
+    assert.equal(await p.$eval('.meter kbd', (e) => e.innerText), 'RB');
+    await tap(1);
+    assert.equal(await p.evaluate(() => consumeFire()), true);
+    await tap(9);
+    await p.waitForSelector('.pause');
+    await tap(9);
+    await p.waitForSelector('.hud');
+    // Unplugging it in a race pauses instead of leaving the car to itself.
+    await p.evaluate(() => {
+      window.pad = null;
+      window.dispatchEvent(new Event('gamepaddisconnected'));
+    });
+    await p.waitForSelector('.pause');
   });

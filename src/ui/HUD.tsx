@@ -15,6 +15,7 @@ import {
 } from '../game/track';
 import { computeTransmission } from '../game/trackAnalysis';
 import { holdTouch, requestFire } from '../game/input';
+import { padConnected, subscribePad } from '../game/gamepad';
 import { isNativeGame } from '../game/mobileBridge';
 import MobileTouchControls from '../game/MobileTouchControls';
 import { Icon, type SymbolName } from './Icon';
@@ -74,6 +75,10 @@ function Speed() {
     </div>
   );
 }
+/** The key to press, or the matching controller button while one is connected. */
+function Key({ name, pad }: { name: string; pad: string }) {
+  return <kbd>{useSyncExternalStore(subscribePad, padConnected) ? pad : name}</kbd>;
+}
 function Meter() {
   const energy = useGame((s) => Math.round((s.telemetry.energy ?? 0) * 100));
   const charge = useGame((s) => Math.round((s.telemetry.charge ?? 0) * 100));
@@ -85,7 +90,7 @@ function Meter() {
         <div className="zone" />
         <i style={{ left: Math.min(charge, 100) + '%', background: charge > 100 ? 'red' : 'white' }} />
       </div>
-      <kbd>Shift</kbd>
+      <Key name="Shift" pad="RB" />
     </div>
   );
 }
@@ -131,7 +136,7 @@ function Item() {
     <button className="item" aria-label={'Fire ' + item} {...press(requestFire)}>
       <Icon name={item.toLowerCase() as SymbolName} />
       {item}
-      <kbd>F</kbd>
+      <Key name="F" pad="B" />
     </button>
   ) : null;
 }

@@ -241,6 +241,7 @@ function overlay(map:GameMap,finish:()=>void){
   laps.textContent=map.laps+' lap'+(map.laps===1?'':'s');
   title.append(laps);
   skip.type='button';
+  skip.dataset.skipFilm='';
   skip.style.cssText='pointer-events:auto;position:absolute;right:calc(3vw + env(safe-area-inset-right));bottom:calc(5vh + env(safe-area-inset-bottom));min-width:44px;min-height:44px;padding:0 16px;background:#103750;border:2px solid #fff7df;color:#fff7df;border-radius:24px;font:750 16px system-ui;cursor:pointer;outline-color:#ffcf48;outline-offset:4px';
   skip.innerHTML='Skip <span aria-hidden="true" style="color:#ffcf48;font-size:19px;margin-left:5px">&#8594;</span>';
   skip.onclick=finish;
