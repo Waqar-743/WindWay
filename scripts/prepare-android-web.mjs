@@ -85,10 +85,11 @@ for (const file of (await readdir(fontsSource)).filter(path => /\.(?:ttf|woff2|t
   await copyFile(join(fontsSource, file), join(destination, 'fonts', file));
 }
 
-const routeArt = ['alpine', 'jungle', 'snow', 'town', 'circuit'].map(map => `site/route-${map}-800.webp`);
+// The photographed ground, skies, trees and stored light. Without these the app falls back to plain colours.
+const world = (await filesIn(join(root, 'public/world'))).map(path => posix(relative(join(root, 'public'), path)));
 const rivalModels = models.map(path => path.replace(/[^/]+$/, 'race.glb')); // Same rule as rivalPath() in config.ts.
 const icons = (await readdir(join(root, 'public/app'))).filter(path => path !== 'social.jpg').map(path => `app/${path}`);
-for (const path of [...models, ...rivalModels, ...routeArt, ...icons, 'MODEL_CREDITS.md']) {
+for (const path of [...models, ...rivalModels, ...world, ...icons, 'MODEL_CREDITS.md']) {
   const target = join(destination, path);
   await mkdir(dirname(target), { recursive: true });
   await copyFile(join(root, 'public', path), target);
