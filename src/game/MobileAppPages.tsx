@@ -83,7 +83,7 @@ export function Garage({ app, patch, go, onHaptic }: PageProps) {
   const c = app.config, car = carById(c.carId), set = (value: Partial<BrowserGameConfig>) => { onHaptic?.('tap'); patch(value); };
   const stats = [['Top speed', Math.round(car.topSpeed * 3.6), 200, 'km/h'], ['Acceleration', car.acceleration, 18, 'm/s²'], ['Grip', car.grip, 12, '/ 12']] as const;
   return <>
-    <div className="scene"><Suspense fallback={null}><MobileShowroom key={car.id} carId={car.id} paint={c.paint} interactive /></Suspense></div>
+    <div className="scene"><Suspense fallback={null}><MobileShowroom key={car.id} carId={car.id} paint={c.paint} quality={c.quality} interactive /></Suspense></div>
     <div className="paper garage">
       <Heading title="Garage" go={go} />
       <Choice label="Car" value={c.carId} options={cars} onChange={(carId) => set({ carId })} />
