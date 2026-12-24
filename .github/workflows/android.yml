@@ -110,7 +110,7 @@ jobs:
           target: default
           arch: x86_64
           profile: pixel_6
-          cores: 4
+          cores: 3
           ram-size: 6144M
           heap-size: 512M
           disable-animations: true

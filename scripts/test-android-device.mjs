@@ -131,7 +131,10 @@ async function race(app, map, full) {
 }
 
 // Android's own first-time full-screen message would cover the app, and a phone is busy just after starting.
-sh('settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed'); await wait(30000);
+sh('settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
+// Without a graphics chip every pixel is drawn by the processor, so the screen is small.
+if (process.env.GITHUB_ACTIONS) { sh('wm', 'size', '480x1040'); sh('wm', 'density', '180'); }
+await wait(30000);
 
 if (releaseApk && existsSync(releaseApk)) {
   adb('logcat', '-c'); install(releaseApk); launch(); await wait(20000);
@@ -159,12 +162,25 @@ for (const [button, page] of [['^garage', 'garage'], ['^records', 'records'], ['
 await app.tap('^race');
 const maps = await app.run('return [...document.querySelectorAll(".posters button")].map((b) => b.innerText.trim())');
 check(maps.length === 5, 'all five tracks are offered', maps.join(', '));
-for (const [index, map] of maps.entries()) {
-  if (index) await app.tap('^race');
-  await app.tap(`^${map}`);
-  await race(app, map, index === 0);
-  await app.tap('main menu|stop|save');
-  check(await app.until(async () => await screen(app) === 'home', 30), `${map}: stopping returns home`);
+for (const [index, map] of maps.entries()) for (let attempt = 1; ; attempt++) {
+  try {
+    if (await screen(app) !== 'setup') await app.tap('^race');
+    await app.tap(`^${map}`);
+    await race(app, map, index === 0);
+    await app.tap('main menu|stop|save');
+    check(await app.until(async () => await screen(app) === 'home', 30), `${map}: stopping returns home`);
+    break;
+  } catch (problem) {
+    // An overloaded emulator can drop off adb. A crash of the app itself still fails below.
+    if (attempt === 3) throw problem;
+    results.push(`NOTE  ${map}: lost the phone (${problem.message}), trying again`); console.log(results.at(-1));
+    seen.push(...app.errors); app.close(); await wait(10000);
+    try { adb('reconnect', 'offline'); } catch { /* Already back. */ }
+    execFileSync('adb', ['wait-for-device'], { timeout: 180000 });
+    check(!crashes().length, `${map}: the app did not crash`, crashes()[0] ?? '');
+    sh('am', 'force-stop', APP); await wait(4000); launch(); app = await connect();
+    await app.until(async () => await screen(app) === 'home', 60);
+  }
 }
 check((await state(app)).savedRun, 'the race is saved'); check(await app.find('^continue'), 'Home offers Continue'); await shot('home-continue');
 seen.push(...app.errors);
