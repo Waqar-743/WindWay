@@ -11,8 +11,8 @@ android {
         applicationId = "com.waqar.windway"
         minSdk = 24
         targetSdk = 35
-        versionCode = 9
-        versionName = "4.0.1"
+        versionCode = 10
+        versionName = "4.0.2"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
