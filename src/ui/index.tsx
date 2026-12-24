@@ -292,6 +292,8 @@ function Pause() {
       )}
       <Button icon="close" click={command('menu', menu)}>
         {isNativeGame() ? 'Stop & save' : 'Main menu'}
+/** Phones show only part of the table, so it opens at the player's own place. */
+const showRow = (row: HTMLElement | null) => row?.scrollIntoView({ block: 'nearest' });
       </Button>
     </main>
   );
@@ -329,7 +331,11 @@ function Results() {
           </thead>
           <tbody>
             {rows.map((r, i) => (
-              <tr key={r.name} className={r.name === PLAYER ? 'player' : ''}>
+              <tr
+                key={r.name}
+                className={r.name === PLAYER ? 'player' : ''}
+                ref={r.name === PLAYER ? showRow : undefined}
+              >
                 <td>{i + 1}</td>
                 <td>{r.name}</td>
                 <td>
