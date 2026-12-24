@@ -62,7 +62,7 @@ export function installMobileBridge() {
   document.body.classList.add('windway-native');
   const save = (force = false) => {
     const state = useGame.getState();
-    if (!started || !['loading', 'countdown', 'running', 'paused', 'recovering'].includes(state.status)) return;
+    if (!started || !['loading', 'intro', 'countdown', 'running', 'paused', 'recovering'].includes(state.status)) return;
     const { checkpoint, lap, elapsed, resets } = state.telemetry;
     const candidate: Record<string, unknown> = { version: 1, mapId: state.selectedMap, carId: state.selectedCar, checkpoint, lap, elapsed, resets };
     if (state.telemetry.field) candidate.field = state.telemetry.field;
@@ -114,7 +114,9 @@ export function installMobileBridge() {
       const state = useGame.getState();
       if (command === 'pause') {
         clearInput();
-        if (state.status === 'loading') pauseWhenReady = true;
+        // Back or leaving the app ends the opening film and waits on the grid.
+        if (state.status === 'intro') { pauseWhenReady = true; state.finishIntro(); }
+        else if (state.status === 'loading') pauseWhenReady = true;
         else if (['running', 'countdown', 'recovering'].includes(state.status)) { suspended = state.status; useGame.setState({ status: 'paused' }); }
         save(true);
       }

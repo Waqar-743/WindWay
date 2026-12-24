@@ -97,8 +97,7 @@ export const useGame = create<GameState>((set, get) => ({
   skipIntro: false,
   beginIntro: () => {
     const state = get(); if (state.status !== 'loading') return;
-    const native = typeof window !== 'undefined' && Boolean(window.WindwayNative);
-    if (native || state.settings.reducedMotion || state.telemetry.elapsed > 0 || state.skipIntro) state.startCountdown();
+    if (state.settings.reducedMotion || state.telemetry.elapsed > 0 || state.skipIntro) state.startCountdown();
     else set({ status: 'intro' });
   },
   finishIntro: () => { if (get().status === 'intro') set({ status: 'countdown', countdown: 3 }); },
