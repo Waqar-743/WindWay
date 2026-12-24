@@ -876,3 +876,16 @@
     bottom: auto;
   }
 }
+.ww .mobile-tilt-controls {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.ww .mobile-tilt-controls span {
+  padding: 3px 10px;
+  color: white;
+  background: #103750;
+  border-radius: 99px;
+  font-size: 14px;
+  white-space: nowrap;
+}
