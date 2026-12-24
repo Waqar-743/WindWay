@@ -13,6 +13,10 @@ The app now plays the same game as the [website](https://waqar-743.github.io/Win
 - **Sound.** Music and announcer have their own volume.
 - **New app icon.**
 
+## Fixed in 4.0.2
+
+- On a slow phone, the "taking too long" message no longer stays over the race and blocks the controls.
+
 ## Fixed in 4.0.1
 
 - Next level starts the next race instead of going Home.
@@ -26,7 +30,7 @@ The app now plays the same game as the [website](https://waqar-743.github.io/Win
 ## Install
 
 1. **Uninstall the older Windway first.** Android may not install this version over it. This clears its saved progress.
-2. Download `windway-4.0.1-android.apk` below.
+2. Download `windway-4.0.2-android.apk` below.
 3. Open it on your phone (Android 7.0 or newer) and allow installing from this source if asked.
 4. Play. No internet needed.
 
