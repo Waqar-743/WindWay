@@ -54,7 +54,7 @@ class WindwayAndroidBridge(
     @JavascriptInterface
     fun getDeviceInfo(): String = JSONObject()
         .put("hasTiltSensor", tiltDriver.hasTiltSensor)
-        .put("appVersion", APP_VERSION)
+        .put("appVersion", BuildConfig.VERSION_NAME)
         .toString()
 
     @JavascriptInterface
@@ -84,6 +84,5 @@ class WindwayAndroidBridge(
         private const val PREFS_NAME = "windway_android_state_v2"
         private const val STATE_KEY = "app_state_json"
         private const val MAX_STATE_BYTES = 65_536
-        private const val APP_VERSION = "3.2.0"
     }
 }
