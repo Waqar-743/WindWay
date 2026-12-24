@@ -6,11 +6,14 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
+import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.Surface
 import android.view.View
 import android.view.WindowManager
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -127,6 +130,16 @@ class MainActivity : AppCompatActivity() {
 
                 override fun onPageFinished(view: WebView, url: String?) = hideSystemBars()
 
+                // A phone short of memory may stop the game's page. Open it again at the last saved gate
+                // instead of letting Android close the app.
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    val now = SystemClock.elapsedRealtime()
+                    Log.e(TAG, "The game page stopped.")
+                    if (now - lastPageLoss < 15_000L) finish() else recreate()
+                    lastPageLoss = now
+                    return true
+                }
+
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                     if (request.isForMainFrame) runOnUiThread { errorOverlay.visibility = View.VISIBLE }
                 }
@@ -203,6 +216,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     companion object {
+        private const val TAG = "Windway"
+        private var lastPageLoss = -15_000L
         private const val APP_ASSET_DOMAIN = "appassets.androidplatform.net"
         private const val APP_ENTRY_URL = "https://$APP_ASSET_DOMAIN/assets/game/index.html?android=1"
         private val CREDIT_HOSTS = setOf("github.com", "creativecommons.org", "sketchfab.com")
