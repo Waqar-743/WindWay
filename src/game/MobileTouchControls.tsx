@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
-import { clearInput, drivingInput } from './input';
+import { clearInput, drivingInput, holdTouch } from './input';
 import { useMobileConfig } from './mobileBridge';
 import type { DrivingInput } from './driving';
 import { Icon } from '../ui/Icon';
@@ -9,10 +9,10 @@ const command = (name: string) => window.WindwayMobile?.command(name);
 /** A held control: pressing sets the input, any release or cancel clears it. */
 function Pad({ action, label, className, children }: { action: Exclude<keyof DrivingInput, 'steering'>; label: string; className: string; children: ReactNode }) {
   const [pressed, setPressed] = useState(false);
-  const release = () => { drivingInput[action] = false; setPressed(false); };
-  useEffect(() => () => { drivingInput[action] = false; }, [action]);
+  const release = () => { holdTouch(action, false); setPressed(false); };
+  useEffect(() => () => holdTouch(action, false), [action]);
   return <button className={`touch-button ${className}`} aria-label={label} aria-pressed={pressed}
-    onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); drivingInput[action] = true; setPressed(true); }}
+    onPointerDown={(event) => { event.preventDefault(); event.currentTarget.setPointerCapture(event.pointerId); holdTouch(action, true); setPressed(true); }}
     onPointerUp={release} onPointerCancel={release} onLostPointerCapture={release} onContextMenu={(event) => event.preventDefault()}>{children}</button>;
 }
 
@@ -47,7 +47,7 @@ export default function MobileTouchControls() {
     <div className="mobile-steering-cluster">
       <Pad action="handbrake" label="Hold to drift" className="touch-drift"><Icon name="drift" /><span>Drift</span></Pad>
       {steeringMode === 'wheel' ? <SteeringWheel />
-        : steeringMode === 'tilt' ? <div className="mobile-tilt-controls"><span>Tilt to steer</span><button className="touch-button touch-center" onClick={() => command('calibrate')}>Center</button></div>
+        : steeringMode === 'tilt' ? <div className="mobile-tilt-controls"><span>Tilt to steer</span><button className="touch-button touch-center" onPointerDown={(event) => { event.preventDefault(); command('calibrate'); }} onClick={(event) => { if (event.detail === 0) command('calibrate'); }}>Center</button></div>
         : <div className="mobile-arrow-controls"><Pad action="left" label="Steer left" className="touch-steer"><Icon name="left" /></Pad><Pad action="right" label="Steer right" className="touch-steer"><Icon name="right" /></Pad></div>}
     </div>
     <div className="touch-pedals">

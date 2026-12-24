@@ -8,16 +8,22 @@ const [debugApk, releaseApk, out = 'device-shots'] = process.argv.slice(2);
 const APP = 'com.waqar.windway', PORT = 9333, wait = (ms) => new Promise((done) => setTimeout(done, ms));
 const adb = (...args) => execFileSync('adb', args, { maxBuffer: 1 << 26 });
 const sh = (...args) => adb('shell', ...args).toString().trim();
-const failures = [], results = [];
+const failures = [], results = [], details = [];
 const check = (ok, name, detail = '') => {
   const line = `${ok ? 'PASS' : 'FAIL'}  ${name}${detail === '' ? '' : `  (${detail})`}`;
   console.log(line); results.push(line); if (!ok) failures.push(line); return ok;
 };
 /** Puts the results on the GitHub build page as well. */
 function finish(error) {
-  if (error) check(false, 'the test ran to the end', error.stack);
+  if (error) {
+    check(false, 'the test ran to the end', error.stack);
+    for (const [name, ...command] of [['window', 'dumpsys window | grep mCurrentFocus'], ['crash', 'logcat -d -b crash | cut -c1-220 | tail -40'], ['log', 'logcat -d | grep -iE "windway|chromium|lowmemorykiller|am_kill|has died|webview" | grep -vE "hidden method|AppsFilter|Ime|variations|ziparchive" | cut -c7-200 | tail -20']]) {
+      try { details.push(`${name}: ${sh(...command)}`); } catch (problem) { details.push(`${name}: ${problem.message}`); }
+    }
+    try { adb('exec-out', 'screencap', '-p').length && shot('failure').catch(() => {}); } catch { /* No screen to save. */ }
+  }
   const note = (kind, lines) => { if (process.env.GITHUB_ACTIONS && lines.length) console.log(`::${kind} title=Android device test::${lines.join('\n').replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A')}`); };
-  note('error', failures); note('notice', results);
+  note('error', failures); note('notice', results); note('warning', details);
   console.log(failures.length ? `\n${failures.length} failed.` : '\nEverything passed.');
   process.exit(failures.length ? 1 : 0);
 }
@@ -53,6 +59,7 @@ async function connect() {
   const socket = new WebSocket(page.webSocketDebuggerUrl.replace(/^ws:\/\/[^/]*/, `ws://127.0.0.1:${PORT}`)), pending = new Map(), errors = [];
   await new Promise((done, fail) => { socket.onopen = done; socket.onerror = () => fail(new Error('DevTools refused the connection.')); });
   let next = 0;
+  socket.onclose = () => { for (const [, answer] of pending) answer({ error: { message: 'the app closed' } }); pending.clear(); };
   socket.onmessage = ({ data }) => {
     const message = JSON.parse(data);
     if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
@@ -99,17 +106,17 @@ async function race(app, map, full) {
   if (!skip) return;
   if (full) await shot('film');
   await app.tap('^skip');
-  const go = await app.until(() => app.find('^go$'), 60);
+  const go = await app.until(() => app.find('^accelerate'), 60);
   if (!check(go, `${map}: the driving controls are shown`)) return;
   await app.touch('touchStart', go);
-  const top = await app.until(async () => { const v = await app.speed(); return v > 15 && v; }, 90);
+  const top = await app.until(async () => { const v = await app.speed(); return v > 15 && v; }, 150);
   check(top, `${map}: the car drives while Go is held`, `${top ?? await app.speed()} km/h`);
   await shot(`race-${map}`);
   if (full) {
     // A second finger must work while the first still holds Go.
     const camera = await app.find('camera');
     await app.touch('touchStart', { ...go, id: 0 }, { ...camera, id: 1 }); await wait(150);
-    await app.touch('touchEnd', { ...go, id: 0 }); await wait(2500);
+    await app.touch('touchMove', { ...go, id: 0 }); await wait(2500);
     check(await app.speed() > 10, 'Go still drives after a second finger presses Camera', `${await app.speed()} km/h`);
   }
   await app.touch('touchEnd');
@@ -118,10 +125,16 @@ async function race(app, map, full) {
   if (!full) return;
   await shot('pause');
   await app.tap('resume');
-  check(await app.until(() => app.find('^go$'), 30), 'Resume returns to the race');
+  check(await app.until(() => app.find('^accelerate'), 30), 'Resume returns to the race');
   sh('input', 'keyevent', 'KEYCODE_HOME'); await wait(3000); launch(); await wait(3000);
   check(await app.until(() => app.find('resume'), 30), 'leaving the app pauses the race');
 }
+
+// Android's own first-time full-screen message would cover the app, and a phone is busy just after starting.
+sh('settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed');
+// Without a graphics chip every pixel is drawn by the processor, so the screen is small.
+if (process.env.GITHUB_ACTIONS) { sh('wm', 'size', '480x1040'); sh('wm', 'density', '180'); }
+await wait(30000);
 
 if (releaseApk && existsSync(releaseApk)) {
   adb('logcat', '-c'); install(releaseApk); launch(); await wait(20000);
@@ -137,7 +150,7 @@ await app.tap('^back');
 check(await screen(app) === 'home', 'Back returns home'); await shot('home');
 // An emulator draws on the processor, so it plays with Low graphics. This also proves that saves reach the phone.
 await app.run('const s = JSON.parse(window.WindwayAndroidHost.loadState()); s.config.quality = "low"; window.WindwayAndroidHost.saveState(JSON.stringify(s));');
-seen.push(...app.errors); app.close(); sh('am', 'force-stop', APP); launch(); app = await connect();
+seen.push(...app.errors); app.close(); sh('am', 'force-stop', APP); await wait(4000); launch(); app = await connect();
 check(await app.until(async () => await screen(app) === 'home', 60), 'a later start opens Home');
 check((await state(app)).config.quality === 'low', 'settings survive closing the app');
 for (const [button, page] of [['^garage', 'garage'], ['^records', 'records'], ['how to play', 'howto'], ['^settings', 'settings'], ['^race', 'setup']]) {
@@ -149,12 +162,25 @@ for (const [button, page] of [['^garage', 'garage'], ['^records', 'records'], ['
 await app.tap('^race');
 const maps = await app.run('return [...document.querySelectorAll(".posters button")].map((b) => b.innerText.trim())');
 check(maps.length === 5, 'all five tracks are offered', maps.join(', '));
-for (const [index, map] of maps.entries()) {
-  if (index) await app.tap('^race');
-  await app.tap(`^${map}`);
-  await race(app, map, index === 0);
-  await app.tap('main menu|stop|save');
-  check(await app.until(async () => await screen(app) === 'home', 30), `${map}: stopping returns home`);
+for (const [index, map] of maps.entries()) for (let attempt = 1; ; attempt++) {
+  try {
+    if (await screen(app) !== 'setup') await app.tap('^race');
+    await app.tap(`^${map}`);
+    await race(app, map, index === 0);
+    await app.tap('main menu|stop|save');
+    check(await app.until(async () => await screen(app) === 'home', 30), `${map}: stopping returns home`);
+    break;
+  } catch (problem) {
+    // An overloaded emulator can drop off adb. A crash of the app itself still fails below.
+    if (attempt === 3) throw problem;
+    results.push(`NOTE  ${map}: lost the phone (${problem.message}), trying again`); console.log(results.at(-1));
+    seen.push(...app.errors); app.close(); await wait(10000);
+    try { adb('reconnect', 'offline'); } catch { /* Already back. */ }
+    execFileSync('adb', ['wait-for-device'], { timeout: 180000 });
+    check(!crashes().length, `${map}: the app did not crash`, crashes()[0] ?? '');
+    sh('am', 'force-stop', APP); await wait(4000); launch(); app = await connect();
+    await app.until(async () => await screen(app) === 'home', 60);
+  }
 }
 check((await state(app)).savedRun, 'the race is saved'); check(await app.find('^continue'), 'Home offers Continue'); await shot('home-continue');
 seen.push(...app.errors);

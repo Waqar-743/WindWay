@@ -5,7 +5,10 @@ let fire = false;
 export function requestFire() { fire = true; }
 export function consumeFire() { const requested = fire; fire = false; return requested; }
 const held = new Set<string>();
-export function clearInput() { fire = false; held.clear(); Object.assign(drivingInput, neutralInput()); delete drivingInput.boost; delete drivingInput.steering; }
+/** On-screen controls a finger is still on: a recovery resets the car, not the player's fingers. */
+const touched = new Set<Exclude<keyof DrivingInput, 'steering'>>();
+export function holdTouch(action: Exclude<keyof DrivingInput, 'steering'>, on: boolean) { if (on) touched.add(action); else touched.delete(action); drivingInput[action] = on; }
+export function clearInput() { fire = false; held.clear(); Object.assign(drivingInput, neutralInput()); delete drivingInput.boost; delete drivingInput.steering; touched.forEach((action) => { drivingInput[action] = true; }); }
 export function installDrivingInput(onPause: () => void, onReset: () => void, onCamera: () => void, enabled: () => boolean = () => true) {
   const sync = () => { Object.assign(drivingInput, neutralInput()); delete drivingInput.boost; delete drivingInput.steering; held.forEach((code) => { if (map[code]) drivingInput[map[code]] = true; }); };
   const down = (event: KeyboardEvent) => {
@@ -20,7 +23,7 @@ export function installDrivingInput(onPause: () => void, onReset: () => void, on
     }
   };
   const up = (event: KeyboardEvent) => { held.delete(event.code); if (enabled()) sync(); else clearInput(); };
-  const release = () => { held.clear(); clearInput(); };
+  const release = () => { touched.clear(); clearInput(); };
   window.addEventListener('keydown', down); window.addEventListener('keyup', up);
   window.addEventListener('blur', release); document.addEventListener('visibilitychange', release);
   return () => { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); window.removeEventListener('blur', release); document.removeEventListener('visibilitychange', release); release(); };

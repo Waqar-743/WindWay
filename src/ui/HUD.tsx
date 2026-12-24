@@ -1,4 +1,4 @@
-import { useSyncExternalStore, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useSyncExternalStore, type MouseEvent, type PointerEvent } from 'react';
 import { getCaption, subscribeCaption } from '../audio';
 import { useGame, type Telemetry } from '../game/store';
 import { carById, formatTime } from '../game/config';
@@ -14,7 +14,7 @@ import {
   TRACK_SEGMENTS,
 } from '../game/track';
 import { computeTransmission } from '../game/trackAnalysis';
-import { drivingInput, requestFire } from '../game/input';
+import { holdTouch, requestFire } from '../game/input';
 import { isNativeGame } from '../game/mobileBridge';
 import MobileTouchControls from '../game/MobileTouchControls';
 import { Icon, type SymbolName } from './Icon';
@@ -144,9 +144,8 @@ function Pad({
   label: string;
   icon: SymbolName;
 }) {
-  const release = () => {
-    drivingInput[action] = false;
-  };
+  const release = () => holdTouch(action, false);
+  useEffect(() => () => holdTouch(action, false), [action]);
   return (
     <button
       className={action}
@@ -154,7 +153,7 @@ function Pad({
       onPointerDown={(e) => {
         e.preventDefault();
         e.currentTarget.setPointerCapture(e.pointerId);
-        drivingInput[action] = true;
+        holdTouch(action, true);
       }}
       onPointerUp={release}
       onLostPointerCapture={release}
@@ -169,6 +168,8 @@ function Pad({
 export default function HUD() {
   const count = useGame((s) => (s.status === 'countdown' ? s.countdown : 0));
   const running = useGame((s) => s.status === 'running');
+  // The controls stay up while the car is put back, so a held Go keeps working.
+  const driving = useGame((s) => ['running', 'countdown', 'recovering'].includes(s.status));
   const native = isNativeGame();
   const action = (key: string, fn: () => void) => () => (native ? window.WindwayMobile?.command(key) : fn());
   return (
@@ -214,7 +215,7 @@ export default function HUD() {
           <Caption />
         </>
       )}
-      {(running || !!count) && (
+      {driving && (
         <div className="touch">
           {native ? (
             <MobileTouchControls />
