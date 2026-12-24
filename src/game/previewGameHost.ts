@@ -1,7 +1,7 @@
 import type {} from './mobileBridge';
 
-const commands = new Set(['pause', 'resume', 'restart', 'recover', 'camera', 'calibrate', 'menu', 'changeMap', 'nextLevel']);
-const messages = new Set(['ready', 'state', 'save', 'finished', 'exit', 'calibrate', 'error', 'level', 'haptic']);
+const commands = new Set(['pause', 'resume', 'restart', 'recover', 'camera', 'calibrate', 'menu', 'changeMap', 'nextLevel', 'back', 'settings', 'howto']);
+const messages = new Set(['ready', 'state', 'save', 'finished', 'exit', 'calibrate', 'error', 'level', 'haptic', 'open']);
 
 type PreviewCommand =
   | { source: 'windway-app'; type: 'configure'; config: Record<string, unknown> }

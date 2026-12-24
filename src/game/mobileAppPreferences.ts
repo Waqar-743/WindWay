@@ -42,7 +42,7 @@ export interface BrowserGameConfig {
   reducedMotion: boolean;
 }
 
-export interface BrowserSavedRun { field?: FieldSave; version: 1; mapId: BrowserMapId; carId: string; level?: number; checkpoint: number; lap: number; elapsed: number; resets: number }
+export interface BrowserSavedRun { field?: FieldSave; version: 1; mapId: BrowserMapId; carId: string; level?: number; paint?: string; checkpoint: number; lap: number; elapsed: number; resets: number }
 
 export interface BrowserAppState {
   version: 1;
@@ -90,6 +90,7 @@ export function validateBrowserSavedRun(value: unknown): BrowserSavedRun | null 
   if (!isInt(data.checkpoint, 0, lastGate) || !isInt(data.lap, 1, map.laps) || !isInt(data.resets, 0, 1000000)) return null;
   if (typeof data.elapsed !== 'number' || !Number.isFinite(data.elapsed) || data.elapsed < 0 || data.elapsed > MAX_TIME) return null;
   const run: BrowserSavedRun = { version: 1, mapId: map.id, carId: String(data.carId), checkpoint: data.checkpoint, lap: data.lap, elapsed: data.elapsed, resets: data.resets };
+  if (PAINTS.some((paint) => paint.hex === data.paint)) run.paint = String(data.paint);
   const field = record(data.field);
   const validSplits = (value: unknown, count: number) => Array.isArray(value) && value.length === count
     && value.every(t => isTime(t) && t <= run.elapsed) && value.reduce((a, b) => a + b, 0) <= run.elapsed + 0.001;

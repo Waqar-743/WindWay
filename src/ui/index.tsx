@@ -280,24 +280,20 @@ function Pause() {
       <Button icon="camera" click={command('camera', game().toggleCamera)}>
         Camera
       </Button>
-      {!isNativeGame() && (
-        <>
-          <Button icon="settings" click={() => game().navigate('settings')}>
-            Settings
-          </Button>
-          <Button icon="steering" click={() => game().navigate('howto')}>
-            How to play
-          </Button>
-        </>
-      )}
+      <Button icon="settings" click={command('settings', () => game().navigate('settings'))}>
+        Settings
+      </Button>
+      <Button icon="steering" click={command('howto', () => game().navigate('howto'))}>
+        How to play
+      </Button>
       <Button icon="close" click={command('menu', menu)}>
         {isNativeGame() ? 'Stop & save' : 'Main menu'}
-/** Phones show only part of the table, so it opens at the player's own place. */
-const showRow = (row: HTMLElement | null) => row?.scrollIntoView({ block: 'nearest' });
       </Button>
     </main>
   );
 }
+/** Phones show only part of the table, so it opens at the player's own place. */
+const showRow = (row: HTMLElement | null) => row?.scrollIntoView({ block: 'nearest' });
 function Results() {
   const result = useGame((s) => s.result);
   if (!result) return null;

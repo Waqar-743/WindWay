@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { GAME_CARS, PAINTS, carById, formatTime } from './config';
 import { LEVELS } from './levels';
 import {
@@ -17,7 +17,7 @@ import word from '../ui/word.svg?url';
 
 const MobileShowroom = lazy(() => import('./MobileShowroom'));
 
-export type AppPage = 'home' | 'setup' | 'garage' | 'records' | 'howto' | 'settings';
+export type AppPage = 'home' | 'setup' | 'garage' | 'records' | 'howto' | 'settings' | 'credits';
 export interface PageProps {
   app: BrowserAppState;
   hasTiltSensor: boolean;
@@ -26,9 +26,9 @@ export interface PageProps {
   onHaptic?: (kind: string) => void;
 }
 
-function Heading({ title, go }: { title: string; go: PageProps['go'] }) {
+function Heading({ title, go, back = 'home' }: { title: string; go: PageProps['go']; back?: AppPage }) {
   return <header>
-    <button type="button" aria-label="Back" onClick={() => go('home')}><Icon name="left" /></button>
+    <button type="button" aria-label="Back" onClick={() => go(back)}><Icon name="left" /></button>
     <h1 tabIndex={-1} data-page-title>{title}</h1>
   </header>;
 }
@@ -43,6 +43,8 @@ function Choice<T extends string | number>({ label, value, options, onChange }: 
   </label>;
 }
 const cars = GAME_CARS.map((car) => ({ value: car.id, label: car.nickname }));
+/** A newly chosen car arrives in its own colour, as on the website. */
+const withCar = (carId: string) => ({ carId, paint: carById(carId).color });
 
 export function Home({ app, go, onDrive }: PageProps & { onDrive: (resume: boolean) => void }) {
   const saved = app.savedRun, map = APP_MAPS.find((item) => item.id === saved?.mapId);
@@ -73,7 +75,7 @@ export function Setup({ app, patch, go, onHaptic, onDrive }: PageProps & { onDri
     <div className="choices">
       <Choice label="Difficulty" value={c.difficulty} options={(['Easy', 'Medium', 'Hard'] as const).map((value) => ({ value, label: value }))} onChange={(difficulty) => set({ difficulty })} />
       <Choice label="Course level" value={c.level} options={LEVELS.map((level) => ({ value: level.id, label: `${level.id} · ${level.name}${app.completedLevels[c.mapId]?.includes(level.id) ? ' ✓' : ''}` }))} onChange={(level) => set({ level })} />
-      <Choice label="Car" value={c.carId} options={cars} onChange={(carId) => set({ carId })} />
+      <Choice label="Car" value={c.carId} options={cars} onChange={(carId) => set(withCar(carId))} />
     </div>
     <PlayButton click={() => onDrive(false)}>Start race</PlayButton>
   </div>;
@@ -86,7 +88,7 @@ export function Garage({ app, patch, go, onHaptic }: PageProps) {
     <div className="scene"><Suspense fallback={null}><MobileShowroom key={car.id} carId={car.id} paint={c.paint} quality={c.quality} interactive /></Suspense></div>
     <div className="paper garage">
       <Heading title="Garage" go={go} />
-      <Choice label="Car" value={c.carId} options={cars} onChange={(carId) => set({ carId })} />
+      <Choice label="Car" value={c.carId} options={cars} onChange={(carId) => set(withCar(carId))} />
       <div className="paint">
         {PAINTS.map((paint) => <button key={paint.hex} type="button" aria-label={'Paint ' + paint.name} aria-pressed={paint.hex === c.paint} style={{ background: paint.hex }} onClick={() => set({ paint: paint.hex })}>
           {paint.hex === c.paint && <Icon name="check" />}
@@ -121,7 +123,7 @@ const steeringModes = (hasTiltSensor: boolean) => ([
 ] as { value: SteeringMode; label: string; icon: SymbolName }[]).filter((mode) => hasTiltSensor || mode.value !== 'tilt');
 
 /** Also the first thing a new player sees: pick a way to steer, then race. */
-export function HowTo({ app, hasTiltSensor, patch, go, onHaptic }: PageProps) {
+export function HowTo({ app, hasTiltSensor, patch, go, onHaptic, racing }: PageProps & { racing?: boolean }) {
   return <div className="paper how">
     <Heading title="How to play" go={go} />
     <div>
@@ -132,7 +134,7 @@ export function HowTo({ app, hasTiltSensor, patch, go, onHaptic }: PageProps) {
     </div>
     <div className="steering" role="group" aria-label="Steering">
       {steeringModes(hasTiltSensor).map((mode) => <button key={mode.value} type="button" aria-pressed={app.config.steeringMode === mode.value} onClick={() => { onHaptic?.('tap'); patch({ steeringMode: mode.value }); }}><Icon name={mode.icon} />{mode.label}</button>)}
-      <PlayButton click={() => go('setup')}>Race</PlayButton>
+      {!racing && <PlayButton click={() => go('setup')}>Race</PlayButton>}
     </div>
   </div>;
 }
@@ -145,13 +147,23 @@ export function Settings({ app, hasTiltSensor, patch, go, onHaptic, onResetDefau
     <label key={key}>{label}<input type="checkbox" checked={c[key]} onChange={(event) => set({ [key]: event.target.checked })} /></label>;
   return <div className="paper settings">
     <Heading title="Settings" go={go} />
-    {slider('sound', 'Sound', 'sound')}{slider('music', 'Music', 'music')}{slider('voice', 'Voice', 'voice')}{slider('sensitivity', 'Sensitivity', 'steering', .5, 1.5)}
+    {slider('sound', 'Sound', 'sound')}{slider('music', 'Music', 'music')}{slider('voice', 'Voice', 'voice')}{c.steeringMode !== 'arrows' && slider('sensitivity', 'Sensitivity', 'steering', .5, 1.5)}
     <Choice label="Steering" value={c.steeringMode === 'tilt' && !hasTiltSensor ? 'arrows' : c.steeringMode} options={steeringModes(hasTiltSensor)} onChange={(steeringMode) => set({ steeringMode })} />
     <Choice label="Quality" value={c.quality} options={[{ value: 'auto', label: 'Auto' }, { value: 'low', label: 'Low' }, { value: 'high', label: 'High' }]} onChange={(quality) => set({ quality })} />
     <Choice label="Camera" value={c.cameraMode} options={[{ value: 'chase', label: 'Chase' }, { value: 'hood', label: 'Hood' }]} onChange={(cameraMode) => set({ cameraMode })} />
     {toggle('haptics', 'Vibration')}{toggle('effects', 'Effects')}{toggle('reducedMotion', 'Reduced motion')}
     {hasTiltSensor && c.steeringMode === 'tilt' && toggle('invertTilt', 'Invert tilt')}
     <button type="button" onClick={() => { onHaptic?.('tap'); onResetDefaults(); }}><Icon name="restart" />Reset settings</button>
-    <p className="credit">WindWay by Waqar Ahmed. Car models by <a href="https://sketchfab.com/MattsActuallyUsefulModels" target="_blank" rel="noreferrer">MattsActuallyUsefulModels</a>, licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a> (<a href={`${import.meta.env.BASE_URL}MODEL_CREDITS.md`} target="_blank" rel="noreferrer">full credits</a>).</p>
+    <p className="credit">WindWay by Waqar Ahmed. Car models by <a href="https://sketchfab.com/MattsActuallyUsefulModels" target="_blank" rel="noreferrer">MattsActuallyUsefulModels</a>, licensed <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noreferrer">CC BY-NC-SA 4.0</a> (<a href={`${import.meta.env.BASE_URL}MODEL_CREDITS.md`} onClick={(event) => { event.preventDefault(); go('credits'); }}>full credits</a>).</p>
+  </div>;
+}
+
+/** Opened inside the app: a plain file in the Android window would leave no way back. */
+export function Credits({ go }: Pick<PageProps, 'go'>) {
+  const [text, setText] = useState('');
+  useEffect(() => { void fetch(`${import.meta.env.BASE_URL}MODEL_CREDITS.md`).then((file) => file.text()).then(setText, () => setText('The credits could not be opened.')); }, []);
+  return <div className="paper credits">
+    <Heading title="Credits" go={go} back="settings" />
+    <div className="scroll">{text.replace(/[*#`]/g, '').trim()}</div>
   </div>;
 }

@@ -196,7 +196,7 @@ check('Stop to menu saves the current checkpoint before exit and releases every 
   api.command('menu');
   const sent = messages.slice(sentBefore), saveIndex = sent.findIndex((message) => message.type === 'save'), exitIndex = sent.findIndex((message) => message.type === 'exit');
   assert(saveIndex >= 0 && exitIndex > saveIndex, 'Stop must persist progress before the native host leaves gameplay');
-  assert.deepEqual(sent[saveIndex].run, { version: 1, mapId: 'jungle', carId: 'mercedes-w14', checkpoint: 3, lap: 2, elapsed: 65.25, resets: 2 });
+  assert.deepEqual(sent[saveIndex].run, { version: 1, mapId: 'jungle', carId: 'mercedes-w14', checkpoint: 3, lap: 2, elapsed: 65.25, resets: 2, paint: game.useGame.getState().paint });
   assert.equal(game.useGame.getState().page, 'home');
   assert.deepEqual(game.drivingInput, game.neutralInput());
   assert.equal(messages.at(-1).type, 'exit');
@@ -209,6 +209,21 @@ check('Next-level command advances the active level, notifies Android host, and 
   assert.equal(game.useGame.getState().selectedLevel, 1);
   assert.equal(game.useGame.getState().status, 'loading');
   assert(messages.slice(sentBefore).some((m) => m.type === 'level' && m.level === 1));
+  assert(!messages.slice(sentBefore).some((m) => m.type === 'exit'), 'The app must stay in the race');
+  api.command('menu');
+});
+check('Back pauses, resumes, and leaves the results; pause menu pages open in the app', () => {
+  api.start(); game.useGame.setState({ status: 'running' });
+  api.command('back'); assert.equal(game.useGame.getState().status, 'paused');
+  api.command('settings'); assert.deepEqual(messages.at(-1), { type: 'open', page: 'settings' });
+  api.command('back'); assert.equal(game.useGame.getState().status, 'running');
+  game.useGame.getState().finish(60, 0);
+  api.command('back'); assert.equal(messages.at(-1).type, 'exit');
+});
+check('Leaving the app while the track loads skips the film and waits on the grid', () => {
+  api.start(); api.command('pause'); game.useGame.setState({ status: 'intro' });
+  assert.equal(game.useGame.getState().status, 'paused');
+  api.command('resume'); assert.equal(game.useGame.getState().status, 'countdown');
   api.command('menu');
 });
 check('Bridge cleanup removes native globals and background listeners', () => {

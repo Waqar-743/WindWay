@@ -12,7 +12,7 @@ export interface MobileConfig {
   cameraMode: 'chase' | 'hood';
   sensitivity: number;
 }
-export interface SavedRun extends ResumeRun { version: 1; mapId: string; carId: string; level?: number }
+export interface SavedRun extends ResumeRun { version: 1; mapId: string; carId: string; level?: number; paint?: string }
 interface NativeAPI {
   configure: (config: Record<string, unknown>) => void;
   start: (options?: { resume?: unknown }) => void;
@@ -67,6 +67,7 @@ export function installMobileBridge() {
     const candidate: Record<string, unknown> = { version: 1, mapId: state.selectedMap, carId: state.selectedCar, checkpoint, lap, elapsed, resets };
     if (state.telemetry.field) candidate.field = state.telemetry.field;
     if (state.selectedLevel > 0) candidate.level = state.selectedLevel;
+    candidate.paint = state.paint;
     const run = validateSavedRun(candidate);
     if (!run) return;
     const key = `${run.mapId}:${run.carId}:${run.level ?? 0}:${checkpoint}:${lap}:${resets}`;
@@ -86,7 +87,7 @@ export function installMobileBridge() {
       const bestTimes = { ...state.bestTimes }, completedLevels: Record<string, number[]> = { ...state.completedLevels };
       for (const [key, time] of Object.entries(app.bestTimes)) bestTimes[key] = Math.min(bestTimes[key] ?? Infinity, time);
       for (const [mapId, levels] of Object.entries(app.completedLevels)) completedLevels[mapId] = [...new Set([...(completedLevels[mapId] ?? []), ...levels])].sort((a, b) => a - b);
-      useGame.setState({ bestTimes, completedLevels, cameraMode: c.cameraMode });
+      useGame.setState({ bestTimes, completedLevels, cameraMode: 'cameraMode' in incoming ? c.cameraMode : state.cameraMode });
       state.updateSettings({ quality: c.quality, effects: c.effects, reducedMotion: c.reducedMotion, sound: c.sound, music: c.music, voice: c.voice, sensitivity: 1 });
       document.body.dataset.steering = c.steeringMode;
       listeners.forEach((notify) => notify());
@@ -102,6 +103,7 @@ export function installMobileBridge() {
         state.selectMap(resume.mapId);
         state.selectLevel(resume.level ?? 0);
         state.selectCar(resume.carId);
+        if (resume.paint) state.setPaint(resume.paint);
       }
       started = true; lastSave = ''; savedAt = -Infinity;
       suspended = null; pauseWhenReady = false; previousError = null;
@@ -125,8 +127,10 @@ export function installMobileBridge() {
       else if (command === 'nextLevel') {
         clearInput(); suspended = null; pauseWhenReady = false; previousError = null; lastCheckpoint = 0; lastBoosting = false;
         const nextLevel = Math.min(LEVELS.length - 1, state.selectedLevel + 1);
+        started = false; // Passing through the menu page must not tell the app that the drive ended.
         state.navigate('home');
         state.selectLevel(nextLevel);
+        started = true;
         post({ type: 'level', level: nextLevel });
         void gameAudio.unlock();
         state.startRace();
@@ -134,7 +138,9 @@ export function installMobileBridge() {
       }
       else if (command === 'recover') { state.resetCar(); post({ type: 'haptic', kind: 'tap' }); }
       else if (command === 'camera') { state.toggleCamera(); post({ type: 'haptic', kind: 'tap' }); }
-      else if (command === 'calibrate') { clearInput(); post({ type: 'calibrate' }); }
+      else if (command === 'calibrate') { delete drivingInput.steering; post({ type: 'calibrate' }); }
+      else if (command === 'back') api.command(state.status === 'finished' ? 'menu' : state.status === 'paused' ? 'resume' : 'pause');
+      else if (command === 'settings' || command === 'howto') post({ type: 'open', page: command });
       else if (command === 'menu' || command === 'changeMap') { save(true); clearInput(); started = false; state.navigate('home'); post({ type: 'exit', changeMap: command === 'changeMap' }); }
     },
     steer: (value) => {
@@ -146,6 +152,7 @@ export function installMobileBridge() {
   const unsubscribe = useGame.subscribe((state) => {
     if (!started) return;
     if (state.error && state.error !== previousError) { previousError = state.error; post({ type: 'error', message: state.error }); }
+    if (pauseWhenReady && state.status === 'intro') { state.finishIntro(); return; }
     if (pauseWhenReady && state.status === 'countdown') { pauseWhenReady = false; suspended = 'countdown'; useGame.setState({ status: 'paused' }); return; }
     if (state.status === 'running') {
       if (state.telemetry.checkpoint > lastCheckpoint) {

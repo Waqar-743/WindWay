@@ -46,3 +46,13 @@ body.windway-app { overflow: hidden; background: #0a2a3f; }
 .ww.app .records tbody tr:first-child { background: none; }
 .ww.app .records tbody tr.is-done { background: #dcefd9; }
 .ww.app .records .choices > label { display: flex; align-items: center; gap: 0.6em; }
+.ww.app .wwa-sheet { position: absolute; inset: 0; z-index: 4; background: #0a2a3fcc; }
+.ww.app .credits .scroll { white-space: pre-wrap; font: 500 15px/1.5 Arial, sans-serif; overflow-wrap: anywhere; }
+@media (max-width: 760px) and (max-height: 380px) and (orientation: landscape) {
+  .ww.app .setup .posters img { height: 22vh; }
+  .ww.app .setup .choices { gap: 5px; }
+  .ww.app .setup .choices label { display: grid; grid-template-columns: 5.2em 1fr; align-items: center; font-size: 14px; }
+  .ww.app .setup select { min-height: 44px; }
+  .ww.app .garage .paint { flex-wrap: wrap; }
+  .ww.app .garage .paint button { flex: 1 0 44px; }
+}
