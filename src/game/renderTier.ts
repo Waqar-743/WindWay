@@ -27,7 +27,7 @@ export function tierProfile(quality: Quality, device: RenderQuality = getRenderQ
   const tier: Tier = quality === 'auto' ? (device.shadows ? 'medium' : 'low') : quality;
   const constrained = device.dpr[1] <= 1.15;
   if (tier === 'low') return { tier, fogScale: 0.6, shadows: false, shadowMapSize: 512, antialias: false, dpr: [1, 1], richMaterials: false, dense: false, ambient: false };
-  if (tier === 'medium') return { tier, fogScale: constrained ? 0.8 : 1, shadows: true, shadowMapSize: 1024, antialias: true, dpr: [0.85, Math.min(constrained ? 1.35 : 1.6, Math.max(1, pixelRatio))], richMaterials: false, dense: !constrained, ambient: false };
+  if (tier === 'medium') return { tier, fogScale: constrained ? 0.8 : 1, shadows: true, shadowMapSize: 1024, antialias: true, dpr: [device.strong ? 1 : 0.85, Math.min(constrained ? 1.35 : device.strong ? 1.9 : 1.6, Math.max(1, pixelRatio))], richMaterials: Boolean(device.strong), dense: !constrained, ambient: false };
   const sharp = Math.min(2, Math.max(1, pixelRatio));
   return { tier, fogScale: 1, shadows: true, shadowMapSize: 2048, antialias: true, dpr: [sharp, sharp], richMaterials: true, dense: true, ambient: true };
 }

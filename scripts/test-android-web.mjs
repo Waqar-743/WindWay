@@ -21,7 +21,7 @@ check(resourceLinks.some(path => /^\.\/assets\/.*\.js$/.test(path)), 'Compiled r
 
 for (const prefix of ['/assets/game/', '/a/very/different-local-token/game/']) {
   const base = new URL(`${prefix}index.html`, 'https://appassets.androidplatform.net');
-  for (const path of [...resourceLinks, ...manifest.models, 'cartoon-pack/formula-racer.svg', 'fonts/outfit-500.ttf', ...['alpine', 'jungle', 'snow', 'town', 'circuit'].map(map => `site/route-${map}-800.webp`)]) {
+  for (const path of [...resourceLinks, ...manifest.models, 'cartoon-pack/formula-racer.svg', 'fonts/outfit-500.ttf', ...['alpine', 'jungle', 'snow', 'town', 'circuit'].map(map => `world/${map}/sky.avif`)]) {
     const resolved = new URL(path, base);
     check(resolved.origin === base.origin && resolved.pathname.startsWith(prefix), `Relative asset stays under offline origin prefix: ${path}`);
     const decoded = decodeURIComponent(resolved.pathname.slice(prefix.length));
@@ -57,6 +57,14 @@ for (const pack of ['cartoon-pack', 'jungle-pack', 'snow-pack', 'branding']) {
   for (const file of source) {
     check(hash(await readFile(join(game, pack, file))) === hash(await readFile(join(root, 'public', pack, file))), `Offline SVG matches source: ${pack}/${file}`);
   }
+}
+
+// Every photograph and light file the website uses must be in the app too, byte for byte.
+const pictures = (await readdir(join(root, 'public/world'), { recursive: true, withFileTypes: true })).filter(item => item.isFile());
+check(pictures.length >= 30, 'The website has its photographed world');
+for (const item of pictures) {
+  const source = join(item.parentPath ?? item.path, item.name), path = source.slice(join(root, 'public').length + 1);
+  check(hash(await readFile(source)) === hash(await readFile(join(game, path)).catch(() => Buffer.alloc(0))), `Offline picture matches the website: ${path}`);
 }
 
 const modelFiles = manifest.files.filter(item => item.path.endsWith('.glb'));

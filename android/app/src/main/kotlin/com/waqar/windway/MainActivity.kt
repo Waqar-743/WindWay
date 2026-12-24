@@ -40,6 +40,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
+        // Lets the automatic device tests drive the debug build; release builds stay closed.
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
         WindowCompat.setDecorFitsSystemWindows(window, false)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             window.attributes = window.attributes.apply {
@@ -59,7 +61,7 @@ class MainActivity : AppCompatActivity() {
         webView = buildWebView()
         errorOverlay = buildErrorOverlay()
         setContentView(FrameLayout(this).apply {
-            setBackgroundColor(COLOR_OBSIDIAN)
+            setBackgroundColor(COLOR_INK)
             addView(webView, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
             addView(errorOverlay, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         })
@@ -96,7 +98,7 @@ class MainActivity : AppCompatActivity() {
             onExitRequested = { runOnUiThread { finish() } },
         )
         return WebView(this).apply {
-            setBackgroundColor(COLOR_OBSIDIAN)
+            setBackgroundColor(COLOR_INK)
             overScrollMode = View.OVER_SCROLL_NEVER
             isVerticalScrollBarEnabled = false
             isHorizontalScrollBarEnabled = false
@@ -136,14 +138,14 @@ class MainActivity : AppCompatActivity() {
         orientation = LinearLayout.VERTICAL
         gravity = Gravity.CENTER
         visibility = View.GONE
-        setBackgroundColor(COLOR_OBSIDIAN)
+        setBackgroundColor(COLOR_INK)
         setPadding(dp(28), dp(28), dp(28), dp(28))
         addView(label(R.string.offline_error_title, COLOR_IVORY, 22f))
         addView(label(R.string.offline_error_message, COLOR_MUTED, 15f).apply { setPadding(0, dp(10), 0, dp(20)) })
         addView(Button(this@MainActivity).apply {
             setText(R.string.offline_error_retry)
-            setBackgroundColor(COLOR_AMBER)
-            setTextColor(COLOR_OBSIDIAN)
+            setBackgroundColor(COLOR_SUN)
+            setTextColor(COLOR_INK)
             setPadding(dp(28), dp(14), dp(28), dp(14))
             setOnClickListener { loadOfflineApp() }
         })
@@ -204,9 +206,9 @@ class MainActivity : AppCompatActivity() {
         private const val APP_ASSET_DOMAIN = "appassets.androidplatform.net"
         private const val APP_ENTRY_URL = "https://$APP_ASSET_DOMAIN/assets/game/index.html?android=1"
         private val CREDIT_HOSTS = setOf("github.com", "creativecommons.org", "sketchfab.com")
-        private val COLOR_OBSIDIAN = Color.parseColor("#0B0A09")
-        private val COLOR_IVORY = Color.parseColor("#F5EFE6")
-        private val COLOR_MUTED = Color.parseColor("#B0A699")
-        private val COLOR_AMBER = Color.parseColor("#F2A93B")
+        private val COLOR_INK = Color.parseColor("#0A2A3F")
+        private val COLOR_IVORY = Color.parseColor("#FFF6DF")
+        private val COLOR_MUTED = Color.parseColor("#C5D6DF")
+        private val COLOR_SUN = Color.parseColor("#FFCF48")
     }
 }

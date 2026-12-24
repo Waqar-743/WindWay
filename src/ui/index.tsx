@@ -12,14 +12,10 @@ import { Icon, type SymbolName } from './Icon';
 import HUD from './HUD';
 import mark from './mark.svg?url';
 import word from './word.svg?url';
-import alpine from './poster-alpine.webp';
-import jungle from './poster-jungle.webp';
-import snow from './poster-snow.webp';
-import circuit from './poster-circuit.webp';
-import town from './poster-town.webp';
+import PlayButton from './PlayButton';
+import { posters } from './posters';
 import './style.css';
 
-const posters = { alpine, jungle, snow, town, circuit };
 const GameScene = lazy(() => import('../game/GameScene'));
 const game = useGame.getState;
 const menu = () => game().navigate('home');
@@ -56,10 +52,7 @@ function Home() {
         <img src={word} alt="WindWay" />
       </h1>
       <nav>
-        <Button primary icon="lap" click={() => game().openPicker()}>
-          Race
-          <Icon name="right" />
-        </Button>
+        <PlayButton click={() => game().openPicker()}>Race</PlayButton>
         <Button icon="garage" click={() => game().navigate('garage')}>
           Garage
         </Button>
@@ -149,16 +142,14 @@ function Setup() {
         </label>
         <Cars />
       </div>
-      <Button
-        primary
-        icon="play"
+      <PlayButton
         click={() => {
           game().selectMap(route);
           start();
         }}
       >
         Start race
-      </Button>
+      </PlayButton>
     </main>
   );
 }
@@ -197,9 +188,7 @@ function Garage() {
           </div>
         ))}
       </div>
-      <Button primary icon="lap" click={() => game().openPicker()}>
-        Race
-      </Button>
+      <PlayButton click={() => game().openPicker()}>Race</PlayButton>
     </main>
   );
 }

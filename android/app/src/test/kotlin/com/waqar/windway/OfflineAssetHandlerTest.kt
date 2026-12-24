@@ -37,6 +37,8 @@ class OfflineAssetHandlerTest {
         assertEquals("application/wasm", OfflineAssetPaths.mimeTypeFor("assets/rapier.wasm"))
         assertEquals("model/gltf-binary", OfflineAssetPaths.mimeTypeFor("models/car.glb"))
         assertEquals("image/svg+xml", OfflineAssetPaths.mimeTypeFor("branding/windway-crest.svg"))
+        assertEquals("image/avif", OfflineAssetPaths.mimeTypeFor("world/alpine/sky.avif"))
+        assertEquals("audio/mpeg", OfflineAssetPaths.mimeTypeFor("assets/voice.mp3"))
         assertEquals("font/ttf", OfflineAssetPaths.mimeTypeFor("fonts/outfit-500.ttf"))
         assertEquals("utf-8", OfflineAssetPaths.charsetFor("text/html"))
         assertNull(OfflineAssetPaths.charsetFor("application/wasm"))
