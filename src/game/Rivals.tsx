@@ -20,7 +20,7 @@ function nameplate(name:string,color:string) {
 function Rival({race,index,labels}:{race:Race;index:number;labels:T.Vector3[]}) {
   const driver=race.rivals[index];
   const group=useRef<T.Group>(null),plate=useRef<T.Sprite>(null);
-  const motion=useRef({speed:0,steer:0,lean:0,bounce:0});
+  const motion=useRef({speed:0,steer:0,lean:0,bounce:0,broken:0});
   const map=useMemo(()=>nameplate(driver.name,driver.color),[driver]);
   useEffect(()=>()=>map.dispose(),[map]);
   useFrame(({camera,size})=>{
@@ -33,7 +33,7 @@ function Rival({race,index,labels}:{race:Race;index:number;labels:T.Vector3[]}) 
     car.rotation.y+=driver.angle;car.rotation.z=driver.kick*0.22;
     const d=camera.position.distanceTo(car.position);
     car.visible=d<130;
-    motion.current.speed=driver.speed;motion.current.steer=driver.angle*2;
+    motion.current.broken=driver.broken;motion.current.speed=driver.speed;motion.current.steer=driver.angle*2;
     tag.visible=d>7 && d<82;
     if(!tag.visible)return;
     projected.copy(car.position);projected.y+=1.85;projected.project(camera);

@@ -3,6 +3,7 @@ import { challengeDrivingOffset } from './trackBarriers';
 import { snowDrivingOffset } from './snowCourse';
 import { DIFFICULTY, type Difficulty } from './difficulty';
 import { createItems, inventory, stepItems } from './items';
+import { damaged } from './damage';
 import { rampHeight, resolveContacts } from './contacts';
 import { currentLevel } from './levels';
 import { currentMap } from './maps';
@@ -64,7 +65,7 @@ export function stepRace(race: Race, dt: number) {
     if (driver.boostKick) { driver.speed += 10; driver.boostKick = false; }
     const pace = TRACK_CLOSED ? config.speed : config.snowSpeed;
     const modifier = driver.impact ? 0.76 : driver.slow ? 0.51 : driver.skid || driver.swerve ? 0.38 : driver.boost ? 1.24 : 1;
-    const target = pace * modifier * (1 - i * config.gridSpread) * (driver.mistake ? 0.48 : 1) / (1 + bend * config.cornerPenalty);
+    const target = pace * modifier * damaged(driver.broken).pace * (1 - i * config.gridSpread) * (driver.mistake ? 0.48 : 1) / (1 + bend * config.cornerPenalty);
     driver.speed += Math.max(-24 * dt, Math.min(config.acceleration * (driver.boost ? 2 : 1) * dt, target - driver.speed));
     const line = TRACK_CLOSED ? (currentLevel.slalom ? challengeDrivingOffset(t) : 0) : snowDrivingOffset(t);
     const width = roadHalfWidthAt(t) - 1.1;
@@ -105,9 +106,11 @@ export function stepRace(race: Race, dt: number) {
 // Finish the remaining AI-only portion with the same fixed step and race rules.
 export function classify(race: Race, player: Omit<Standing, 'splits'>): Standing[] {
   race.player.finish = player.time;
+  const seen = race.hits.length;
   // Legacy mobile saves may have no first-lap split. Never report the total as a lap.
   if (race.splits.length === currentMap.laps - 1) race.splits.push(player.time - race.lastLap);
   while (race.rivals.some(r => !r.finish)) stepRace(race, 1 / 60);
+  race.hits.length = seen;
   return [{ ...player, splits: race.splits }, ...race.rivals.map(({ name, model, paint, color, finish, splits }) =>
     ({ name, model, paint, color, time: finish, splits }))].sort((a, b) => a.time - b.time);
 }

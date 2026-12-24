@@ -6,7 +6,16 @@ import sharp from 'sharp';
 
 const [debugApk, releaseApk, out = 'device-shots'] = process.argv.slice(2);
 const APP = 'com.waqar.windway', PORT = 9333, wait = (ms) => new Promise((done) => setTimeout(done, ms));
-const adb = (...args) => execFileSync('adb', args, { maxBuffer: 1 << 26 });
+/** An emulator sometimes never answers a command, so each one gets two minutes and a second try. */
+const adb = (...args) => {
+  const ask = () => execFileSync('adb', args, { maxBuffer: 1 << 26, timeout: 120000, killSignal: 'SIGKILL' });
+  try { return ask(); } catch (problem) {
+    if (problem.code !== 'ETIMEDOUT') throw problem;
+    results.push(`NOTE  the phone did not answer "${args.slice(0, 4).join(' ')}", trying again`); console.log(results.at(-1));
+    execFileSync('adb', ['kill-server'], { timeout: 30000 }); execFileSync('adb', ['wait-for-device'], { timeout: 120000 });
+    return ask();
+  }
+};
 const sh = (...args) => adb('shell', ...args).toString().trim();
 const failures = [], results = [], details = [];
 const check = (ok, name, detail = '') => {
@@ -117,7 +126,10 @@ async function race(app, map, full) {
     const camera = await app.find('camera');
     await app.touch('touchStart', { ...go, id: 0 }, { ...camera, id: 1 }); await wait(150);
     await app.touch('touchMove', { ...go, id: 0 }); await wait(2500);
-    check(await app.speed() > 10, 'Go still drives after a second finger presses Camera', `${await app.speed()} km/h`);
+    // Nobody steers here, so the car may be slow after touching a wall. Only a held Go makes it gain speed again.
+    let last = await app.speed();
+    const gained = await app.until(async () => { const now = await app.speed(), more = now >= last + 2; last = now; return more && now; }, 60);
+    check(gained, 'Go still drives after a second finger presses Camera', `${gained ?? last} km/h`);
   }
   await app.touch('touchEnd');
   sh('input', 'keyevent', 'KEYCODE_BACK');

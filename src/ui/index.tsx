@@ -1,10 +1,11 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { useGame } from '../game/store';
 import { GAME_CARS, PAINTS, carById, formatTime } from '../game/config';
 import { GAME_MAPS, mapById } from '../game/maps';
 import { PLAYER } from '../game/grid';
 import { LEVELS } from '../game/levels';
 import { clearInput, installDrivingInput } from '../game/input';
+import { installGamepad, padConnected, subscribePad } from '../game/gamepad';
 import { gameAudio } from '../audio';
 import ViewerErrorBoundary from '../components/PanoramicViewer/ViewerErrorBoundary';
 import { installMobileBridge, isNativeGame } from '../game/mobileBridge';
@@ -234,6 +235,7 @@ function Settings() {
   );
 }
 function How() {
+  const pad = useSyncExternalStore(subscribePad, padConnected);
   return (
     <main className="paper how">
       <Heading title="How to play" back={() => game().navigate(game().returnPage)} />
@@ -243,17 +245,23 @@ function How() {
             [
               'steering',
               'Drive',
-              'Use WASD, arrows or the pedals and steering buttons. Hold Space or Drift through a turn.',
+              pad
+                ? 'Steer with the left stick. Right trigger goes, left trigger brakes. Hold A or Cross through a turn.'
+                : 'Use WASD, arrows, the on-screen buttons or a game controller. Hold Space or Drift through a turn.',
             ],
             [
               'boost',
               'Boost',
-              'Hold Shift or Boost, then release in the green zone. Use F or tap your item to fire.',
+              pad
+                ? 'Hold RB or R1, then release in the green zone. B or Circle uses your item.'
+                : 'Hold Shift or Boost, then release in the green zone. Use F or tap your item to fire.',
             ],
             [
               'gate',
               'Pass each gate',
-              'Follow the route in order. R recovers your car, C changes the camera and Esc pauses.',
+              pad
+                ? 'Follow the route in order. View or Share recovers and repairs your car. Y or Triangle changes the camera.'
+                : 'Follow the route in order. R recovers and repairs your car, C changes the camera and Esc pauses.',
             ],
           ] as const
         ).map(([icon, title, text]) => (
@@ -401,26 +409,28 @@ export default function UI() {
     };
   }, []);
   useEffect(() => installMobileBridge(), []);
-  useEffect(
-    () =>
-      installDrivingInput(
-        () => {
-          const state = useGame.getState();
-          if (state.page === 'race') {
-            if (isNativeGame()) window.WindwayMobile?.command(state.status === 'paused' ? 'resume' : 'pause');
-            else if (state.status === 'paused') state.resume();
-            else state.pause();
-          }
-        },
-        () => useGame.getState().resetCar(),
-        () => useGame.getState().toggleCamera(),
-        () => {
-          const state = useGame.getState();
-          return state.page === 'race' && ['running', 'countdown'].includes(state.status);
-        },
-      ),
-    [],
-  );
+  useEffect(() => {
+    const pause = () => {
+      const state = useGame.getState();
+      if (state.page === 'race') {
+        if (isNativeGame()) window.WindwayMobile?.command(state.status === 'paused' ? 'resume' : 'pause');
+        else if (state.status === 'paused') state.resume();
+        else state.pause();
+      }
+    };
+    const recover = () => useGame.getState().resetCar();
+    const camera = () => useGame.getState().toggleCamera();
+    const driving = () => {
+      const state = useGame.getState();
+      return state.page === 'race' && ['running', 'countdown'].includes(state.status);
+    };
+    const keys = installDrivingInput(pause, recover, camera, driving);
+    const pad = installGamepad({ pause, recover, camera, driving });
+    return () => {
+      keys();
+      pad();
+    };
+  }, []);
   useEffect(() => {
     if (status !== 'running') {
       clearInput();

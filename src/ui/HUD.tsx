@@ -15,6 +15,7 @@ import {
 } from '../game/track';
 import { computeTransmission } from '../game/trackAnalysis';
 import { holdTouch, requestFire } from '../game/input';
+import { padConnected, subscribePad } from '../game/gamepad';
 import { isNativeGame } from '../game/mobileBridge';
 import MobileTouchControls from '../game/MobileTouchControls';
 import { Icon, type SymbolName } from './Icon';
@@ -74,6 +75,10 @@ function Speed() {
     </div>
   );
 }
+/** The key to press, or the matching controller button while one is connected. */
+function Key({ name, pad }: { name: string; pad: string }) {
+  return <kbd>{useSyncExternalStore(subscribePad, padConnected) ? pad : name}</kbd>;
+}
 function Meter() {
   const energy = useGame((s) => Math.round((s.telemetry.energy ?? 0) * 100));
   const charge = useGame((s) => Math.round((s.telemetry.charge ?? 0) * 100));
@@ -85,7 +90,7 @@ function Meter() {
         <div className="zone" />
         <i style={{ left: Math.min(charge, 100) + '%', background: charge > 100 ? 'red' : 'white' }} />
       </div>
-      <kbd>Shift</kbd>
+      <Key name="Shift" pad="RB" />
     </div>
   );
 }
@@ -131,7 +136,7 @@ function Item() {
     <button className="item" aria-label={'Fire ' + item} {...press(requestFire)}>
       <Icon name={item.toLowerCase() as SymbolName} />
       {item}
-      <kbd>F</kbd>
+      <Key name="F" pad="B" />
     </button>
   ) : null;
 }
@@ -165,6 +170,20 @@ function Pad({
     </button>
   );
 }
+/** Turns red when the car has lost a part: recovering also repairs it. */
+function Recover({ act }: { act: () => void }) {
+  const broken = useGame((s) => Boolean(s.telemetry.broken));
+  return (
+    <button
+      className={broken ? 'broken' : ''}
+      aria-label="Recover"
+      title={broken ? 'Recover and repair' : 'Recover'}
+      {...press(act)}
+    >
+      <Icon name={broken ? 'repair' : 'recover'} />
+    </button>
+  );
+}
 export default function HUD() {
   const count = useGame((s) => (s.status === 'countdown' ? s.countdown : 0));
   const running = useGame((s) => s.status === 'running');
@@ -184,9 +203,7 @@ export default function HUD() {
         <Dot />
       </svg>
       <div className="tools">
-        <button aria-label="Recover" {...press(action('recover', useGame.getState().resetCar))}>
-          <Icon name="recover" />
-        </button>
+        <Recover act={action('recover', useGame.getState().resetCar)} />
         <button aria-label="Camera" {...press(action('camera', useGame.getState().toggleCamera))}>
           <Icon name="camera" />
         </button>

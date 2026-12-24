@@ -7,9 +7,12 @@ import { carById, rivalPath } from './config';
 import { entrants } from './grid';
 import { vehicleFrame } from './runtime';
 import { carbonFibre, lacquer, teamTrim, tyres } from '../vehicle/livery';
+import { wingless, wingShape } from '../vehicle/wings';
+import { shed } from '../vehicle/Wreckage';
+import { PART } from './damage';
 import { gridTime, starter } from '../cinema/motion';
 
-export interface CarMotion { speed: number; steer: number; lean: number; bounce: number; brake?: boolean }
+export interface CarMotion { speed: number; steer: number; lean: number; bounce: number; brake?: boolean; broken?: number }
 const carbon = carbonFibre();
 
 export default function CarVisual({ carId, paint, motion, onReady, rival = false }: { rival?: boolean; carId: string; paint: string; motion?: MutableRefObject<CarMotion>; onReady?: () => void }) {
@@ -21,7 +24,7 @@ export default function CarVisual({ carId, paint, motion, onReady, rival = false
   const car = useMemo(()=>{
     const entry = entrants.findIndex(d=>d.color===paint);
     const team = entry<0 ? 0 : entry%4+1; // four trim designs
-    const {mesh:trim,emptyCount,pulse} = teamTrim(team,paint,entrants[entry]?.number ?? config.number,config.id==='mercedes-w14'?.14:.01,rival);
+    const {mesh:trim,emptyCount,foilCount,pulse} = teamTrim(team,paint,entrants[entry]?.number ?? config.number,config.id==='mercedes-w14'?.14:.01,rival);
     pulse.value = rival ? 0 : -1;
     const body = scene.clone();
     const coating = lacquer(paint,team,rich,rival);
@@ -35,11 +38,14 @@ export default function CarVisual({ carId, paint, motion, onReady, rival = false
       m.material = m.name==='paint' ? coating : carbon;
       m.castShadow = !rival || activeTier.richMaterials;
     }
+    const panels = body.children.filter((c): c is T.Mesh => c instanceof T.Mesh).map(mesh=>({mesh,whole:mesh.geometry}));
+    // Sort the wings out while the race loads, not at the moment they break.
+    if(motion) for(const {mesh,whole} of panels){ mesh.updateMatrix(); wingless(whole,mesh.matrix,0); }
     body.add(trim);
     const shadow = new T.MeshBasicMaterial({
       map: footprint ??= contactMap(), transparent:true, depthWrite:false, opacity:.85, toneMapped:false,
     });
-    return {body,shadow,decel:0,pivots,wheels,coating,rubber,trim,emptyCount,pulse,entry,spin:0,last:motion?.current.speed ?? 0};
+    return {body,shadow,decel:0,pivots,wheels,coating,rubber,trim,emptyCount,foilCount,panels,broken:0,pulse,entry,spin:0,last:motion?.current.speed ?? 0};
   },[scene,config,paint,rival,rich,motion]);
   useEffect(()=>{invalidate();},[car,invalidate]);
   useEffect(()=>{onReady?.();},[scene,onReady]);
@@ -63,7 +69,23 @@ export default function CarVisual({ carId, paint, motion, onReady, rival = false
       bounce = idle*.005*Math.sin(t*41+phase) + ignition*.029;
       car.pulse.value = .16+1.5*Math.max(0,Math.cos(8*t+phase))**4;
     } else car.pulse.value = rival ? 0 : -1;
-    if(!rival)car.trim.geometry.setDrawRange(0,t>=0 && t<13 ? car.emptyCount : Infinity);
+    const broken = motion.current.broken ?? 0;
+    if(broken!==car.broken){
+      const lost = broken & ~car.broken;
+      car.broken = broken;
+      car.body.updateWorldMatrix(true,false);
+      for(const part of Object.values(PART)) if(lost & part) {
+        const pieces = car.panels.map(({mesh,whole})=>{
+          const piece = new T.Mesh(wingShape(whole,mesh.matrix,part),mesh.material);
+          piece.applyMatrix4(mesh.matrix);
+          return piece;
+        });
+        shed(pieces,car.body.matrixWorld,part,speed);
+      }
+      for(const {mesh,whole} of car.panels) mesh.geometry = wingless(whole,mesh.matrix,broken);
+    }
+    const from = broken & PART.rear ? car.foilCount : 0;
+    car.trim.geometry.setDrawRange(from,!rival && t>=0 && t<13 ? car.emptyCount-from : Infinity);
     car.spin += speed*dt/0.367;
     const blend = 1-Math.exp(-dt*10);
     // Filter before clamping so that high-refresh frames between physics ticks

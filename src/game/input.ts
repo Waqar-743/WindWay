@@ -1,16 +1,31 @@
 import { neutralInput, type DrivingInput } from './driving';
 export const drivingInput = neutralInput();
-const map: Record<string, Exclude<keyof DrivingInput, 'steering'>> = { KeyW: 'throttle', ArrowUp: 'throttle', KeyS: 'brake', ArrowDown: 'brake', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'handbrake', ShiftLeft: 'boost', ShiftRight: 'boost' };
+export type HeldAction = Exclude<keyof DrivingInput, 'steering'>;
+const map: Record<string, HeldAction> = { KeyW: 'throttle', ArrowUp: 'throttle', KeyS: 'brake', ArrowDown: 'brake', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', Space: 'handbrake', ShiftLeft: 'boost', ShiftRight: 'boost' };
 let fire = false;
 export function requestFire() { fire = true; }
 export function consumeFire() { const requested = fire; fire = false; return requested; }
 const held = new Set<string>();
 /** On-screen controls a finger is still on: a recovery resets the car, not the player's fingers. */
-const touched = new Set<Exclude<keyof DrivingInput, 'steering'>>();
-export function holdTouch(action: Exclude<keyof DrivingInput, 'steering'>, on: boolean) { if (on) touched.add(action); else touched.delete(action); drivingInput[action] = on; }
+const touched = new Set<HeldAction>();
+export function holdTouch(action: HeldAction, on: boolean) { if (on) touched.add(action); else touched.delete(action); drivingInput[action] = on; }
 export function clearInput() { fire = false; held.clear(); Object.assign(drivingInput, neutralInput()); delete drivingInput.boost; delete drivingInput.steering; touched.forEach((action) => { drivingInput[action] = true; }); }
+/** Everything that is held right now: keys, fingers and the controller. */
+let pad: readonly HeldAction[] = [], padSteering: number | undefined;
+function sync() {
+  Object.assign(drivingInput, neutralInput()); delete drivingInput.boost; delete drivingInput.steering;
+  held.forEach((code) => { if (map[code]) drivingInput[map[code]] = true; });
+  touched.forEach((action) => { drivingInput[action] = true; });
+  pad.forEach((action) => { drivingInput[action] = true; });
+  if (padSteering !== undefined) drivingInput.steering = padSteering;
+}
+/** Called every frame while a controller is connected. An idle one leaves the other controls alone. */
+export function applyPad(actions: readonly HeldAction[], steering?: number) {
+  const idle = !actions.length && steering === undefined, wasIdle = !pad.length && padSteering === undefined;
+  pad = actions; padSteering = steering;
+  if (!idle || !wasIdle) sync();
+}
 export function installDrivingInput(onPause: () => void, onReset: () => void, onCamera: () => void, enabled: () => boolean = () => true) {
-  const sync = () => { Object.assign(drivingInput, neutralInput()); delete drivingInput.boost; delete drivingInput.steering; held.forEach((code) => { if (map[code]) drivingInput[map[code]] = true; }); };
   const down = (event: KeyboardEvent) => {
     if ((event.target as HTMLElement)?.matches('input,select,textarea,[contenteditable="true"]')) return;
     if (!enabled()) { release(); if (event.code === 'Escape' || event.code === 'KeyP') onPause(); return; }

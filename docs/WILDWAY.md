@@ -8,6 +8,9 @@
 - Gates must be crossed in order and driving forwards. A missed gate, a fall or the water puts you back at the last gate you earned while the clock keeps running.
 - Item boxes give a weapon or defence. Coins and hits earn points (`items.ts`, `race.ts`).
 - The boost meter fills from drifting, following closely and pickups. Hold Shift to charge and let go in the green zone for a perfect boost (`launch.ts`).
+- Drift holds the tail at an angle that steering changes, and gives a push on exit after 0.7 seconds (`drift.ts`).
+- A hard enough hit breaks off half or all of the front wing, or the rear wing (`damage.ts`). The wings are cut out of the car model when the race loads (`wings.ts`) and tumble down the road (`Wreckage.tsx`). A shield prevents damage and recovering repairs it.
+- Controllers use the browser's standard layout for driving and menus (`gamepad.ts`).
 - Snow lowers grip and top speed, and marked black ice lowers them again. The ascent has no ramp and finishes at the summit.
 - The Grand Prix circuit has 5.5 m of run-off with less grip on each side, then a solid wall. It has no ramp (`track` in `maps.ts`).
 - Records, paint and settings stay on the device. There is no account or server.

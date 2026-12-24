@@ -44,6 +44,8 @@ function persistPreferences(state: Preferences) {
 
 export interface Telemetry {
   field?: FieldSave; position?: number; points?: number; reward?: string; held?: string; effect?: string;
+  /** Parts the car has lost, see damage.ts. */
+  broken?: number;
   /** Launch boost: stored energy, live hold amount (0 when idle, above 1 is overheated) and the last release. */
   energy?: number; charge?: number; launch?: 'perfect' | 'good' | 'miss' | '';
   speed: number; elapsed: number; lap: number; checkpoint: number; progress: number; x: number; z: number;

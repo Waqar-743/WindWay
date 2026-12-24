@@ -1,9 +1,10 @@
 import type { Race } from './race';
+import { takeHit } from './damage';
 import { HAS_JUMP, TRACK_CLOSED, TRACK_LENGTH } from './track';
 import { BOOST_JUMP, jumpDistance } from './trackFeatures';
 
 export function contactState() {
-  return { speed: 0, sideSpeed: 0, angle: 0, height: 0, impact: 0, kick: 0 };
+  return { speed: 0, sideSpeed: 0, angle: 0, height: 0, impact: 0, kick: 0, broken: 0 };
 }
 
 export function rampHeight(distance: number) {
@@ -18,6 +19,13 @@ type Car = Race['field'][number];
 function extent(angle: number, longitudinal: boolean) {
   const length = Math.abs(Math.cos(angle)), width = Math.abs(Math.sin(angle));
   return longitudinal ? 2.9 * length + width : length + 2.9 * width;
+}
+
+/** Turns a push along the road into one along the car, which may be sideways or backwards. */
+function crush(race: Race, car: Car, along: number, across: number) {
+  const s = Math.sin(car.angle), c = Math.cos(car.angle);
+  const hit = takeHit(car, along * c + across * s, across * c - along * s);
+  if (hit) race.hits.push(hit);
 }
 
 function deflect(car: Car, side: number, force: number) {
@@ -62,6 +70,7 @@ export function resolveContacts(race: Race, dt: number) {
         }
         if (a.impact || b.impact || (a.shield && b.shield)) continue;
         const force = Math.min(9, 4 + closing * 0.17 + Math.abs(a.sideSpeed - b.sideSpeed) * 0.24);
+        if (depth < width) { crush(race, a, closing * direction, 0); crush(race, b, -closing * direction, 0); }
         deflect(a, -side, force); deflect(b, side, force);
         if (a === player || (!player.finish && Math.abs(a.distance - player.distance) < 40)) {
           race.cues.push(a.shield || b.shield ? 'Block' : 'crash');

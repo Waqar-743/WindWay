@@ -15,7 +15,7 @@ export function createChaseRig() {
   const follow = new Vector3();
   return {
     pose:chasePose(follow,0), follow, heading:new Euler(), road:createRoadProbe(),
-    initialized:false, recovery:0, hood:false, yaw:0, height:0, grade:0,
+    slide:0, initialized:false, recovery:0, hood:false, yaw:0, height:0, grade:0,
     roll:0, boost:0, load:0, lastSpeed:0, phase:0, kick:0, kerb:false,
   };
 }

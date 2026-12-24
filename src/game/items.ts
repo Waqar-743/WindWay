@@ -1,5 +1,6 @@
 import { TRACK_CLOSED, TRACK_LENGTH, roadHalfWidthAt } from './track';
 import { contactState } from './contacts';
+import type { Hit } from './damage';
 import { GRID_SIZE, PLAYER } from './grid';
 import type { Race } from './race';
 
@@ -24,7 +25,7 @@ export function createItems() {
     const lane = Math.min(3, roadHalfWidthAt(distance / TRACK_LENGTH) - 1);
     return [-lane, 0, lane].map(offset => ({ distance, offset, ready: new Float64Array(GRID_SIZE) }));
   }).flat();
-  return { boxes, effects: [] as Effect[], cues: [] as Cue[], fire: false,
+  return { boxes, effects: [] as Effect[], cues: [] as Cue[], hits: [] as Hit[], fire: false,
     player: { ...inventory(), name: PLAYER, distance: 0, offset: 0, finish: 0 } };
 }
 
