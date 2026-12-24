@@ -5,8 +5,8 @@ A native Kotlin app (`com.waqar.windway`, Android 7.0 / API 24+, landscape) that
 ## How it fits together
 
 - **Kotlin host** (`app/src/main/kotlin`): splash screen, full-screen landscape with cutout support, tilt steering from the gravity or accelerometer sensor, vibration, `SharedPreferences` saves, Back button and pause on leaving the app. The web app reaches it through `window.WindwayAndroidHost`.
-- **App menus** (`src/game/MobileAppShell.tsx`, `MobileAppPages.tsx`): quick start, the Play screen (path, level, car and Drive), Garage, Records and Settings.
-- **Race cockpit** (`src/game/MobileTouchControls.tsx`, `src/ui/style.css`): large steering pads, wheel or tilt steering, BRAKE and GO pedals, and readable instruments in the corners. The drive runs in a same-origin frame driven by `src/game/mobileBridge.ts`.
+- **App menus** (`src/game/MobileAppShell.tsx`, `MobileAppPages.tsx`): Home, Race setup, Garage, Records, How to play and Settings, in the website's design.
+- **Race controls** (`src/game/MobileTouchControls.tsx`, `src/ui/HUD.tsx`, `src/ui/style.css`): steering buttons, wheel or tilt, with round Go, Brake and Boost buttons. The race runs in a same-origin frame driven by `src/game/mobileBridge.ts`.
 
 ## Build and test
 
