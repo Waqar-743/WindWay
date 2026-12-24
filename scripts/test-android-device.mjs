@@ -149,7 +149,10 @@ await shot('how-to-play');
 await app.tap('^back');
 check(await screen(app) === 'home', 'Back returns home'); await shot('home');
 // An emulator draws on the processor, so it plays with Low graphics. This also proves that saves reach the phone.
-await app.run('const s = JSON.parse(window.WindwayAndroidHost.loadState()); s.config.quality = "low"; window.WindwayAndroidHost.saveState(JSON.stringify(s));');
+await app.tap('^settings');
+await app.run(`const quality = [...document.querySelectorAll('select')].find((item) => item.closest('label')?.innerText.startsWith('Quality'));
+  Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value').set.call(quality, 'low'); quality.dispatchEvent(new Event('change', { bubbles: true }));`);
+sh('input', 'keyevent', 'KEYCODE_HOME'); await wait(4000);
 seen.push(...app.errors); app.close(); sh('am', 'force-stop', APP); await wait(4000); launch(); app = await connect();
 check(await app.until(async () => await screen(app) === 'home', 60), 'a later start opens Home');
 check((await state(app)).config.quality === 'low', 'settings survive closing the app');
