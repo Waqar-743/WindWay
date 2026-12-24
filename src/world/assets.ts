@@ -15,8 +15,8 @@ export interface Bake {
 export const bakes = baked as unknown as Record<MapId, Bake>;
 
 const url = (path: string) => `${import.meta.env.BASE_URL}world/${path}`;
-/** Phones and small laptops get half-size pictures: a quarter of the memory. */
-const small = () => { const q = getRenderQuality(); return q.shadowMapSize <= 512 || window.matchMedia('(pointer: coarse)').matches; };
+/** Most phones and small laptops get half-size pictures: a quarter of the memory. */
+const small = () => { const q = getRenderQuality(); return q.shadowMapSize <= 512 || (!q.strong && window.matchMedia('(pointer: coarse)').matches); };
 
 /** Downloads one file and reports it to the shared loading bar. */
 async function download(path: string) {

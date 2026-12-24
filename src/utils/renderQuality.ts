@@ -9,6 +9,8 @@ export interface RenderQuality {
   shadowMapSize: number;
   antialias: boolean;
   prefetch: boolean;
+  /** A phone with plenty of memory and cores: it gets full-size pictures and a sharper automatic picture. */
+  strong?: boolean;
 }
 
 export function getRenderQuality(): RenderQuality {
@@ -30,6 +32,7 @@ export function getRenderQuality(): RenderQuality {
     antialias: !veryLimited,
     // Unknown connections load only the selected car. Even capable devices
     // should not compete with interaction or hidden tabs for bandwidth.
+    strong: touchDevice && !constrained && (device.deviceMemory ?? 0) >= 8 && (device.hardwareConcurrency ?? 0) >= 8,
     prefetch: !constrained && fastConnection && document.visibilityState === 'visible',
   };
 }
