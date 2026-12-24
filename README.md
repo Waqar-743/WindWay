@@ -35,12 +35,27 @@ Pick the lively **Firecracker** or the grippier **Mountain Arrow** and choose it
 | Action | Keys |
 | --- | --- |
 | Drive, brake, steer | W S A D or the arrow keys |
-| Drift | Space |
+| Drift | Hold Space and steer |
 | Charge a boost, then let go | Shift |
 | Use your item | F |
 | Camera, recover, pause | C, R, Escape |
 
+Hold Space and steer to swing the tail out. Steer into the bend to tighten the slide or away to open it, then let go for a push. Hard crashes break the wings off; the car still races, a little worse, and Recover (R) repairs it.
+
 Drifting and following closely fill the boost meter. Let go of Shift in the green zone for a perfect boost. Sound, music, announcer, graphics and calmer motion are in Settings.
+
+### With a game controller
+
+Plug in or pair an Xbox, PlayStation or similar controller and press any button. It works in the menus too.
+
+| Action | Xbox | PlayStation |
+| --- | --- | --- |
+| Steer | Left stick or D-pad | Left stick or D-pad |
+| Go, brake | RT, LT | R2, L2 |
+| Drift | A | Cross |
+| Boost: hold, then let go | RB or X | R1 or Square |
+| Use your item | B | Circle |
+| Camera, recover, pause | Y, View, Menu | Triangle, Share, Options |
 
 ### On a phone or tablet
 
