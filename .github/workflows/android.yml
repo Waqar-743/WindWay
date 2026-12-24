@@ -114,7 +114,7 @@ jobs:
           ram-size: 6144M
           heap-size: 512M
           disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          emulator-options: -no-window -gpu lavapipe -noaudio -no-boot-anim -camera-back none
           script: node scripts/test-android-device.mjs apks/windway-debug-apk/app-debug.apk "$(ls apks/windway-android-apk/*.apk)" device-shots
 
       - uses: actions/upload-artifact@v5
