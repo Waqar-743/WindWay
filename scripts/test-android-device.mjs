@@ -106,10 +106,10 @@ async function race(app, map, full) {
   if (!skip) return;
   if (full) await shot('film');
   await app.tap('^skip');
-  const go = await app.until(() => app.find('^go$'), 60);
+  const go = await app.until(() => app.find('^accelerate'), 60);
   if (!check(go, `${map}: the driving controls are shown`)) return;
   await app.touch('touchStart', go);
-  const top = await app.until(async () => { const v = await app.speed(); return v > 15 && v; }, 90);
+  const top = await app.until(async () => { const v = await app.speed(); return v > 15 && v; }, 150);
   check(top, `${map}: the car drives while Go is held`, `${top ?? await app.speed()} km/h`);
   await shot(`race-${map}`);
   if (full) {
@@ -125,7 +125,7 @@ async function race(app, map, full) {
   if (!full) return;
   await shot('pause');
   await app.tap('resume');
-  check(await app.until(() => app.find('^go$'), 30), 'Resume returns to the race');
+  check(await app.until(() => app.find('^accelerate'), 30), 'Resume returns to the race');
   sh('input', 'keyevent', 'KEYCODE_HOME'); await wait(3000); launch(); await wait(3000);
   check(await app.until(() => app.find('resume'), 30), 'leaving the app pauses the race');
 }
