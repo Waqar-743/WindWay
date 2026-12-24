@@ -39,7 +39,7 @@ for (const file of ['ic_launcher.xml', 'ic_launcher_round.xml']) {
 
 // 2. Colors, manifest, and Kotlin Android project integrity
 const colorsXml = await readFile(join(res, 'values/colors.xml'), 'utf8');
-check(colorsXml.includes('#0B0A09') && colorsXml.includes('#141210') && colorsXml.includes('#F2A93B'), 'Android resource colors use Obsidian Carbon & Championship Amber');
+check(colorsXml.includes('#0A2A3F') && colorsXml.includes('#FFCF48'), 'Android start screen and icon use the website colours');
 
 const manifest = await readFile(join(android, 'app/src/main/AndroidManifest.xml'), 'utf8');
 check(!manifest.includes('android.permission.INTERNET'), 'Native Kotlin Android app requires zero INTERNET permission');
@@ -59,7 +59,7 @@ for (const method of ['loadState', 'saveState', 'setTiltActive', 'calibrateTilt'
 }
 
 const offlineHandler = await readFile(join(ktRoot, 'OfflineAssetHandler.kt'), 'utf8');
-check(offlineHandler.includes('"application/wasm"') && offlineHandler.includes('"model/gltf-binary"'), 'OfflineAssetHandler maps WASM and GLB MIME types');
+check(offlineHandler.includes('"application/wasm"') && offlineHandler.includes('"model/gltf-binary"') && offlineHandler.includes('"image/avif"'), 'OfflineAssetHandler maps WASM, GLB and AVIF MIME types');
 
 const proguard = await readFile(join(android, 'app/proguard-rules.pro'), 'utf8');
 check(proguard.includes('WindwayAndroidBridge') && proguard.includes('JavascriptInterface'), 'ProGuard rules retain @JavascriptInterface bridge methods');
