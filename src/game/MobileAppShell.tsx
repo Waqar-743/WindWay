@@ -28,6 +28,8 @@ interface GameSession { id: number; config: BrowserGameConfig; resume: BrowserSa
 
 const ACTIVE = ['intro', 'countdown', 'running', 'paused', 'recovering', 'finished'];
 
+const TOO_SLOW = 'The drive is taking too long to open. Try again, or pick Low graphics in Settings.';
+
 const host = () => (typeof window !== 'undefined' ? window.WindwayAndroidHost : undefined);
 function callHost(action: (api: NonNullable<Window['WindwayAndroidHost']>) => void) {
   const api = host();
@@ -156,7 +158,10 @@ export default function MobileAppShell() {
           if (live.current.pauseOnStart) { live.current.pauseOnStart = false; sendCommand('pause'); }
           return;
         case 'state':
-          if (typeof message.status === 'string') setGameStatus(message.status);
+          if (typeof message.status !== 'string') return;
+          setGameStatus(message.status);
+          // A slow phone may still finish loading; the warning must not cover the race.
+          if (ACTIVE.includes(message.status)) setGameError((error) => error === TOO_SLOW ? null : error);
           return;
         case 'save': {
           const run = validateBrowserSavedRun(message.run);
@@ -183,7 +188,7 @@ export default function MobileAppShell() {
   const loaded = ACTIVE.includes(gameStatus);
   useEffect(() => {
     if (!session || loaded || gameError) return;
-    const timer = setTimeout(() => setGameError('The drive is taking too long to open. Try again, or pick Low graphics in Settings.'), 45000);
+    const timer = setTimeout(() => setGameError(TOO_SLOW), 90000);
     return () => clearTimeout(timer);
   }, [session, loaded, gameError]);
 
