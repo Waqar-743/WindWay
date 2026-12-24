@@ -57,7 +57,7 @@ export default function Vehicle() {
     const frame = resetVehicleBody(rb, state.checkpoint, vectors.current, reason === 'manual' ? undefined : near);
     state.previous = { x: frame.point.x, z: frame.point.z }; state.resets++; state.airTime = 0; state.stuckTime = 0; state.wasGrounded = true;
     vehicleFrame.position.set(frame.position.x, frame.position.y, frame.position.z); vehicleFrame.velocity.set(0, 0, 0);
-    vehicleFrame.yaw = frame.yaw; vehicleFrame.speed = 0; vehicleFrame.steer = 0; vehicleFrame.shake = 0;
+    vehicleFrame.yaw = frame.yaw; vehicleFrame.speed = 0; vehicleFrame.steer = 0; vehicleFrame.shake = 0; vehicleFrame.slip = 0;
     vehicleFrame.drifting = false; vehicleFrame.grounded = true; vehicleFrame.boosting = false; vehicleFrame.resets = state.resets;
     Object.assign(motion.current, { speed: 0, steer: 0, lean: 0, bounce: 0 }); clearInput();
     game.updateTelemetry({ position: race.position, field: saveField(race, game.difficulty), points: race.player.points, held: race.player.held ?? '', speed: 0, elapsed: state.elapsed, lap: state.lap, checkpoint: state.checkpoint, progress: frame.progress, x: frame.position.x, z: frame.position.z, yaw: frame.yaw, drifting: false, airborne: false, boosting: false, resets: state.resets, altitude: frame.point.y, surface: surfaceAt(frame.progress).kind, topSpeed: state.topSpeed, driftTime: state.driftTime, paceNote: null });
@@ -98,7 +98,7 @@ export default function Vehicle() {
       const targetSpeed = !TRACK_CLOSED ? (bend > 0.3 || Math.abs(error) > 0.25 ? 7 : surfaceAt(nearest.progress).kind === 'black-ice' ? 11 : 16) : Math.abs(error) > 0.45 ? 22 : 33;
       input = { throttle: forward < targetSpeed, brake: forward > targetSpeed + 2, left: error > 0.025, right: error < -0.025, handbrake: false };
     }
-    const { position, velocity, yaw, nearest, grounded, driving, drifting, boosting, boostStarted, launched, surface } = stepVehicleMotion(rb, world, vectors.current, car, input, dt, race.player);
+    const { position, velocity, yaw, nearest, grounded, driving, drifting, boosting, boostStarted, launched, surface, slip, driftPush } = stepVehicleMotion(rb, world, vectors.current, car, input, dt, race.player);
     race.player.offset = (position.x - nearest.point.x) * nearest.right.x + (position.z - nearest.point.z) * nearest.right.z;
     const local = race.player, before = rb.linvel();
     local.angle = yaw - nearest.yaw;
@@ -109,6 +109,7 @@ export default function Vehicle() {
     race.fire = consumeFire();
     const pointsBefore = local.points;
     updateField(race, state.elapsed, state.lap, state.checkpoint, nearest.progress);
+    if (driftPush) { addEnergy(launch.current, 0.04 * driftPush); gameAudio.chime('boost'); }
     if (local.points > pointsBefore) addEnergy(launch.current, LAUNCH.gain.pickup);
     const slipstream = along > 18 && race.rivals.some(rival => {
       const ahead = rival.distance - local.distance;
@@ -147,10 +148,10 @@ export default function Vehicle() {
     }
     const failure = recoveryReason(position, nearest, state.stuckTime);
     if (failure) { resetToRoad(failure); return; }
-    motion.current.speed = driving.forward; motion.current.steer += (driving.steer - motion.current.steer) * 0.15;
+    motion.current.speed = driving.forward; motion.current.steer += (driving.wheels - motion.current.steer) * 0.15;
     motion.current.lean += (-driving.steer * Math.min(0.055, Math.abs(driving.forward) * 0.002) - motion.current.lean) * 0.08;
     vehicleFrame.position.set(position.x, position.y, position.z); vehicleFrame.velocity.set(velocity.x, velocity.y, velocity.z);
-    vehicleFrame.yaw = yaw; vehicleFrame.speed = driving.forward; vehicleFrame.steer = driving.steer; vehicleFrame.drifting = drifting; vehicleFrame.grounded = grounded; vehicleFrame.boosting = boosting; vehicleFrame.resets = state.resets;
+    vehicleFrame.yaw = yaw; vehicleFrame.speed = driving.forward; vehicleFrame.steer = driving.steer; vehicleFrame.slip = slip; vehicleFrame.drifting = drifting; vehicleFrame.grounded = grounded; vehicleFrame.boosting = boosting; vehicleFrame.resets = state.resets;
     const kmh = Math.abs(driving.forward) * 3.6;
     if (kmh > state.topSpeed) state.topSpeed = kmh;
     if (drifting) state.driftTime += dt;
@@ -270,7 +271,9 @@ export function ChaseCamera() {
     rig.yaw = yaw-lag;
     rig.height += (p.y-rig.height)*(snap ? 1 : 1-Math.exp(-dt*16));
     rig.grade += (rig.road.slope-rig.grade)*(snap ? 1 : 1-Math.exp(-dt*6));
-    const {position,target,fov} = chasePose(p,rig.yaw,rig.pose);
+    // Look into the slide, so the car hangs across the screen while it drifts.
+    rig.slide += ((animate ? vehicleFrame.slip*.55 : 0)-rig.slide)*(snap ? 1 : 1-Math.exp(-dt*5));
+    const {position,target,fov} = chasePose(p,rig.yaw+rig.slide,rig.pose);
     const s=Math.sin(yaw), c=Math.cos(yaw);
     const kerb = grounded && rig.road.onKerb;
     if(animate){
@@ -297,7 +300,8 @@ export function ChaseCamera() {
       position.x += c*lateral-s*travel;
       position.z -= s*lateral+c*travel;
       position.y += rig.height-p.y-rig.grade*6.5+heave+.22*rig.kick-.065*rig.load;
-      target.set(p.x+10*Math.sin(yaw-.26*lag),rig.height+.05+rig.grade*9-.22*rig.load,p.z+10*Math.cos(yaw-.26*lag));
+      const look=yaw-.26*lag+rig.slide;
+      target.set(p.x+10*Math.sin(look),rig.height+.05+rig.grade*9-.22*rig.load,p.z+10*Math.cos(look));
     }
     rig.initialized=true; rig.hood=hood; rig.recovery=resets;
     camera.position.copy(position);

@@ -2,6 +2,7 @@ import type { inventory } from './items';
 import * as THREE from 'three';
 import type { RapierContext, RapierRigidBody } from '@react-three/rapier';
 import { driveVelocity, type DrivingInput } from './driving';
+import { createDrift, endDrift, slide, updateDrift } from './drift';
 import type { GameCar } from './config';
 import { CHECKPOINT_PROGRESS, nearestTrackPoint, ROAD_WIDTH, TRACK_CLOSED, TRACK_LENGTH, trackFrame } from './track';
 import { gridSlot, PLAYER_SLOT } from './grid';
@@ -56,11 +57,13 @@ export function recoveryReason(p: Point, nearest: ReturnType<typeof nearestTrack
 export function createMotionTools(_rapier: RapierContext['rapier']) {
   return {
     quaternion: new THREE.Quaternion(), euler: new THREE.Euler(0, 0, 0, 'YXZ'),
+    drift: createDrift(),
     jump: { previousDistance: null as number | null, primed: false, boostRemaining: 0, airborne: false, airTime: 0, launchCount: 0 },
   };
 }
 
 export function clearMotionState(tools: ReturnType<typeof createMotionTools>) {
+  endDrift(tools.drift);
   Object.assign(tools.jump, { previousDistance: null, primed: false, boostRemaining: 0, airborne: false, airTime: 0, launchCount: 0 });
 }
 
@@ -126,8 +129,13 @@ export function stepVehicleMotion(body: RapierRigidBody, _world: RapierContext['
   const boostedForward = effects?.boostKick ? Math.min(car.topSpeed * 1.28, Math.max(0, forward) + 11) : boostStarted ? Math.min(car.topSpeed * 1.28, Math.max(BOOST_JUMP.minimumBoostSpeed, forward + BOOST_JUMP.speedGain)) : forward;
   if (effects) effects.boostKick = false;
   const speedLimit = effects?.slow ? Math.max(car.topSpeed * 0.46, forward - 28 * dt) : boosting ? car.topSpeed * 1.28 : Math.max(car.topSpeed * surface.speed, forward - dt * 8);
-  const driving = driveVelocity(boostedForward, lateral, input, { ...car, topSpeed: speedLimit,
-    grip: car.grip * surface.grip * (effects?.skid ? 0.07 : 1), braking: car.braking * surface.braking, acceleration: car.acceleration * surface.acceleration * (effects?.boost ? 2.6 : 1), steering: car.steering * surface.steering }, onRoad, grounded, dt);
+  const tuned = { ...car, topSpeed: speedLimit,
+    grip: car.grip * surface.grip * (effects?.skid ? 0.07 : 1), braking: car.braking * surface.braking, acceleration: car.acceleration * surface.acceleration * (effects?.boost ? 2.6 : 1), steering: car.steering * surface.steering };
+  const wheel = input.steering !== undefined && Number.isFinite(input.steering) ? input.steering : Number(input.left) - Number(input.right);
+  const push = updateDrift(tools.drift, input, wheel, Math.hypot(forward, lateral) * Math.sign(forward), grounded, dt);
+  const plain = driveVelocity(push ? Math.max(boostedForward, Math.min(tuned.topSpeed, Math.hypot(forward, lateral) + push)) : boostedForward, push ? lateral * 0.5 : lateral, input, tuned, onRoad, grounded, dt);
+  const driving = tools.drift.direction && grounded
+    ? { ...plain, ...slide(tools.drift, boostedForward, lateral, input, tuned, onRoad, dt) } : { ...plain, wheels: plain.steer };
   if (effects?.swerve) { driving.lateral += 34 * dt; driving.yawRate += 0.82; }
   if (effects?.skid) driving.yawRate += Math.sin(effects.skid * 5.4) * 2.8;
   const vx = sin * driving.forward + cos * driving.lateral;
@@ -146,6 +154,7 @@ export function stepVehicleMotion(body: RapierRigidBody, _world: RapierContext['
   if (!jump.airborne && (ramp.distance < -4 || ramp.distance > BOOST_JUMP.length + 12)) jump.primed = false;
   return {
     position, velocity, yaw, nearest, onRoad, grounded, driving, boosting, boostStarted, launched, surface: surface.kind,
-    drifting: grounded && Math.abs(forward) > 8 && (input.handbrake || Math.abs(lateral) > 2.8),
+    drifting: grounded && Math.abs(forward) > 5 && (tools.drift.direction !== 0 || (Math.abs(forward) > 8 && Math.abs(lateral) > 2.8)),
+    slip: tools.drift.direction ? Math.atan2(driving.lateral, Math.max(0.1, driving.forward)) : 0, driftPush: push,
   };
 }
