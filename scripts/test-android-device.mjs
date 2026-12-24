@@ -117,7 +117,10 @@ async function race(app, map, full) {
     const camera = await app.find('camera');
     await app.touch('touchStart', { ...go, id: 0 }, { ...camera, id: 1 }); await wait(150);
     await app.touch('touchMove', { ...go, id: 0 }); await wait(2500);
-    check(await app.speed() > 10, 'Go still drives after a second finger presses Camera', `${await app.speed()} km/h`);
+    // Nobody steers here, so the car may be slow after touching a wall. Only a held Go makes it gain speed again.
+    let last = await app.speed();
+    const gained = await app.until(async () => { const now = await app.speed(), more = now >= last + 2; last = now; return more && now; }, 60);
+    check(gained, 'Go still drives after a second finger presses Camera', `${gained ?? last} km/h`);
   }
   await app.touch('touchEnd');
   sh('input', 'keyevent', 'KEYCODE_BACK');
