@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useSyncExternalStore, type MouseEvent, type PointerEvent } from 'react';
 import { getCaption, subscribeCaption } from '../audio';
 import { useGame, type Telemetry } from '../game/store';
 import { carById, formatTime } from '../game/config';
@@ -112,10 +112,23 @@ function Caption() {
   const line = useSyncExternalStore(subscribeCaption, getCaption);
   return line ? <p className="caption">{line}</p> : null;
 }
+/**
+ * Phones send no click for a second finger, so anything used while GO is held acts on touch.
+ * Keyboard and screen reader presses still arrive as clicks without a pointer.
+ */
+const press = (act: () => void) => ({
+  onPointerDown: (e: PointerEvent) => {
+    e.preventDefault();
+    act();
+  },
+  onClick: (e: MouseEvent) => {
+    if (e.detail === 0) act();
+  },
+});
 function Item() {
   const item = useGame((s) => s.telemetry.held);
   return item ? (
-    <button className="item" aria-label={'Fire ' + item} onClick={requestFire}>
+    <button className="item" aria-label={'Fire ' + item} {...press(requestFire)}>
       <Icon name={item.toLowerCase() as SymbolName} />
       {item}
       <kbd>F</kbd>
@@ -169,16 +182,16 @@ export default function HUD() {
         <Dot />
       </svg>
       <div className="tools">
-        <button aria-label="Recover" onClick={action('recover', useGame.getState().resetCar)}>
+        <button aria-label="Recover" {...press(action('recover', useGame.getState().resetCar))}>
           <Icon name="recover" />
         </button>
-        <button aria-label="Camera" onClick={action('camera', useGame.getState().toggleCamera)}>
+        <button aria-label="Camera" {...press(action('camera', useGame.getState().toggleCamera))}>
           <Icon name="camera" />
         </button>
         <button
           aria-label="Pause race"
           disabled={!native && !running}
-          onClick={action('pause', useGame.getState().pause)}
+          {...press(action('pause', useGame.getState().pause))}
         >
           <Icon name="pause" />
         </button>
