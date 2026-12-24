@@ -17,7 +17,7 @@ const check = (ok, name, detail = '') => {
 function finish(error) {
   if (error) {
     check(false, 'the test ran to the end', error.stack);
-    for (const [name, ...command] of [['window', 'dumpsys window | grep mCurrentFocus'], ['crash', 'logcat -d -b crash | cut -c1-220 | tail -40'], ['log', 'logcat -d | grep -iE "windway|chromium|lowmemorykiller|am_kill|has died|webview" | cut -c7-190 | tail -22']]) {
+    for (const [name, ...command] of [['window', 'dumpsys window | grep mCurrentFocus'], ['crash', 'logcat -d -b crash | cut -c1-220 | tail -40'], ['log', 'logcat -d | grep -iE "windway|chromium|lowmemorykiller|am_kill|has died|webview" | grep -vE "hidden method|AppsFilter|Ime|variations|ziparchive" | cut -c7-200 | tail -20']]) {
       try { details.push(`${name}: ${sh(...command)}`); } catch (problem) { details.push(`${name}: ${problem.message}`); }
     }
     try { adb('exec-out', 'screencap', '-p').length && shot('failure').catch(() => {}); } catch { /* No screen to save. */ }
@@ -130,6 +130,9 @@ async function race(app, map, full) {
   check(await app.until(() => app.find('resume'), 30), 'leaving the app pauses the race');
 }
 
+// Android's own first-time full-screen message would cover the app, and a phone is busy just after starting.
+sh('settings', 'put', 'secure', 'immersive_mode_confirmations', 'confirmed'); await wait(30000);
+
 if (releaseApk && existsSync(releaseApk)) {
   adb('logcat', '-c'); install(releaseApk); launch(); await wait(20000);
   check(pid(), 'the release app opens and stays open'); check(!crashes().length, 'the release app has no crash', crashes()[0] ?? '');
@@ -144,7 +147,7 @@ await app.tap('^back');
 check(await screen(app) === 'home', 'Back returns home'); await shot('home');
 // An emulator draws on the processor, so it plays with Low graphics. This also proves that saves reach the phone.
 await app.run('const s = JSON.parse(window.WindwayAndroidHost.loadState()); s.config.quality = "low"; window.WindwayAndroidHost.saveState(JSON.stringify(s));');
-seen.push(...app.errors); app.close(); sh('am', 'force-stop', APP); launch(); app = await connect();
+seen.push(...app.errors); app.close(); sh('am', 'force-stop', APP); await wait(4000); launch(); app = await connect();
 check(await app.until(async () => await screen(app) === 'home', 60), 'a later start opens Home');
 check((await state(app)).config.quality === 'low', 'settings survive closing the app');
 for (const [button, page] of [['^garage', 'garage'], ['^records', 'records'], ['how to play', 'howto'], ['^settings', 'settings'], ['^race', 'setup']]) {
