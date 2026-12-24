@@ -15,7 +15,13 @@ const check = (ok, name, detail = '') => {
 };
 /** Puts the results on the GitHub build page as well. */
 function finish(error) {
-  if (error) check(false, 'the test ran to the end', error.stack);
+  if (error) {
+    check(false, 'the test ran to the end', error.stack);
+    for (const [name, ...command] of [['busiest', 'top', '-b', '-n', '1', '-m', '8'], ['window', 'dumpsys window | grep -E "mCurrentFocus|mFocusedApp"'], ['log', 'logcat -d -t 1500 | grep -iE "chromium|cr_|windway|ANR in|lowmemory|Fatal" | tail -45']]) {
+      try { results.push(`${name}: ${sh(...command)}`); } catch (problem) { results.push(`${name}: ${problem.message}`); }
+    }
+    try { adb('exec-out', 'screencap', '-p').length && shot('failure').catch(() => {}); } catch { /* No screen to save. */ }
+  }
   const note = (kind, lines) => { if (process.env.GITHUB_ACTIONS && lines.length) console.log(`::${kind} title=Android device test::${lines.join('\n').replace(/%/g, '%25').replace(/\r/g, '').replace(/\n/g, '%0A')}`); };
   note('error', failures); note('notice', results);
   console.log(failures.length ? `\n${failures.length} failed.` : '\nEverything passed.');
