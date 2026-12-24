@@ -78,7 +78,7 @@ export function installMobileBridge() {
       if (!incoming || typeof incoming !== 'object') return;
       const state = useGame.getState(), { settings } = state;
       // Missing fields keep the current choice; everything is validated by the app's own rules.
-      const current = { mapId: state.selectedMap, level: state.selectedLevel, carId: state.selectedCar, paint: state.paint, ...config, quality: settings.quality, effects: settings.effects, reducedMotion: settings.reducedMotion, sound: settings.sound };
+      const current = { mapId: state.selectedMap, level: state.selectedLevel, carId: state.selectedCar, paint: state.paint, ...config, quality: settings.quality, effects: settings.effects, reducedMotion: settings.reducedMotion, sound: settings.sound, music: settings.music, voice: settings.voice };
       const app = validateBrowserAppState({ version: 1, config: { ...current, ...incoming }, bestTimes: incoming.bestTimes, completedLevels: incoming.completedLevels }), c = app.config;
       if (['idle', 'finished'].includes(state.status)) { state.setDifficulty(c.difficulty); state.selectMap(c.mapId); state.selectLevel(c.level); state.selectCar(c.carId); if ('paint' in incoming) state.setPaint(c.paint); }
       config = { steeringMode: c.steeringMode, character: c.character, cameraMode: c.cameraMode, sensitivity: c.sensitivity };
@@ -87,7 +87,7 @@ export function installMobileBridge() {
       for (const [key, time] of Object.entries(app.bestTimes)) bestTimes[key] = Math.min(bestTimes[key] ?? Infinity, time);
       for (const [mapId, levels] of Object.entries(app.completedLevels)) completedLevels[mapId] = [...new Set([...(completedLevels[mapId] ?? []), ...levels])].sort((a, b) => a - b);
       useGame.setState({ bestTimes, completedLevels, cameraMode: c.cameraMode });
-      state.updateSettings({ quality: c.quality, effects: c.effects, reducedMotion: c.reducedMotion, sound: c.sound, music: 0, sensitivity: 1 });
+      state.updateSettings({ quality: c.quality, effects: c.effects, reducedMotion: c.reducedMotion, sound: c.sound, music: c.music, voice: c.voice, sensitivity: 1 });
       document.body.dataset.steering = c.steeringMode;
       listeners.forEach((notify) => notify());
     },

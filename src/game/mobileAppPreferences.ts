@@ -1,5 +1,6 @@
 import type { FieldSave } from './race';
 import type { Difficulty } from './difficulty';
+import { GAME_MAPS, type GameMap } from './maps';
 import { GAME_CARS, PAINTS } from './config';
 import { entrants } from './grid';
 import { checkpointCount, LEVELS } from './levels';
@@ -9,13 +10,7 @@ export const BROWSER_APP_STORAGE_KEY = 'windway.mobile.app.v2';
 const LEGACY_STORAGE_KEY = 'windway.browser.app.v1';
 const MAX_STATE = 65536, MAX_TIME = 604800;
 
-export const APP_MAPS = [
-  { id: 'alpine', name: 'Alpine Valley', difficulty: 'Easy', laps: 1, art: 'site/route-alpine-800.webp', description: 'Flowing corners, pine forests and a boost ramp. The best place to learn the car.' },
-  { id: 'jungle', name: 'Canopy Run', difficulty: 'Medium', laps: 2, art: 'site/route-jungle-800.webp', description: 'Two laps through the jungle with river crossings and a boost jump.' },
-  { id: 'snow', name: 'Frostbite Ascent', difficulty: 'Hard', laps: 1, art: 'site/route-snow-800.webp', description: 'A one-way summit climb with switchbacks, black ice and snow hurdles.' },
-  { id: 'town', name: 'Old Town', difficulty: 'Medium', laps: 1, art: 'site/route-town-800.webp', description: 'A street circuit between faded storefronts and vintage lamps.' },
-  { id: 'circuit', name: 'Windway Grand Prix', difficulty: 'Medium', laps: 2, art: 'site/route-circuit-800.webp', description: 'A purpose-built circuit with a long pit straight, fast sweepers and three hairpins.' },
-] as const;
+export const APP_MAPS = GAME_MAPS;
 
 export const APP_CREW = [
   { id: 'waqar', name: 'Waqar', art: 'jungle-pack/waqar.svg' },
@@ -24,7 +19,7 @@ export const APP_CREW = [
   { id: 'snowman', name: 'Snowy', art: 'snow-pack/snowman.svg' },
 ] as const;
 
-export type BrowserMapId = typeof APP_MAPS[number]['id'];
+export type BrowserMapId = GameMap['id'];
 export type SteeringMode = 'arrows' | 'wheel' | 'tilt';
 
 export interface BrowserGameConfig {
@@ -39,6 +34,8 @@ export interface BrowserGameConfig {
   quality: 'auto' | 'low' | 'high';
   effects: boolean;
   sound: number;
+  music: number;
+  voice: number;
   sensitivity: number;
   invertTilt: boolean;
   haptics: boolean;
@@ -74,7 +71,7 @@ export function defaultBrowserAppState(): BrowserAppState {
     onboardingCompleted: false,
     config: {
       mapId: 'alpine', difficulty: 'Medium', level: 0, carId: GAME_CARS[0].id, paint: PAINTS[0].hex, character: 'waqar',
-      steeringMode: 'arrows', cameraMode: 'chase', quality: 'auto', effects: false, sound: .55,
+      steeringMode: 'arrows', cameraMode: 'chase', quality: 'auto', effects: true, sound: .55, music: .2, voice: .8,
       sensitivity: 1, invertTilt: false, haptics: true, reducedMotion: false,
     },
     savedRun: null,
@@ -130,6 +127,8 @@ export function validateBrowserAppState(value: unknown): BrowserAppState {
     quality: choice(s.quality, ['auto', 'low', 'high'] as const, d.quality),
     effects: flag(s.effects, d.effects),
     sound: clamp(s.sound, d.sound, 0, 1),
+    music: clamp(s.music, d.music, 0, 1),
+    voice: clamp(s.voice, d.voice, 0, 1),
     sensitivity: clamp(s.sensitivity, d.sensitivity, .5, 1.5),
     invertTilt: flag(s.invertTilt, d.invertTilt),
     haptics: flag(s.haptics, d.haptics),
