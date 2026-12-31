@@ -1,7 +1,9 @@
 import {SNOW_ICE_ZONES} from '../game/snowCourse';
 ﻿import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { CuboidCollider, RigidBody } from '@react-three/rapier';
+import { collisionWindow, roadSections } from './collisions';
+import { vehicleFrame } from '../game/runtime';
+import { CuboidCollider, RigidBody, TrimeshCollider, useBeforePhysicsStep } from '@react-three/rapier';
 import * as T from 'three';
 import {
   CHECKPOINTS,
@@ -209,6 +211,11 @@ export function Course({ assets, town = false, alpine = false, snow=false, wet=f
     if (circuit) rubber(result.road);
     return result;
   }, [town,snow,wet,circuit]);
+  const sections = useMemo(() => roadSections(road), [road]);
+  const walls = useMemo(() => collisionWindow([...TRACK_BARRIERS, ...BRIDGE_DECK_SEGMENTS]), [road]);
+  const follow = () => walls.update(vehicleFrame.position.x, vehicleFrame.position.z);
+  useFrame(follow);
+  useBeforePhysicsStep(follow);
   const finish: Finish = snow ? 'ice' : wet ? 'wet' : circuit ? 'track' : 'dry';
   const compile = useMemo(() => driving(assets, finish), [assets, finish]);
   const ramp = useMemo(jumpRampGeometry, []);
@@ -222,7 +229,8 @@ export function Course({ assets, town = false, alpine = false, snow=false, wet=f
   );
   return (
     <>
-      <RigidBody type="fixed" colliders="trimesh" friction={0.8}>
+      <RigidBody type="fixed" colliders={false} friction={0.8}>
+        {sections.map((args, i) => <TrimeshCollider key={i} args={args} friction={0.8} />)}
         <mesh geometry={road} receiveShadow userData={{ ground: true }}>
           <meshStandardMaterial
             map={tex}
@@ -234,8 +242,8 @@ export function Course({ assets, town = false, alpine = false, snow=false, wet=f
         </mesh>
       </RigidBody>
       <RigidBody type="fixed" colliders={false} name="bridge-decks">
-        {BRIDGE_DECK_SEGMENTS.map(({ id, position, yaw, halfExtents }) => (
-          <CuboidCollider
+        {BRIDGE_DECK_SEGMENTS.map(({ id, position, yaw, halfExtents }, i) => (
+          <CuboidCollider ref={walls.refs[TRACK_BARRIERS.length + i].bind}
             key={id}
             position={position}
             rotation={[0, yaw, 0]}
@@ -246,8 +254,8 @@ export function Course({ assets, town = false, alpine = false, snow=false, wet=f
         ))}
       </RigidBody>
       <RigidBody type="fixed" colliders={false} name="barriers">
-        {TRACK_BARRIERS.map(({ id, kind, position, yaw, halfExtents }) => (
-          <CuboidCollider
+        {TRACK_BARRIERS.map(({ id, kind, position, yaw, halfExtents }, i) => (
+          <CuboidCollider ref={walls.refs[i].bind}
             key={id}
             name={kind}
             position={position}
