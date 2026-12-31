@@ -430,9 +430,8 @@
     output,
     .steer,
     .pedals,
-    .boost,
-    .touch-pedals,
-    .mobile-steering-cluster
+    .mobile-wheel,
+    .mobile-tilt-controls
   ) {
   position: absolute;
 }
@@ -467,15 +466,9 @@
   color: var(--ink);
   border-color: var(--ink);
 }
-.hud .tools,
-.hud .steer,
-.hud .pedals,
-.mobile-arrow-controls,
-.touch-pedals {
+.hud .tools {
   display: flex;
   gap: 7px;
-}
-.hud .tools {
   right: 0;
 }
 .hud .mini {
@@ -563,19 +556,36 @@
 .ww.native .touch {
   display: block;
 }
-.hud .steer,
-.hud .pedals,
-.hud .touch-pedals,
-.hud .mobile-steering-cluster {
-  bottom: 0;
-}
-.hud .pedals,
-.hud .touch-pedals {
-  right: 0;
-}
-/* Driving controls are round and lit like a cockpit, and glow while held. */
+/* Leave room around the rims for off-centre presses, including the gap between keys. */
 .ww .touch {
-  --key: clamp(58px, 18vh, 88px);
+  --key: clamp(56px, min(19vh, 13vw), 88px);
+  --space: clamp(7px, 2.4vh, 12px);
+  --reach: clamp(4px, 1.5vh, 12px);
+}
+.hud :is(.steer, .pedals, .mobile-wheel, .mobile-tilt-controls) {
+  bottom: var(--reach);
+  left: var(--reach);
+}
+.hud :is(.steer, .pedals, .mobile-wheel) {
+  pointer-events: auto;
+  touch-action: none;
+}
+.hud :is(.steer, .pedals, .mobile-wheel)::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+}
+.hud .steer {
+  display: flex;
+  gap: var(--space);
+}
+.hud .pedals {
+  left: auto;
+  right: var(--reach);
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: var(--space);
+  place-items: center;
 }
 .ww .touch button {
   width: var(--key);
@@ -594,51 +604,59 @@
     inset 0 2px 3px #ffffff66;
   opacity: 0.92;
 }
-.ww .touch button:is(:active, [aria-pressed='true']) {
+.ww .touch button[data-action] {
+  transform: none;
+  filter: none;
+}
+.ww .touch button[aria-pressed='true'],
+.ww .touch .touch-center:active {
+  filter: brightness(1.16);
   opacity: 1;
   box-shadow:
     0 0 0 5px #ffffff59,
     0 0 22px #ffffff80;
 }
-.ww .touch :is(.pedals, .touch-pedals) {
-  align-items: flex-end;
-}
 .ww .touch .boost {
-  right: 0;
-  bottom: calc(var(--key) * 1.22 + 8px);
   color: var(--ink);
   background: var(--sun) radial-gradient(circle at 50% 18%, #ffeaa8, #f5b51f 75%);
 }
-.ww .touch .throttle,
-.ww .touch .touch-throttle {
+.ww .touch .touch-steer {
+  width: calc(var(--key) * 1.12);
+  height: calc(var(--key) * 1.12);
+}
+.ww .touch .throttle {
   width: calc(var(--key) * 1.22);
   height: calc(var(--key) * 1.22);
   font-size: calc(var(--key) * 0.27);
   background: #086343 radial-gradient(circle at 50% 18%, #18a26c, #065238 75%);
 }
-.ww .touch .brake,
-.ww .touch .touch-brake {
+.ww .touch .brake {
   background: var(--red) radial-gradient(circle at 50% 18%, #e4573f, #96200f 75%);
 }
 .ww .touch svg {
   width: 42%;
   height: 42%;
 }
-.ww .touch .steer svg,
 .ww .touch-steer svg {
   width: 52%;
   height: 52%;
 }
-.ww .touch .steer span {
-  display: none;
+.ww .mobile-wheel {
+  width: calc(var(--key) * 1.8);
+  height: calc(var(--key) * 1.8);
 }
 .ww .mobile-wheel svg {
-  width: 100px;
-  height: 100px;
+  display: block;
+  width: 100%;
+  height: 100%;
   background: var(--milk);
   border-radius: 50%;
+  box-shadow: 0 4px 14px #04131d80;
 }
-@media (pointer: coarse), (max-width: 900px) {
+.ww .mobile-wheel svg:not([style*='rotate']) {
+  transition: transform 95ms ease-out;
+}
+@media (pointer: coarse), (max-width: 900px), (max-height: 530px) {
   .hud .touch {
     display: block;
   }
@@ -660,6 +678,37 @@
   }
   .hud .item {
     order: 3;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .ww .hud {
+    font-size: 16px;
+  }
+  .hud .dash .item {
+    position: absolute;
+    right: calc(100% + 7px);
+    width: 46px;
+    height: 46px;
+    font-size: 0;
+    top: 4px;
+  }
+  .hud .item svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .ww .hud {
+    font-size: 14px;
+  }
+  .ww .touch {
+    --key: clamp(52px, calc((100vh - var(--top) - var(--bottom) - 148px) / 2.22), 67px);
+  }
+  .hud .dash {
+    top: 50px;
+  }
+  .hud .mini {
+    width: 68px;
   }
 }
 /* The panel scrolls on small screens; its main button never leaves the bottom edge. */
@@ -836,7 +885,16 @@
     padding: 10px;
   }
   .ww .touch {
-    --key: clamp(52px, 16vw, 84px);
+    --key: clamp(48px, min(15.5vw, 8.4vh), 84px);
+    --space: clamp(6px, 2vw, 10px);
+    --reach: clamp(2px, 1vw, 8px);
+  }
+  .ww .touch .throttle {
+    width: calc(var(--key) * 1.12);
+    height: calc(var(--key) * 1.12);
+  }
+  .ww .hud {
+    font-size: clamp(14px, 4vw, 21px);
   }
   .hud .mini {
     width: 94px;
@@ -844,6 +902,21 @@
   .hud .lights,
   .hud output {
     top: 25%;
+  }
+}
+@media (orientation: portrait) and (max-width: 480px) {
+  .hud .lights,
+  .hud output {
+    top: 20%;
+    max-width: calc(100% - 15em - 10px);
+    white-space: normal;
+    text-align: center;
+    justify-content: center;
+    padding: 0.3em;
+  }
+  .hud .lights i {
+    width: 1.2em;
+    height: 1.2em;
   }
 }
 .ww.calm * {

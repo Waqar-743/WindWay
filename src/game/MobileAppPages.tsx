@@ -127,7 +127,7 @@ export function HowTo({ app, hasTiltSensor, patch, go, onHaptic, racing }: PageP
   return <div className="paper how">
     <Heading title="How to play" go={go} />
     <div>
-      {([['steering', 'Drive', 'Hold Go to speed up and Brake to slow. Hold Drift through a tight turn.'],
+      {([['steering', 'Drive', 'Hold Go to speed up. Slide your thumb to Drift to slide with the gas on, or to Brake.'],
         ['energy', 'Boost', 'Hold Boost and let go in the green zone. Tap your item to fire it.'],
         ['gate', 'Pass each gate', 'Follow the road in order. Your last gate is saved when you stop.']] as const)
         .map(([icon, title, text]) => <article key={title}><Icon name={icon} /><h2>{title}</h2>{text}</article>)}
@@ -147,7 +147,7 @@ export function Settings({ app, hasTiltSensor, patch, go, onHaptic, onResetDefau
     <label key={key}>{label}<input type="checkbox" checked={c[key]} onChange={(event) => set({ [key]: event.target.checked })} /></label>;
   return <div className="paper settings">
     <Heading title="Settings" go={go} />
-    {slider('sound', 'Sound', 'sound')}{slider('music', 'Music', 'music')}{slider('voice', 'Voice', 'voice')}{c.steeringMode !== 'arrows' && slider('sensitivity', 'Sensitivity', 'steering', .5, 1.5)}
+    {slider('sound', 'Sound', 'sound')}{slider('music', 'Music', 'music')}{slider('voice', 'Voice', 'voice')}{slider('sensitivity', 'Sensitivity', 'steering', .5, 1.5)}
     <Choice label="Steering" value={c.steeringMode === 'tilt' && !hasTiltSensor ? 'arrows' : c.steeringMode} options={steeringModes(hasTiltSensor)} onChange={(steeringMode) => set({ steeringMode })} />
     <Choice label="Quality" value={c.quality} options={[{ value: 'auto', label: 'Auto' }, { value: 'low', label: 'Low' }, { value: 'high', label: 'High' }]} onChange={(quality) => set({ quality })} />
     <Choice label="Camera" value={c.cameraMode} options={[{ value: 'chase', label: 'Chase' }, { value: 'hood', label: 'Hood' }]} onChange={(cameraMode) => set({ cameraMode })} />
