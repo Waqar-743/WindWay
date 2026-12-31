@@ -33,6 +33,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import java.util.Locale
 
 /** Full-screen landscape host that serves the bundled Windway game offline through WebViewAssetLoader. */
 class MainActivity : AppCompatActivity() {
