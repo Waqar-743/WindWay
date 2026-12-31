@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore, type MouseEvent, type PointerEvent } from 'react';
+import { useSyncExternalStore, type MouseEvent, type PointerEvent } from 'react';
 import { getCaption, subscribeCaption } from '../audio';
 import { useGame, type Telemetry } from '../game/store';
 import { carById, formatTime } from '../game/config';
@@ -14,7 +14,7 @@ import {
   TRACK_SEGMENTS,
 } from '../game/track';
 import { computeTransmission } from '../game/trackAnalysis';
-import { holdTouch, requestFire } from '../game/input';
+import { requestFire } from '../game/input';
 import { padConnected, subscribePad } from '../game/gamepad';
 import { isNativeGame } from '../game/mobileBridge';
 import MobileTouchControls from '../game/MobileTouchControls';
@@ -140,36 +140,6 @@ function Item() {
     </button>
   ) : null;
 }
-function Pad({
-  action,
-  label,
-  icon,
-}: {
-  action: 'left' | 'right' | 'throttle' | 'brake' | 'handbrake' | 'boost';
-  label: string;
-  icon: SymbolName;
-}) {
-  const release = () => holdTouch(action, false);
-  useEffect(() => () => holdTouch(action, false), [action]);
-  return (
-    <button
-      className={action}
-      aria-label={label}
-      onPointerDown={(e) => {
-        e.preventDefault();
-        e.currentTarget.setPointerCapture(e.pointerId);
-        holdTouch(action, true);
-      }}
-      onPointerUp={release}
-      onLostPointerCapture={release}
-      onPointerCancel={release}
-      onContextMenu={(e) => e.preventDefault()}
-    >
-      <Icon name={icon} />
-      <span>{label}</span>
-    </button>
-  );
-}
 /** Turns red when the car has lost a part: recovering also repairs it. */
 function Recover({ act }: { act: () => void }) {
   const broken = useGame((s) => Boolean(s.telemetry.broken));
@@ -232,26 +202,7 @@ export default function HUD() {
           <Caption />
         </>
       )}
-      {driving && (
-        <div className="touch">
-          {native ? (
-            <MobileTouchControls />
-          ) : (
-            <>
-              <div className="steer">
-                <Pad action="left" label="Steer left" icon="left" />
-                <Pad action="right" label="Steer right" icon="right" />
-              </div>
-              <div className="pedals">
-                <Pad action="handbrake" label="Drift" icon="drift" />
-                <Pad action="brake" label="Brake" icon="brake" />
-                <Pad action="throttle" label="Go" icon="boost" />
-              </div>
-            </>
-          )}
-          <Pad action="boost" label="Boost" icon="energy" />
-        </div>
-      )}
+      {driving && <MobileTouchControls native={native} />}
     </section>
   );
 }

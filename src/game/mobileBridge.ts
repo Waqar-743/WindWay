@@ -3,7 +3,7 @@ import { useGame, type RaceStatus, type ResumeRun } from './store';
 import { validateBrowserAppState, validateBrowserSavedRun } from './mobileAppPreferences';
 import { CHECKPOINTS } from './track';
 import { LEVELS } from './levels';
-import { clearInput, drivingInput } from './input';
+import { clearInput, setTilt } from './input';
 import { gameAudio } from '../audio';
 
 export interface MobileConfig {
@@ -49,6 +49,7 @@ export function useMobileConfig() {
 function post(message: Record<string, unknown>) {
   try { window.WindwayNative?.postMessage(JSON.stringify(message)); } catch { /* Native host may be tearing down. */ }
 }
+export const touchTick = () => post({ type: 'haptic', kind: 'tap' });
 function number(value: unknown, min: number, max: number, fallback: number) {
   return typeof value === 'number' && Number.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
 }
@@ -64,14 +65,15 @@ export function installMobileBridge() {
     const state = useGame.getState();
     if (!started || !['loading', 'intro', 'countdown', 'running', 'paused', 'recovering'].includes(state.status)) return;
     const { checkpoint, lap, elapsed, resets } = state.telemetry;
+    // Gates save at once; the clock refreshes every 10 s and on pause.
+    const key = `${state.selectedMap}:${state.selectedCar}:${state.selectedLevel}:${checkpoint}:${lap}:${resets}`;
+    if (!force && key === lastSave && performance.now() - savedAt < 10000) return;
     const candidate: Record<string, unknown> = { version: 1, mapId: state.selectedMap, carId: state.selectedCar, checkpoint, lap, elapsed, resets };
     if (state.telemetry.field) candidate.field = state.telemetry.field;
     if (state.selectedLevel > 0) candidate.level = state.selectedLevel;
     candidate.paint = state.paint;
     const run = validateSavedRun(candidate);
     if (!run) return;
-    const key = `${run.mapId}:${run.carId}:${run.level ?? 0}:${checkpoint}:${lap}:${resets}`;
-    if (!force && key === lastSave && performance.now() - savedAt < 10000) return; // Gates save at once; the clock refreshes every 10 s and on pause.
     lastSave = key; savedAt = performance.now(); post({ type: 'save', run });
   };
   const api: NativeAPI = {
@@ -138,14 +140,13 @@ export function installMobileBridge() {
       }
       else if (command === 'recover') { state.resetCar(); post({ type: 'haptic', kind: 'tap' }); }
       else if (command === 'camera') { state.toggleCamera(); post({ type: 'haptic', kind: 'tap' }); }
-      else if (command === 'calibrate') { delete drivingInput.steering; post({ type: 'calibrate' }); }
+      else if (command === 'calibrate') { setTilt(); post({ type: 'calibrate' }); touchTick(); }
       else if (command === 'back') api.command(state.status === 'finished' ? 'menu' : state.status === 'paused' ? 'resume' : 'pause');
       else if (command === 'settings' || command === 'howto') post({ type: 'open', page: command });
       else if (command === 'menu' || command === 'changeMap') { save(true); clearInput(); started = false; state.navigate('home'); post({ type: 'exit', changeMap: command === 'changeMap' }); }
     },
     steer: (value) => {
-      if (config.steeringMode !== 'tilt' || useGame.getState().status !== 'running') { delete drivingInput.steering; return; }
-      drivingInput.steering = number(value, -1, 1, 0);
+      if (config.steeringMode === 'tilt' && useGame.getState().status === 'running') setTilt(number(value, -1, 1, 0));
     },
   };
   window.WindwayMobile = api;

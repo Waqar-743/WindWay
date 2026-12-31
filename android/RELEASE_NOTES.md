@@ -13,6 +13,14 @@ The app now plays the same game as the [website](https://waqar-743.github.io/Win
 - **Sound.** Music and announcer have their own volume.
 - **New app icon.**
 
+## New in 4.2.0
+
+- **Better buttons.** Drift is now beside Go, so one thumb steers and the other drifts. Slide from Go to Drift or Boost and the gas stays on. Near misses still count.
+- **Smooth steering.** The arrows turn in gently instead of jumping to full lock. The wheel and tilt are steadier too.
+- **Smoother racing.** The game does less work, picks lighter graphics for weaker phones and adjusts while you drive.
+- **Walls no longer stop you.** Scrape along a wall and keep going. After a head-on hit the car turns away by itself.
+- **Clearer view.** The camera sits higher and looks into the next bend.
+
 ## New in 4.1.0
 
 - **Proper drift.** Hold Drift and steer. Steer to shape the slide, then let go for a push.
@@ -35,7 +43,7 @@ The app now plays the same game as the [website](https://waqar-743.github.io/Win
 ## Install
 
 1. **Uninstall the older Windway first.** Android may not install this version over it. This clears its saved progress.
-2. Download `windway-4.1.0-android.apk` below.
+2. Download `windway-4.2.0-android.apk` below.
 3. Open it on your phone (Android 7.0 or newer) and allow installing from this source if asked.
 4. Play. No internet needed.
 

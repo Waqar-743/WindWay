@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type MutableRefObject } from 'react';
+import { useEffect, useMemo, type Ref, type MutableRefObject } from 'react';
 import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as T from 'three';
@@ -15,7 +15,7 @@ import { gridTime, starter } from '../cinema/motion';
 export interface CarMotion { speed: number; steer: number; lean: number; bounce: number; brake?: boolean; broken?: number }
 const carbon = carbonFibre();
 
-export default function CarVisual({ carId, paint, motion, onReady, rival = false }: { rival?: boolean; carId: string; paint: string; motion?: MutableRefObject<CarMotion>; onReady?: () => void }) {
+export default function CarVisual({ carId, paint, motion, onReady, rival = false, modelRef }: { modelRef?: Ref<T.Group>; rival?: boolean; carId: string; paint: string; motion?: MutableRefObject<CarMotion>; onReady?: () => void }) {
   const config = carById(carId);
   const path = rival ? rivalPath(config.path) : config.path;
   const {scene} = useGLTF(import.meta.env.BASE_URL + path,false,true);
@@ -55,7 +55,7 @@ export default function CarVisual({ carId, paint, motion, onReady, rival = false
     car.trim.material.map?.dispose(); car.trim.material.dispose(); car.trim.geometry.dispose();
   },[car]);
   useFrame((_,dt)=>{
-    if(!motion || !car.body.parent?.parent?.visible) return;
+    if(!motion || !car.body.parent?.visible || !car.body.parent.parent?.visible) return;
     const {speed,brake} = motion.current;
     let {steer,lean,bounce} = motion.current;
     const t = gridTime;
@@ -111,7 +111,7 @@ export default function CarVisual({ carId, paint, motion, onReady, rival = false
     }
     car.wheels.instanceMatrix.needsUpdate = true;
   });
-  return <group dispose={null}><mesh geometry={contact} position-y={0.052} material={car.shadow}/><primitive object={car.body}/><primitive object={car.wheels}/></group>;
+  return <group ref={modelRef} dispose={null}><mesh geometry={contact} position-y={0.052} material={car.shadow}/><primitive object={car.body}/><primitive object={car.wheels}/></group>;
 }
 
 const contact = new T.PlaneGeometry(3.2,6.8).rotateX(-Math.PI/2);

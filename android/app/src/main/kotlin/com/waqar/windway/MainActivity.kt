@@ -6,10 +6,12 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.os.SystemClock
 import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.Surface
 import android.view.View
 import android.view.WindowManager
@@ -58,7 +60,7 @@ class MainActivity : AppCompatActivity() {
             .addPathHandler("/assets/game/", OfflineAssetHandler(assets))
             .build()
         tiltDriver = TiltSensorDriver(this, { currentDisplayRotation() }) { value ->
-            runOnUiThread { runScript("window.onWindwayTilt && window.onWindwayTilt(${String.format(Locale.US, "%.4f", value)});") }
+            runOnUiThread { runScript("window.onWindwayTilt && window.onWindwayTilt(${value});") }
         }
 
         webView = buildWebView()
@@ -74,6 +76,22 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() = runScript("window.onWindwayBack && window.onWindwayBack();")
         })
         loadOfflineApp()
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (event.actionMasked == MotionEvent.ACTION_DOWN && ::webView.isInitialized && webView.keepScreenOn) {
+            webView.requestUnbufferedDispatch(event)
+        }
+        return super.dispatchTouchEvent(event)
+    }
+
+    private fun setDriving(enabled: Boolean) {
+        if (webView.keepScreenOn == enabled) return
+        webView.keepScreenOn = enabled
+        window.attributes = window.attributes.apply { preferredRefreshRate = if (enabled) 60f else 0f }
+        if (getSystemService(PowerManager::class.java)?.isSustainedPerformanceModeSupported == true) {
+            window.setSustainedPerformanceMode(enabled)
+        }
     }
 
     private fun runScript(script: String) {
@@ -92,12 +110,7 @@ class MainActivity : AppCompatActivity() {
         val bridge = WindwayAndroidBridge(
             context = this,
             tiltDriver = tiltDriver,
-            onKeepScreenOn = { enabled ->
-                runOnUiThread {
-                    if (enabled) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                    else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-                }
-            },
+            onKeepScreenOn = { enabled -> runOnUiThread { setDriving(enabled) } },
             onExitRequested = { runOnUiThread { finish() } },
         )
         return WebView(this).apply {
@@ -210,8 +223,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         tiltDriver.stop()
-        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        if (::webView.isInitialized) webView.destroy()
+        if (::webView.isInitialized) {
+            setDriving(false)
+            webView.destroy()
+        }
         super.onDestroy()
     }
 

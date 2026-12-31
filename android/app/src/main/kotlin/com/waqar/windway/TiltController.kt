@@ -8,7 +8,7 @@ import android.hardware.SensorManager
 import android.view.Surface
 import kotlin.math.abs
 import kotlin.math.atan2
-import kotlin.math.max
+import kotlin.math.hypot
 
 /** Pure, testable tilt steering filter. The first comfortable holding pose sets neutral. */
 class TiltFilter {
@@ -35,7 +35,8 @@ class TiltFilter {
         }
         val sign = if (inverted) -1.0 else 1.0
         val target = (delta / 0.48 * safeSensitivity * sign).coerceIn(-1.0, 1.0)
-        value += (target - value) * 0.28
+        val response = if (target == 0.0 || target * value < 0.0) 0.56 else 0.4
+        value += (target - value) * response
         if (abs(value) < 0.015) value = 0.0
         return value
     }
@@ -52,6 +53,7 @@ class TiltSensorDriver(
     private var active = false
     private var sensitivity = 1.0
     private var inverted = false
+    private var rotation = -1
     private var lastTimestampNs = 0L
     private var lastSent = 0.0
 
@@ -69,6 +71,7 @@ class TiltSensorDriver(
         val sensor = pickSensor() ?: return
         filter.calibrate()
         lastTimestampNs = 0L
+        rotation = rotationProvider()
         lastSent = 0.0
         active = sensorManager.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
     }
@@ -90,9 +93,21 @@ class TiltSensorDriver(
     override fun onSensorChanged(event: SensorEvent) {
         if (!active || event.timestamp - lastTimestampNs < 33_333_333L) return
         lastTimestampNs = event.timestamp
-        val opposite = rotationProvider() == Surface.ROTATION_270
-        val direction = if (opposite) 1.0 else -1.0
-        val angle = direction * atan2(event.values[1].toDouble(), max(0.5, abs(event.values[2].toDouble())))
+        val displayRotation = rotationProvider()
+        if (rotation != displayRotation) {
+            rotation = displayRotation
+            calibrate()
+        }
+        // Measure the slope of the screen's horizontal edge even when held upright.
+        val x = event.values[0].toDouble()
+        val y = event.values[1].toDouble()
+        val z = event.values[2].toDouble()
+        val angle = when (rotation) {
+            Surface.ROTATION_90 -> atan2(-y, hypot(x, z))
+            Surface.ROTATION_270 -> atan2(y, hypot(x, z))
+            Surface.ROTATION_180 -> atan2(-x, hypot(y, z))
+            else -> atan2(x, hypot(y, z))
+        }
         if (!angle.isFinite()) return
         val next = filter.sample(angle, sensitivity, inverted)
         if (abs(next - lastSent) < 0.015 && (next != 0.0 || lastSent == 0.0)) return

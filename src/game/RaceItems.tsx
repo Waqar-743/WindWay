@@ -2,6 +2,7 @@
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { useFrame } from '@react-three/fiber';
+import { activeTier } from './renderTier';
 import { placeOnRoad } from '../vehicle/road';
 import { useGame } from './store';
 import type { Race } from './race';
@@ -56,16 +57,18 @@ function kit(race:Race){
   }
   function update(camera:T.Camera){
     const {settings}=useGame.getState(),animate=settings.effects&&!settings.reducedMotion;
+    const range=Math.min(150,activeTier.drawDistance*activeTier.distanceScale)**2;
     for(const mesh of meshes)mesh.count=0;
     for(let i=0;i<locations.length;i++){
       const loc=locations[i];
-      if(race.boxes[i].ready[0]>race.elapsed || camera.position.distanceToSquared(loc.position)>150**2)continue;
+      if(race.boxes[i].ready[0]>race.elapsed || camera.position.distanceToSquared(loc.position)>range)continue;
       object.position.copy(loc.position);object.position.y+=1.14+(animate?Math.sin(race.elapsed*3+i)*0.1:0);
       object.rotation.set(0,loc.yaw+(animate?0.32*Math.sin(race.elapsed*2+i):0),0.06);
       object.scale.setScalar(1.45);draw(box);
     }
     for(const e of race.effects){
       placeOnRoad(object,e.distance,e.offset);
+      if(activeTier.detail && camera.position.distanceToSquared(object.position)>range)continue;
       object.scale.setScalar(1);
       if(e.kind==='Spikes'){
         object.position.y+=0.13;draw(base);
@@ -84,6 +87,7 @@ function kit(race:Race){
       if(racer.finish||!(racer.shield||racer.boost||racer.impact||racer.notice>1))continue;
       placeOnRoad(object,racer.distance,racer.offset);
       object.position.y+=racer.height;
+      if(activeTier.detail && camera.position.distanceToSquared(object.position)>range)continue;
       center.copy(object.position);
       if(racer.shield||racer.boost){
         dir.set(1,0,0).applyQuaternion(object.quaternion);

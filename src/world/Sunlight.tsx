@@ -2,6 +2,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as T from 'three';
 import { useGame } from '../game/store';
+import { activeTier } from '../game/renderTier';
 import { START } from '../game/track';
 import { renderedVehicle } from '../game/runtime';
 import { bakes } from './assets';
@@ -45,6 +46,14 @@ export function Sunlight({ mapId, profile }: WorldStageProps) {
   }, [key]);
   useFrame(({ camera, gl }, delta) => {
     const { page } = useGame.getState();
+    // Retire the live pass without switching shader variants. Keep the
+    // contact footprints and project all shadow samples outside the map.
+    const shadow = light.current?.shadow;
+    if (shadow && profile.shadows) {
+      const live = activeTier.detail < 2;
+      if (!live && shadow.autoUpdate) shadow.matrix.makeScale(0, 0, 0).setPosition(2, 2, 2);
+      shadow.autoUpdate = live;
+    }
     const p = page === 'race' || page === 'results' ? renderedVehicle(follow).position : START.point;
     const texels = profile.shadowMapSize / (2 * reach);
     target.position.copy(p).multiplyScalar(texels).round().multiplyScalar(1 / texels);

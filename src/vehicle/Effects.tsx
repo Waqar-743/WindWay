@@ -123,7 +123,7 @@ function effects(){
     fire.count=mist.count=0;timer+=dt;cooldown-=dt;clock.value+=dt;
     if(burst||((contact||scrape)&&cooldown<=0)){
       cooldown=.18;
-      const count=burst?22:activeTier.ambient?13:7;
+      const count=burst?(activeTier.detail>=2?12:22):activeTier.ambient?13:7;
       for(let i=0;i<count;i++){
         const q=pool[cursor++%pool.length],side=(Math.random()-.5)*1.2;
         const across=side*7,along=car.speed*(.12+.31*Math.random());
@@ -133,7 +133,7 @@ function effects(){
         q.v.set(c*across+s*along,.72+Math.random()*(burst?4:2.1)+road.slope*along,c*along-s*across);
       }
     }
-    const interval=activeTier.ambient ? .021 : .046;
+    const interval=activeTier.ambient ? .021 : activeTier.detail>=2 ? .075 : .046;
     if(!marking)connected=false;
     if(timer>=interval){
       timer=Math.min(timer-interval,interval);
