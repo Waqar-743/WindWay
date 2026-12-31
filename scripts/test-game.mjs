@@ -233,7 +233,9 @@ for (const config of GAME_CARS) {
     assert.equal(body.linvel().y, 0);
   });
   check(`${config.name}: barrier impact blocks the car without launching it`, () => {
-    const wall = TRACK_BARRIERS.find((item) => item.kind === 'roadside');
+    // The first barrier now releases the car directly onto the boost ramp.
+    // Use the same kind of barrier past it to isolate the collision.
+    const wall = TRACK_BARRIERS.find((item) => item.kind === 'roadside' && item.progress >= 0.1);
     const frame = trackFrame(wall.progress); const p = frame.point.clone().addScaledVector(frame.right, wall.side * 4);
     clearMotionState(tools);
     body.setTranslation({ x: p.x, y: p.y + RIDE_HEIGHT, z: p.z }, true);

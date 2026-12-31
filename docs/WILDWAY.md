@@ -15,6 +15,13 @@
 - The Grand Prix circuit has 5.5 m of run-off with less grip on each side, then a solid wall. It has no ramp (`track` in `maps.ts`).
 - Records, paint and settings stay on the device. There is no account or server.
 
+## Driving on a phone
+
+- Steer a little to trim your line. On a coarse pointer, partial analogue steering gets a small correction for the bend ahead and your position on the road (`assist.ts`). Release to stop turning. Full lock, reversing, jumps and active item spins stay under the usual rules.
+- To drift, hold Drift and steer past roughly a third of full lock for 80 ms above 32 km/h. Ease off the steering to open the turn. The tail swings less on touch, and releasing Drift after 0.7 seconds of sliding still gives the exit push.
+- A scrape sheds speed and slides along the rail. Keep accelerating after a head-on hit to let the nose turn away, or brake to take over. Damage comes from the collision before the car turns away.
+- The chase camera sits higher and farther back on phones. Portrait has a wider lens. Reduced motion disables the extra look into bends.
+
 ## Source map
 
 | Folder | What it holds |
@@ -46,4 +53,4 @@ They expect the development server on port 4175 and Chrome.
 
 `npm run test:game` runs the race rules, launch boosts, full physics laps in both cars, barriers, all maps, the interface in Chrome, the race display at five screen sizes and the announcer's cue sheet. `npm run test:android:bridge` covers the Android cockpit at real phone sizes. `npm run test:scenery` builds each map and checks that nothing stands on the driving line. After `npm run build`, `npm run test:build` checks the published files and size, and `npm run test:offline` plays with the network off.
 
-They do not replace playing on a real phone.
+Run `node scripts/test-driving.mjs` for rail impacts, camera framing, drift exits and seeded races on all five tracks. The simulated driver updates every 100 ms with 150 ms of delay, noisy steering and the touch wheel's rise and release times. Check thumb reach, display lag and sight lines on a real phone.

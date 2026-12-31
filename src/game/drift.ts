@@ -12,9 +12,9 @@ export const DRIFT = {
   payoff: 0.7, push: 3, pushPerSecond: 1.6, maxPush: 6,
 } as const;
 
-export const createDrift = () => ({ direction: 0, time: 0, steer: 0 });
+export const createDrift = () => ({ direction: 0, time: 0, steer: 0, hold: 0, touch: false });
 export type DriftState = ReturnType<typeof createDrift>;
-export const endDrift = (state: DriftState) => { state.direction = state.time = state.steer = 0; };
+export const endDrift = (state: DriftState) => { state.direction = state.time = state.steer = state.hold = 0; state.touch = false; };
 
 const between = (steer: number, open: number, neutral: number, tight: number) =>
   steer < 0 ? neutral + (neutral - open) * steer : neutral + (tight - neutral) * steer;
@@ -23,10 +23,12 @@ interface Drive { throttle: boolean; brake: boolean; handbrake: boolean }
 interface Car { topSpeed: number; acceleration: number; braking: number; steering: number }
 
 /** Decides whether the car is sliding this step. Returns the push, in m/s, on the step the driver lets go. */
-export function updateDrift(state: DriftState, input: Drive, steer: number, speed: number, grounded: boolean, dt: number) {
+export function updateDrift(state: DriftState, input: Drive, steer: number, speed: number, grounded: boolean, dt: number, touch = false) {
   if (!state.direction) {
-    if (input.handbrake && grounded && speed > DRIFT.minSpeed && Math.abs(steer) > 0.25) {
-      state.direction = Math.sign(steer); state.steer = Math.abs(steer); state.time = 0;
+    const ready = input.handbrake && grounded && speed > DRIFT.minSpeed && Math.abs(steer) > (touch ? 0.36 : 0.25);
+    state.hold = ready ? state.hold + dt : 0;
+    if (ready && (!touch || state.hold >= 0.08)) {
+      state.touch = touch; state.direction = Math.sign(steer); state.steer = Math.abs(steer); state.time = 0;
     }
     return 0;
   }
@@ -52,7 +54,7 @@ export function slide(state: DriftState, forward: number, lateral: number, input
   speed = Math.max(0, Math.min(car.topSpeed, speed)) * Math.exp(-dt * (0.1 + 0.3 * Math.max(0, tail) + (input.throttle ? 0 : 0.2) + (onRoad ? 0 : 0.55)));
   const reach = Math.min(1, speed / 9) * (1 - Math.min(0.65, speed / 100));
   const path = state.direction * car.steering * reach * between(state.steer, DRIFT.turn.open, DRIFT.turn.neutral, DRIFT.turn.tight);
-  const wanted = between(state.steer, DRIFT.open, DRIFT.neutral, DRIFT.tight);
+  const wanted = between(state.steer, DRIFT.open, DRIFT.neutral, DRIFT.tight) * (state.touch ? 0.72 : 1);
   const turned = angle + path * dt;
   return {
     forward: speed * Math.cos(turned), lateral: speed * Math.sin(turned),
