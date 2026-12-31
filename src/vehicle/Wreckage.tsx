@@ -91,7 +91,7 @@ function wreckage(race: Race) {
     const z = 2.5 * Math.sign(hit.along) * (Math.abs(hit.along) > Math.abs(hit.side) * 0.35 ? 1 : 0.4), x = Math.max(-0.9, Math.min(0.9, hit.side * 0.15));
     at.x += s * z + c * x; at.z += c * z - s * x;
     const ground = new Ground(at), paint = new T.Color(rival?.color ?? useGame.getState().paint);
-    const amount = Math.round(Math.min(26, 4 + hit.force * 1.1 + (hit.lost ? 8 : 0)) * (activeTier.richMaterials ? 1 : 0.55));
+    const amount = Math.round(Math.min(26, 4 + hit.force * 1.1 + (hit.lost ? 8 : 0)) * (activeTier.detail >= 2 ? 0.35 : activeTier.richMaterials ? 1 : 0.55));
     for (let i = 0; i < amount; i++) {
       const out = random(5.5), ahead = speed * (0.1 + Math.random() * 0.5) - Math.sign(hit.along) * (1 + Math.random() * 5);
       if (chips.length >= limit) chips.shift();
@@ -111,6 +111,7 @@ function wreckage(race: Race) {
       const { settings, status } = useGame.getState();
       const show = settings.effects && !settings.reducedMotion;
       if (status !== 'running' && status !== 'recovering') { loose.length = 0; race.hits.length = 0; if (status !== 'paused' || !show) return; }
+      if (!race.hits.length && !loose.length && !wings.length && !chips.length) return;
       if (show) { race.hits.forEach(burst); loose.forEach(throwWing); }
       race.hits.length = loose.length = 0;
       const dt = Math.min(0.05, delta);

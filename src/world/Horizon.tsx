@@ -49,7 +49,7 @@ export function Horizon({ assets, mapId, profile }: WorldStageProps & { assets: 
     activeTier.drawDistance = far;
     scene.background = new T.Color(bakes[mapId].fog);
     scene.environment = assets.env;
-    scene.fog = new T.Fog(bakes[mapId].fog, near, far);
+    scene.fog = new T.Fog(bakes[mapId].fog, near, far * activeTier.distanceScale);
     return () => {
       scene.background = scene.environment = null;
       scene.fog = null;

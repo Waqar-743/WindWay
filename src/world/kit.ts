@@ -1,5 +1,6 @@
 ﻿import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { activeTier } from '../game/renderTier';
 import { nearestTrackPoint } from '../game/track';
 import { tileArray, TREE_ROWS, treeTiles } from './paint';
 import { receiveLeafLight, receiveWorldLight } from './light';
@@ -7,7 +8,7 @@ import { SKY_SPAN, type WorldAssets } from './assets';
 import { vehicleMaterial, vehicleShape, type Vehicle } from './parked';
 
 type Shape = 'box' | 'round' | 'rock' | 'card' | 'light' | 'trunk' | 'tree' | Vehicle;
-type Item = { matrix: T.Matrix4; color: string; tile: number };
+type Item = { matrix: T.Matrix4; color: string; tile: number; distance?: number };
 export const white = '#ffffff';
 /** Width divided by height of each photographed plant. */
 const shapes: Record<string, Record<number, number>> = {
@@ -108,7 +109,10 @@ if (pane > .01) {
 #include <opaque_fragment>
 `;
 
-function fromRoad({ matrix: { elements } }: Item) { return nearestTrackPoint(elements[12], elements[14]).distance; }
+function fromRoad(item: Item) {
+  const { elements } = item.matrix;
+  return item.distance ??= nearestTrackPoint(elements[12], elements[14]).distance;
+}
 
 export class Kit extends T.Group {
   constructor(readonly assets: WorldAssets, readonly biome: "snow"|"jungle"|"valley"="valley") {
@@ -273,10 +277,19 @@ export class Kit extends T.Group {
   }
   tick(camera: T.Camera, time: number, distance: number) {
     this.breeze.value = time;
+    distance *= activeTier.distanceScale;
     for (let i = 0; i < this.children.length; i++) {
       const m = this.children[i],
         s = m.userData.cell as T.Sphere | undefined;
-      if (s) m.visible = s.center.distanceToSquared(camera.position) < (s.radius + distance) ** 2;
+      if (!s) continue;
+      const shape = m.userData.shape;
+      const fine = shape === 'card' || shape === 'light' || shape === 'parked';
+      const far = fine && activeTier.detail ? Math.min(distance, 160 * activeTier.distanceScale) : distance;
+      m.visible = s.center.distanceToSquared(camera.position) < (s.radius + far) ** 2;
+      if (m.visible && shape === 'tree') {
+        const trees = m as T.InstancedMesh;
+        trees.count = Math.ceil(trees.instanceMatrix.count * activeTier.distanceScale);
+      }
     }
   }
   dispose() {
