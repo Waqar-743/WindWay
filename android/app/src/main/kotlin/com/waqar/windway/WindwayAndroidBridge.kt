@@ -1,5 +1,6 @@
 package com.waqar.windway
 
+import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
 import android.os.VibrationEffect
@@ -15,6 +16,13 @@ class WindwayAndroidBridge(
     private val onKeepScreenOn: (Boolean) -> Unit,
     private val onExitRequested: () -> Unit,
 ) {
+    // A coarse hint for WebViews that round memory up or omit it entirely.
+    private val budgetDevice by lazy {
+        val manager = context.getSystemService(ActivityManager::class.java)
+        val memory = ActivityManager.MemoryInfo()
+        manager?.getMemoryInfo(memory)
+        manager?.isLowRamDevice == true || memory.totalMem < 6656L * 1024 * 1024
+    }
     private val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
     @JavascriptInterface
@@ -54,6 +62,7 @@ class WindwayAndroidBridge(
     @JavascriptInterface
     fun getDeviceInfo(): String = JSONObject()
         .put("hasTiltSensor", tiltDriver.hasTiltSensor)
+        .put("budgetDevice", budgetDevice)
         .put("appVersion", BuildConfig.VERSION_NAME)
         .toString()
 

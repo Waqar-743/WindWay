@@ -55,8 +55,10 @@ export default function MobileAppShell() {
   const live = useRef({ app, page, session, sheet, gameStatus, gameError, lastBackAt: 0, handshake: -1, pauseOnStart: false, lastSave: null as BrowserSavedRun | null, nextId: 0 });
   useLayoutEffect(() => {
     Object.assign(live.current, { app, page, session, sheet, gameStatus, gameError });
-    if (!persistBrowserAppState(app)) setNotice('Storage is unavailable, so progress may not be saved.');
   }, [app, page, session, sheet, gameStatus, gameError]);
+  useLayoutEffect(() => {
+    if (!persistBrowserAppState(app)) setNotice('Storage is unavailable, so progress may not be saved.');
+  }, [app]);
 
   const update = useCallback((transform: (state: BrowserAppState) => BrowserAppState) => setApp(transform), []);
   const patch = useCallback((value: Partial<BrowserGameConfig>) => update((state) => updateBrowserConfig(state, value)), [update]);
@@ -125,7 +127,13 @@ export default function MobileAppShell() {
       setNotice('Press Back again to exit.');
     };
     const pause = () => { persistBrowserAppState(live.current.app); if (live.current.session) { live.current.pauseOnStart = live.current.handshake !== live.current.session.id; sendCommand('pause'); } };
-    window.onWindwayTilt = (value) => { if (live.current.session && Number.isFinite(value)) post({ type: 'steer', value }); };
+    window.onWindwayTilt = (value) => {
+      if (!live.current.session || !Number.isFinite(value)) return;
+      // The offline frame is same-origin. Deliver the latest sample before its next physics step.
+      const driver = iframe.current?.contentWindow?.WindwayMobile;
+      if (driver) driver.steer(value);
+      else post({ type: 'steer', value });
+    };
     window.onWindwayLifecycle = (event) => { if (event === 'pause') pause(); };
     window.onWindwayBack = back;
     const hidden = () => { if (document.visibilityState === 'hidden') pause(); };
