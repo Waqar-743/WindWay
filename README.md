@@ -59,7 +59,7 @@ Plug in or pair an Xbox, PlayStation or similar controller and press any button.
 
 ### On a phone or tablet
 
-Open the same link in your phone browser. Steer with the arrows on the left, use Go, Brake and Drift on the right, and hold Boost and let go in the green zone. Tap your item to fire it. It works upright or sideways; sideways gives the best view of the road.
+Open the same link in your phone browser. Steer with the arrows on the left and use Go, Brake, Drift and Boost on the right. Slide your thumb from Go to Drift or Boost and the gas stays on. Hold Boost and let go in the green zone. Tap your item to fire it. It works upright or sideways; sideways gives the best view of the road.
 
 ## Plays offline
 
@@ -82,7 +82,7 @@ Open [the local game](http://127.0.0.1:4175/WindWay/).
 
 ### Windway for Android
 
-Windway's Android edition lives in [`android/`](android/) as a **native Kotlin Android app** (`com.waqar.windway`) that plays fully offline with no `INTERNET` permission. Version 4.0 plays the same game as the website: every track, level, car, rival and item, the opening film, music and announcer. The driving controls are round Go, Brake and Boost buttons with button, wheel or tilt steering. Strong phones use the full-size pictures; Graphics can be set to Low, Auto or High. Tilt steering, vibration and local saves are native. Download the APK from the [latest release](https://github.com/Waqar-743/WindWay/releases/latest), or see the [Android app guide](android/README.md) to build it or preview it locally (`npm run preview:mobile`).
+Windway's Android edition lives in [`android/`](android/) as a **native Kotlin Android app** (`com.waqar.windway`) that plays fully offline with no `INTERNET` permission. Version 4.0 plays the same game as the website: every track, level, car, rival and item, the opening film, music and announcer. The driving controls are round Go, Brake, Drift and Boost buttons with button, wheel or tilt steering. Strong phones use the full-size pictures; Auto graphics adjust while you drive, or choose Low or High. Tilt steering, vibration and local saves are native. Download the APK from the [latest release](https://github.com/Waqar-743/WindWay/releases/latest), or see the [Android app guide](android/README.md) to build it or preview it locally (`npm run preview:mobile`).
 
 ### The browser game
 
