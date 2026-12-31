@@ -262,7 +262,7 @@ export default function Vehicle() {
 export function ChaseCamera() {
   const camera = useThree(s=>s.camera);
   const rig = useMemo(createChaseRig,[]);
-  useFrame((_,delta)=>{
+  useFrame(({size},delta)=>{
     const {settings,cameraMode,status,page,telemetry} = useGame.getState();
     if(status==='intro'||page==='results'){rig.initialized=false;return;}
     const {rendered,grounded,resets} = vehicleFrame;
@@ -287,7 +287,11 @@ export function ChaseCamera() {
     rig.grade += (rig.road.slope-rig.grade)*(snap ? 1 : 1-Math.exp(-dt*6));
     // Look into the slide, so the car hangs across the screen while it drifts.
     rig.slide += ((animate ? vehicleFrame.slip*.55 : 0)-rig.slide)*(snap ? 1 : 1-Math.exp(-dt*5));
-    const {position,target,fov} = chasePose(p,rig.yaw+rig.slide,rig.pose);
+    const aspect = coarsePointer?.matches && !hood ? size.width / Math.max(1,size.height) : 0;
+    const {position,target,fov} = chasePose(p,rig.yaw+rig.slide,rig.pose,aspect);
+    const bend = aspect && animate && vehicleFrame.speed>5 ? bendAhead(telemetry.progress,yaw,speed*.65) : 0;
+    const lead = Math.abs(bend)<1.4 ? THREE.MathUtils.clamp(bend*.45,-.25,.25) : 0;
+    rig.lead += (lead-rig.lead)*(animate ? 1-Math.exp(-dt*6) : 1);
     const s=Math.sin(yaw), c=Math.cos(yaw);
     const kerb = grounded && rig.road.onKerb;
     if(animate){
@@ -313,9 +317,9 @@ export function ChaseCamera() {
       const travel = .24*rig.boost-.115*rig.load+.19*rig.kick;
       position.x += c*lateral-s*travel;
       position.z -= s*lateral+c*travel;
-      position.y += rig.height-p.y-rig.grade*6.5+heave+.22*rig.kick-.065*rig.load;
-      const look=yaw-.26*lag+rig.slide;
-      target.set(p.x+10*Math.sin(look),rig.height+.05+rig.grade*9-.22*rig.load,p.z+10*Math.cos(look));
+      position.y += rig.height-p.y-rig.grade*(aspect ? 8 : 6.5)+heave+.22*rig.kick-.065*rig.load;
+      const look=yaw-.26*lag+rig.slide+rig.lead;
+      target.set(p.x+10*Math.sin(look),target.y+rig.height-p.y+rig.grade*9-.22*rig.load,p.z+10*Math.cos(look));
     }
     rig.initialized=true; rig.hood=hood; rig.recovery=resets;
     camera.position.copy(position);
